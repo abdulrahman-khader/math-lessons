@@ -70,14 +70,17 @@ export function useCarryArrows(box: RefObject<HTMLElement | null>, group: string
         if (!svg || !from || !cell) return;
         const c = offsetPos(cell);
         const a = offsetPos(from);
-        // على طرف الخانة الأيمن، فلا يمر فوق أرقام المنزلة
-        const sx = a.x - c.x + from.offsetWidth - 6;
+        // من طرف الخانة الأيسر، جهة رقم العشرات الذي يصعد، فلا يمر فوق أرقام المنزلة
+        const sx = a.x - c.x + 9;
         const sy = a.y - c.y - 4;
         // رأس السهم بعد حافة الرقم المحمول (أو مربعه) بقليل
         const mark = cell.querySelector<HTMLElement>('.blank') ?? cell;
         const tx = cell.offsetWidth / 2 + Math.min(mark.offsetWidth, cell.offsetWidth) / 2 + 14;
         const ty = cell.offsetHeight / 2;
-        svg.querySelector('.ca-line')?.setAttribute('d', `M${sx} ${sy} Q${sx} ${ty} ${tx + 4} ${ty}`);
+        const line = svg.querySelector<SVGPathElement>('.ca-line');
+        line?.setAttribute('d', `M${sx} ${sy} Q${sx} ${ty} ${tx + 4} ${ty}`);
+        // طول الخط لرسمه تدريجيًا مع صعود الرقم
+        if (line) svg.style.setProperty('--len', String(Math.ceil(line.getTotalLength()) + 2));
         svg.querySelector('.ca-head')?.setAttribute('d', `M${tx + 13} ${ty - 7} L${tx} ${ty} L${tx + 13} ${ty + 7}`);
       });
     };
@@ -130,7 +133,9 @@ export function ColAdd({ nums, sync }: { nums: number[]; sync?: boolean }) {
               <b className="cg1">{num(Math.floor(s / 10))}</b>
               <b>{num(s % 10)}</b>
             </span>
-            {piece(`n${2 * j + 1}`, 'ccar', { gridRow: 1, gridColumn: col(j + 1) }, <>{num(Math.floor(s / 10))}<CarryArrow /></>)}
+            {piece(`n${2 * j + 1}`, 'ccar', { gridRow: 1, gridColumn: col(j + 1) }, num(Math.floor(s / 10)))}
+            {/* السهم في خانة مستقلة فوق الحمل، فلا يتحرك معه وهو يصعد */}
+            <span className="ccarw" style={{ gridRow: 1, gridColumn: col(j + 1) }} aria-hidden="true"><CarryArrow /></span>
           </>
         )}
       </span>,

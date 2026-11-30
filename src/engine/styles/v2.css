@@ -924,7 +924,7 @@ body.flow .alabel { min-width: 0; }
 /* إعادة التجميع في الجمع: ناتج الآحاد كاملًا (١٢) داخل منزلة الآحاد، ثم يطير رقم العشرات إلى خانة الحمل */
 #app[data-design="v2"] .psum .pghost { z-index: 2; visibility: hidden; pointer-events: none; }
 #app[data-design="v2"] .psum.fly .pc { z-index: 3; }
-#app[data-design="v2"] .psum .pghost .pgv { display: flex; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 0 8px; border: 4px solid var(--ans); border-radius: 12px; background: var(--ans); color: #fff; font-size: 36px; font-weight: 700; }
+#app[data-design="v2"] .psum .pghost .pgv { display: flex; align-items: center; justify-content: center; gap: 0; min-width: 52px; min-height: 52px; padding: 0 2px; border: 4px solid var(--ans); border-radius: 12px; background: var(--ans); color: #fff; font-size: 30px; font-weight: 700; }
 #app[data-design="v2"] .psum .pghost .pgv b { font-weight: 700; }
 #app[data-design="v2"] .psum.fly:has(.pones :is(.step, .hstep).shown):not(:has(.pc :is(.step, .hstep).shown)) .pghost { visibility: visible; }
 #app[data-design="v2"] .psum.fly:has(.pones :is(.step, .hstep).shown):not(:has(.pc :is(.step, .hstep).shown)) .pones .blank.box { visibility: hidden; }
@@ -965,7 +965,7 @@ body.flow .alabel { min-width: 0; }
 /* الضرب مع إعادة التجميع (VMul): ناتج المنزلة كاملًا (٢١) ثم يصعد رقم العشرات */
 #app[data-design="v2"] .vmul .vcol { display: contents; }
 #app[data-design="v2"] .vmul .vghost { z-index: 2; visibility: hidden; pointer-events: none; }
-#app[data-design="v2"] .vmul .vghost .vgv { display: flex; align-items: center; justify-content: center; min-height: 64px; padding: 0 10px; border: 4px solid var(--ans); border-radius: 12px; background: var(--ans); color: #fff; font-size: 52px; font-weight: 700; white-space: nowrap; }
+#app[data-design="v2"] .vmul .vghost .vgv { display: flex; align-items: center; justify-content: center; min-width: 64px; min-height: 64px; padding: 0 2px; border: 4px solid var(--ans); border-radius: 12px; background: var(--ans); color: #fff; font-size: 40px; font-weight: 700; white-space: nowrap; }
 #app[data-design="v2"] .vmul .vghost .vgv b { font-weight: 700; }
 #app[data-design="v2"] .vmul .vcol:has(.vghost):has(.vres .step.shown):not(:has(.vc .step.shown)) .vghost { visibility: visible; }
 #app[data-design="v2"] .vmul .vcol:has(.vghost):has(.vres .step.shown):not(:has(.vc .step.shown)) .vres .blank.box { visibility: hidden; }
@@ -1075,15 +1075,22 @@ body.flow .alabel { min-width: 0; }
 #app[data-design="v2"] .x5area .apart .eq { font-size: 30px; font-weight: 800; white-space: nowrap; }
 
 /* سهم الحمل في أمثلة الشرح فقط: من ناتج المنزلة إلى الرقم المحمول؛ يظهر بعد صعود الرقم، يبقى ثواني ثم يختفي */
-#app[data-design="v2"] :is(.vmul .vc, .psum .pc, .cadd .ccar) { position: relative; }
+#app[data-design="v2"] :is(.vmul .vc, .psum .pc, .cadd .ccarw) { position: relative; }
+#app[data-design="v2"] .cadd .ccarw { align-self: stretch; justify-self: stretch; pointer-events: none; }
 #app[data-design="v2"] .carrow { display: none; position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; opacity: 0; }
 #app[data-design="v2"] .slide[data-sec="explain"] .carrow { display: block; }
 #app[data-design="v2"] .carrow path { fill: none; stroke: var(--ans); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-#app[data-design="v2"] :is(.vmul .vc:has(.step.shown), .psum .pc:has(:is(.step, .hstep).shown), .cadd .ccar.shown) .carrow { animation: carrowin 4s ease-out .9s both; }
-@keyframes carrowin { 0% { opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+/* السهم يُرسم مع صعود الرقم (حركة الصعود ١ ث، تبدأ بعد ٠٫٣ ث)، ثم يبقى ثواني ويختفي */
+#app[data-design="v2"] :is(.vmul .vc:has(.step.shown), .psum .pc:has(:is(.step, .hstep).shown), .cadd .ccol:has(.ccar.shown) .ccarw) .carrow { animation: carrowin 4s linear both; }
+#app[data-design="v2"] :is(.vmul .vc:has(.step.shown), .psum .pc:has(:is(.step, .hstep).shown), .cadd .ccol:has(.ccar.shown) .ccarw) .carrow .ca-line { stroke-dasharray: var(--len, 400); animation: carrowdraw .7s cubic-bezier(.45, 0, .2, 1) .3s both; }
+#app[data-design="v2"] :is(.vmul .vc:has(.step.shown), .psum .pc:has(:is(.step, .hstep).shown), .cadd .ccol:has(.ccar.shown) .ccarw) .carrow .ca-head { animation: carrowhead .15s ease-out .9s both; }
+@keyframes carrowin { 0% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes carrowdraw { from { stroke-dashoffset: var(--len, 400); } to { stroke-dashoffset: 0; } }
+@keyframes carrowhead { from { opacity: 0; } to { opacity: 1; } }
 @keyframes carrowhold { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  #app[data-design="v2"] :is(.vmul .vc:has(.step.shown), .psum .pc:has(:is(.step, .hstep).shown), .cadd .ccar.shown) .carrow { animation: carrowhold 3.5s steps(1, end) both; }
+  #app[data-design="v2"] :is(.vmul .vc:has(.step.shown), .psum .pc:has(:is(.step, .hstep).shown), .cadd .ccol:has(.ccar.shown) .ccarw) .carrow { animation: carrowhold 3.5s steps(1, end) both; }
+  #app[data-design="v2"] .carrow :is(.ca-line, .ca-head) { animation: none !important; stroke-dasharray: none; }
 }
 /* مع أسهم الحمل تتّسع المنازل قليلًا فلا يزدحم السهم بين الأرقام */
 #app[data-design="v2"] .slide[data-sec="explain"] .cadd:has(.carrow) { --cw: 62px; }

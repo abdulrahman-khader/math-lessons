@@ -1073,3 +1073,17 @@ body.flow .alabel { min-width: 0; }
 #app[data-design="v2"] .x5area .apart.a1 { border-inline-end: 3px solid var(--ink); }
 #app[data-design="v2"] .x5area .apart.a2 { background: #c7e6c1; }
 #app[data-design="v2"] .x5area .apart .eq { font-size: 30px; font-weight: 800; white-space: nowrap; }
+
+/* سهم الحمل في أمثلة الشرح فقط: من ناتج المنزلة إلى الرقم المحمول؛ يظهر بعد صعود الرقم، يبقى ثواني ثم يختفي */
+#app[data-design="v2"] :is(.vmul .vc, .psum .pc, .cadd .ccar) { position: relative; }
+#app[data-design="v2"] .carrow { display: none; position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; opacity: 0; }
+#app[data-design="v2"] .slide[data-sec="explain"] .carrow { display: block; }
+#app[data-design="v2"] .carrow path { fill: none; stroke: var(--ans); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+#app[data-design="v2"] :is(.vmul .vc:has(.step.shown), .psum .pc:has(:is(.step, .hstep).shown), .cadd .ccar.shown) .carrow { animation: carrowin 4s ease-out .9s both; }
+@keyframes carrowin { 0% { opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes carrowhold { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #app[data-design="v2"] :is(.vmul .vc:has(.step.shown), .psum .pc:has(:is(.step, .hstep).shown), .cadd .ccar.shown) .carrow { animation: carrowhold 3.5s steps(1, end) both; }
+}
+/* مع أسهم الحمل تتّسع المنازل قليلًا فلا يزدحم السهم بين الأرقام */
+#app[data-design="v2"] .slide[data-sec="explain"] .cadd:has(.carrow) { --cw: 62px; }

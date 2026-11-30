@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useCarryFly } from './Columns';
+import { CarryArrow, useCarryArrows, useCarryFly } from './Columns';
 import { num } from '../digits';
 import { useSlide } from '../context';
 import { Blank } from './Cubes';
@@ -144,6 +144,7 @@ export function VMul({ a, b, regroup }: { a: number; b: number; regroup?: boolea
   const box = useRef<HTMLDivElement>(null);
   // إعادة التجميع: ناتج ضرب المنزلة كاملًا (٢١) في منزلته أولًا، ثم يصعد رقم العشرات إلى أعلى المنزلة التالية
   useCarryFly(box, '.vcol', '.vghost .vg1', '.vc .blank');
+  useCarryArrows(box, '.vcol', '.vres .blank');
   const top = String(a).split('').reverse().map(Number);
   const out = String(a * b).split('').reverse().map(Number);
   const w = Math.max(top.length, out.length);
@@ -163,7 +164,7 @@ export function VMul({ a, b, regroup }: { a: number; b: number; regroup?: boolea
             <span className="vgv"><b className="vg1">{num(next)}</b><b>{num(d)}</b></span>
           </span>
         )}
-        {show && <span className="vd vc" style={{ gridRow: 1, gridColumn: col(i + 1) }}><Blank v={next} box /></span>}
+        {show && <span className="vd vc" style={{ gridRow: 1, gridColumn: col(i + 1) }}><Blank v={next} box />{regroup && <CarryArrow />}</span>}
       </span>
     );
   });

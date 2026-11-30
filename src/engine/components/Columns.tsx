@@ -33,6 +33,61 @@ export function useCarryFly(box: RefObject<HTMLElement | null>, group: string, f
   });
 }
 
+/** موضع عنصر بلا تحويلات (فلا تؤثر فيه حركة الصعود ولا تكبير المسرح) */
+function offsetPos(el: HTMLElement) {
+  let x = 0;
+  let y = 0;
+  for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) {
+    x += e.offsetLeft;
+    y += e.offsetTop;
+  }
+  return { x, y };
+}
+
+/**
+ * سهم الحمل كما في الكتاب: من ناتج المنزلة صعودًا إلى الرقم المحمول فوق المنزلة التالية.
+ * يوضع داخل خانة الحمل، ويظهر بعد صعود الرقم ويبقى. يرسمه useCarryArrows.
+ */
+export function CarryArrow() {
+  return (
+    <svg className="carrow" aria-hidden="true">
+      <path className="ca-line" />
+      <path className="ca-head" />
+    </svg>
+  );
+}
+
+/** يرسم كل سهم حمل داخل box: من أعلى العنصر src في مجموعته group إلى جانب خانة الحمل */
+export function useCarryArrows(box: RefObject<HTMLElement | null>, group: string, src: string) {
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const draw = () => {
+      (el.matches(group) ? [el] : [...el.querySelectorAll<HTMLElement>(group)]).forEach((g) => {
+        const svg = g.querySelector<SVGSVGElement>('svg.carrow');
+        const from = g.querySelector<HTMLElement>(src);
+        const cell = svg?.parentElement;
+        if (!svg || !from || !cell) return;
+        const c = offsetPos(cell);
+        const a = offsetPos(from);
+        // على طرف الخانة الأيمن، فلا يمر فوق أرقام المنزلة
+        const sx = a.x - c.x + from.offsetWidth - 6;
+        const sy = a.y - c.y - 4;
+        // رأس السهم بعد حافة الرقم المحمول (أو مربعه) بقليل
+        const mark = cell.querySelector<HTMLElement>('.blank') ?? cell;
+        const tx = cell.offsetWidth / 2 + Math.min(mark.offsetWidth, cell.offsetWidth) / 2 + 14;
+        const ty = cell.offsetHeight / 2;
+        svg.querySelector('.ca-line')?.setAttribute('d', `M${sx} ${sy} Q${sx} ${ty} ${tx + 4} ${ty}`);
+        svg.querySelector('.ca-head')?.setAttribute('d', `M${tx + 13} ${ty - 7} L${tx} ${ty} L${tx + 13} ${ty + 7}`);
+      });
+    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
+}
+
 const digit = (x: number, j: number) => Math.floor(x / 10 ** j) % 10;
 const digits = (v: number) => String(v).split('').map((c, i) => <span key={i}>{num(Number(c))}</span>);
 
@@ -45,6 +100,7 @@ export function ColAdd({ nums, sync }: { nums: number[]; sync?: boolean }) {
   const { activeHl } = useSlide();
   const box = useRef<HTMLDivElement>(null);
   useCarryFly(box, '.ccol', '.cghost .cg1', '.ccar');
+  useCarryArrows(box, '.ccol', '.cres');
   const total = nums.reduce((s, x) => s + x, 0);
   const W = String(total).length;
   const L = Math.max(...nums.map((x) => String(x).length));
@@ -74,7 +130,7 @@ export function ColAdd({ nums, sync }: { nums: number[]; sync?: boolean }) {
               <b className="cg1">{num(Math.floor(s / 10))}</b>
               <b>{num(s % 10)}</b>
             </span>
-            {piece(`n${2 * j + 1}`, 'ccar', { gridRow: 1, gridColumn: col(j + 1) }, num(Math.floor(s / 10)))}
+            {piece(`n${2 * j + 1}`, 'ccar', { gridRow: 1, gridColumn: col(j + 1) }, <>{num(Math.floor(s / 10))}<CarryArrow /></>)}
           </>
         )}
       </span>,

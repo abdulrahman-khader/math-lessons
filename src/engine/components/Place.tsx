@@ -10,7 +10,7 @@ import { Block } from './Multiply';
 import { tensText } from './Fingers';
 import { Sentence } from './Primary';
 import { Step } from './Steps';
-import { ColAdd } from './Columns';
+import { CarryArrow, ColAdd, useCarryArrows } from './Columns';
 import { WordChoice } from './ChanceBook';
 
 /* ---------- قطع الجمع والطرح في الصف الثاني: العشرات والآحاد، وجدول المنازل ---------- */
@@ -81,6 +81,7 @@ export function PlaceSum({ nums, op = '+', table, carry, rings, wrong, matHl, sy
   // إعادة التجميع في الجمع: يُكتب ناتج جمع الآحاد كاملًا (١٢) في منزلة الآحاد، ولأن المنزلة لا تتّسع لرقمين يطير ١ إلى خانة الحمل فوق العشرات
   const fly = op === '+' && !!carry && c > 0 && !wrong;
   const box = useRef<HTMLDivElement>(null);
+  useCarryArrows(box, '.psum', '.pones .blank');
   useLayoutEffect(() => {
     const el = box.current;
     if (!fly || !el) return;
@@ -144,6 +145,7 @@ export function PlaceSum({ nums, op = '+', table, carry, rings, wrong, matHl, sy
           {op === '+' && carry && (
             <span className="pd pc" style={cell(table ? 1 : 0, 2)}>
               {c ? synced ? <HlBlank v={c} on={activeHl.has('n1')} /> : <Blank v={c} box hl={matHl ? ['n1'] : undefined} /> : <Blank v="" box empty />}
+              {fly && <CarryArrow />}
             </span>
           )}
           <span className="pd ptens" style={cell(last + 2, 2)}>{total >= 10 && (synced ? <HlBlank v={T(total)} on={activeHl.has('n2')} /> : <Blank v={T(total)} box hl={matHl && op === '−' ? ['n2'] : undefined} />)}</span>

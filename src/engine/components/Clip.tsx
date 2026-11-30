@@ -80,9 +80,14 @@ export function ClipTitle({ t, title, q, until = 4.2, size = 80 }: { t: number; 
       <text x={CLIP_W / 2} y={200} fontSize={size} textAnchor="middle" fill="var(--rule)" style={{ fontFamily: 'var(--display)' }}>
         {title}
       </text>
-      <text x={CLIP_W / 2} y={310} fontSize={40} textAnchor="middle" direction="rtl">
-        {q}
-      </text>
+      {/^[٠-٩+−×÷=\s]+$/.test(q) ? (
+        // جملة عددية: كل جزء في مكانه، فلا يقلب سفاري ترتيبها ولا تتداخل أرقامها
+        <SvgEq x={CLIP_W / 2} y={310} size={44} parts={q.split(/\s+/).filter(Boolean)} />
+      ) : (
+        <text x={CLIP_W / 2} y={310} fontSize={40} textAnchor="middle" direction="rtl">
+          {q}
+        </text>
+      )}
     </g>
   );
 }

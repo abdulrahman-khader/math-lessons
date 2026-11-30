@@ -1,6 +1,6 @@
 import {
   BookLabel, Cols, Eq, PlaceCard, PlaceMat, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Stack, Step,
-  askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, RegroupExplorer, trapSlide,
+  askSlide, clipSlide, defineLesson, num, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, RegroupExplorer, trapSlide,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -13,6 +13,36 @@ const FIND = 'أَجِدُ نَاتِجَ الْجَمْعِ مُسْتَعْم�
 type Q = { n: number; a: number; b: number };
 const T = ({ n, a, b }: Q) => <PlaceCard n={n} nums={[a, b]} table carry />;
 const D = ({ n, a, b }: Q) => <PlaceCard n={n} nums={[a, b]} carry />;
+
+
+/** أمثلة إضافية من عندنا (غير الكتاب والمقطع والقصة والأداة): الجدول والقطع تمتلئ مع الخطوات */
+const extra = (k: number, a: number, b: number) => {
+  const ones = (a % 10) + b;
+  const tens = Math.floor(a / 10);
+  return {
+    sec: 'explain' as const, min: 2,
+    notes: `مثال إضافي: ${num(a)} + ${num(b)}. اسأل قبل كل ضغطة: كم الآحاد؟ هل تتّسع لها المنزلة؟ أين يذهب ١؟`,
+    content: (
+      <>
+        <SlideHead tag={`مثالٌ إضافيٌّ ${num(k)}`} kind="ex">أجد ناتج الجمع {num(a)} + {num(b)}</SlideHead>
+        <Cols even>
+          <QCol>
+            <Solution>
+              <Step hl={['n0']}>نَجْمَعُ الآحَادَ: <Eq>{`${num(a % 10)} + ${num(b)} = ${num(ones)}`}</Eq></Step>
+              <Step>لَا يَكُونُ فِي الْمَنْزِلَةِ رَقْمَانِ</Step>
+              <Step hl={['n1']}>نُعِيدُ التَّجْمِيعَ: يَصْعَدُ ١ إِلَى الْعَشَرَاتِ</Step>
+              <Step hl={['n2']}>نَجْمَعُ الْعَشَرَاتِ: <Eq>{`١ + ${num(tens)} = ${num(tens + 1)}`}</Eq></Step>
+            </Solution>
+          </QCol>
+          <Stack>
+            <PlaceSum nums={[a, b]} table carry sync />
+          </Stack>
+          <PlaceMat a={a} b={b} />
+        </Cols>
+      </>
+    ),
+  };
+};
 
 export default defineLesson({
   meta: {
@@ -79,6 +109,9 @@ export default defineLesson({
         </>
       ),
     },
+    extra(1, 39, 3),
+    extra(2, 57, 6),
+    extra(3, 76, 8),
     clipSlide(<IntroClip />, 'المقطع: ٥٨ + ٦ (مثال غير أمثلة الكتاب). أوقفه قبل كل خانة.'),
     askSlide('elab', 'أين أكتب؟', [
       ['٣٧ + ٤: نَاتِجُ الآحَادِ ١١. مَاذَا نَكْتُبُ فِي الآحَادِ؟', ['١', '١١', '٠'], '١'],

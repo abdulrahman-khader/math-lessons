@@ -790,6 +790,8 @@ body.flow .alabel { min-width: 0; }
 
 #app[data-design="v2"] .pmat { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; direction: ltr; min-inline-size: 300px; border: 4px solid var(--ink); border-radius: 12px; overflow: hidden; background: #fff; }
 #app[data-design="v2"] .pmat.big { min-inline-size: 460px; min-block-size: 330px; }
+/* ارتفاع ثابت في كل الخطوات: لا تقفز اللوحة حين نعيد التجميع */
+#app[data-design="v2"] .pmat:not(.big) { min-block-size: 262px; }
 #app[data-design="v2"] .pmh { padding: 4px; font-size: var(--t-label); font-weight: 700; text-align: center; }
 #app[data-design="v2"] .pmh.t { background: #fbd6ab; }
 #app[data-design="v2"] .pmh.o { background: #c2e8cd; }
@@ -797,7 +799,8 @@ body.flow .alabel { min-width: 0; }
 #app[data-design="v2"] .pmc.o { border-inline-start: 4px solid var(--ink); flex-direction: column; flex-wrap: nowrap; }
 #app[data-design="v2"] .pmc .pb.ten { inline-size: 18px; block-size: 170px; }
 #app[data-design="v2"] .pmc .pb.one { inline-size: 26px; block-size: 26px; }
-#app[data-design="v2"] .pmring { display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, 26px); grid-auto-columns: 26px; gap: 4px; padding: 6px; border: 4px dashed transparent; border-radius: 14px; }
+/* الآحاد صفوفًا من خمسة (كإطار العشرة): العشرة صفّان، فيبقى شكل اللوحة ثابتًا ولا تطول */
+#app[data-design="v2"] .pmring { display: grid; grid-auto-flow: row; grid-template-columns: repeat(5, 26px); grid-auto-rows: 26px; gap: 4px; padding: 6px; border: 4px dashed transparent; border-radius: 14px; }
 #app[data-design="v2"] .pmring.on { border-color: var(--ans); }
 #app[data-design="v2"] .newten { display: inline-flex; filter: grayscale(1) brightness(.75); }
 #app[data-design="v2"] .pexplore { display: flex; justify-content: center; align-items: stretch; gap: 36px; }
@@ -809,7 +812,7 @@ body.flow .alabel { min-width: 0; }
 #app[data-design="v2"] .rsum .blank.box { min-width: 76px; min-height: 50px; font-size: 34px; }
 #app[data-design="v2"] .pmat.two .pmc { flex-direction: column; flex-wrap: nowrap; gap: 14px; }
 #app[data-design="v2"] .pmat.two .pmc .pb.ten { block-size: 118px; inline-size: 14px; }
-#app[data-design="v2"] .pmat.two .pmring { grid-template-rows: repeat(5, 20px); grid-auto-columns: 20px; padding: 0; gap: 3px; }
+#app[data-design="v2"] .pmat.two .pmring { grid-template-columns: repeat(5, 20px); grid-auto-rows: 20px; padding: 0; gap: 3px; }
 #app[data-design="v2"] .pmat.two .pmc .pb.one { inline-size: 20px; block-size: 20px; }
 #app[data-design="v2"] .pmr { display: flex; justify-content: center; gap: 6px; }
 #app[data-design="v2"] .psum, #app[data-design="v2"] .rsum { inline-size: max-content; justify-self: center; }

@@ -159,11 +159,6 @@ export function VMul({ a, b, regroup }: { a: number; b: number; regroup?: boolea
     return (
       <span key={i} className="vcol">
         <span className="vd vres" style={{ gridRow: 5, gridColumn: col(i) }}><Blank v={d} box /></span>
-        {show && regroup && (
-          <span className="vd vghost" style={{ gridRow: 5, gridColumn: col(i) }} aria-hidden="true">
-            <span className="vgv"><b className="vg1">{num(next)}</b><b>{num(d)}</b></span>
-          </span>
-        )}
         {show && <span className="vd vc" style={{ gridRow: 1, gridColumn: col(i + 1) }}><Blank v={next} box />{regroup && <CarryArrow />}</span>}
       </span>
     );

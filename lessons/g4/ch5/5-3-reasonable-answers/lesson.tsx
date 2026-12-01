@@ -1,6 +1,6 @@
 import {
   BulletCard, Card, Cols, Ctrls, Eq, ExitTicket, FnTable, GoHomeButton, Goals, Grid, IfTeams, MCQ, MindMap, MonthCal, NextButton, QCol, QText,
-  QuestionSlide, SlideHead, Solution, Stack, Step, Winner, defineLesson, storySlide, trapSlide, ReasonCheck,
+  QuestionSlide, SlideHead, Solution, Stack, Step, Winner, defineLesson, storySlide, ReasonCheck,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -146,15 +146,6 @@ export default defineLesson({
         </>
       ),
     },
-    trapSlide(
-      [
-      { q: '٤٨ × ٥ = ٢٤٠', a: 'مَعْقُولٌ' },
-      { q: '٤٨ × ٥ = ٢٤٠٠', a: 'غَيْرُ مَعْقُولٍ' },
-      { q: '٥٢ × ٣ = ١٥٦', a: 'مَعْقُولٌ' },
-      { q: '٥٢ × ٣ = ١٥', a: 'غَيْرُ مَعْقُولٍ', trap: true },
-      ],
-      'نقدّر أولًا: ٥٠ × ٥ = ٢٥٠، و٥٠ × ٣ = ١٥٠. الأخير فخ: الإجابة الصغيرة جدًّا غير معقولة أيضًا.', '←',
-    ),
     {
       sec: 'check', min: 2,
       notes: 'نضرب لأن الصناديق متساوية.',

@@ -1,6 +1,6 @@
 import {
   BookLabel, Card, Cols, Ctrls, Definition, Eq, ExitTicket, FnTable, GoHomeButton, Goals, Grid, IfTeams, Lines, MCQ, MindMap, NextButton, QCard, QCol, QText,
-  QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, Winner, defineLesson, storySlide, trapSlide,
+  QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, Winner, defineLesson, storySlide,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -275,14 +275,6 @@ export default defineLesson({
         </>
       ),
     },
-    trapSlide(
-      [
-      { q: '٢٣ × ٤', a: '٨٠' },
-      { q: '٢٧ × ٤', a: '١٢٠' },
-      { q: '٢٧ × ٦', a: '١٨٠' },
-      ],
-      'نقرّب العامل الأكبر ثم نضرب. كل سطر يتغير فيه شيء واحد: ٢٣ تنزل إلى ٢٠، و٢٧ تصعد إلى ٣٠، ثم يتغير العامل الآخر.', '≈',
-    ),
     {
       sec: 'check', min: 3,
       notes: 'نقرّب إلى أكبر قيمة مكانية: إذا زدنا فالتقدير أكبر.',

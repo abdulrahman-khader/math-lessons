@@ -1,6 +1,6 @@
 import {
   BookLabel, Cols, Eq, PlaceCard, PlaceMat, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Stack, Step,
-  askSlide, clipSlide, defineLesson, num, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, RegroupExplorer, trapSlide,
+  askSlide, clipSlide, defineLesson, num, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, RegroupExplorer,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -21,7 +21,7 @@ const extra = (k: number, a: number, b: number) => {
   const tens = Math.floor(a / 10);
   return {
     sec: 'explain' as const, min: 2,
-    notes: `مثال إضافي: ${num(a)} + ${num(b)}. اسأل قبل كل ضغطة: كم الآحاد؟ هل تتّسع لها المنزلة؟ أين يذهب ١؟`,
+    notes: `مثال إضافي: ${num(a)} + ${num(b)}. اسأل قبل كل ضغطة: كم الآحاد؟ أيّ رقم يُكتب في الآحاد؟ وأين يذهب ١؟`,
     content: (
       <>
         <SlideHead tag={`مثالٌ إضافيٌّ ${num(k)}`} kind="ex">أجد ناتج الجمع {num(a)} + {num(b)}</SlideHead>
@@ -29,8 +29,8 @@ const extra = (k: number, a: number, b: number) => {
           <QCol>
             <Solution>
               <Step hl={['n0']}>نَجْمَعُ الآحَادَ: <Eq>{`${num(a % 10)} + ${num(b)} = ${num(ones)}`}</Eq></Step>
-              <Step>لَا يَكُونُ فِي الْمَنْزِلَةِ رَقْمَانِ</Step>
-              <Step hl={['n1']}>نُعِيدُ التَّجْمِيعَ: يَصْعَدُ ١ إِلَى الْعَشَرَاتِ</Step>
+              <Step hl={['n3']}>نَكْتُبُ {num(ones % 10)} فِي خَانَةِ الآحَادِ</Step>
+              <Step hl={['n1']}>وَنَرْفَعُ ١ إِلَى خَانَةِ الْعَشَرَاتِ</Step>
               <Step hl={['n2']}>نَجْمَعُ الْعَشَرَاتِ: <Eq>{`١ + ${num(tens)} = ${num(tens + 1)}`}</Eq></Step>
             </Solution>
           </QCol>
@@ -88,7 +88,7 @@ export default defineLesson({
     },
     {
       sec: 'explain', min: 5,
-      notes: 'أنا أعمل: نكتب ١٢ كاملة في منزلة الآحاد، ونسأل: هل يتّسع المكان لرقمين؟ لا، فيصعد ١ إلى المربع فوق العشرات ثم يُجمع معها.',
+      notes: 'أنا أعمل: نجمع الآحاد على جنب ٧ + ٥ = ١٢، ثم نكتب ٢ في خانة الآحاد ونرفع ١ إلى خانة العشرات ونجمعه معها.',
       content: (
         <>
           <SlideHead tag="أستعدُّ، ص ١٢٢" kind="rule">أجد ناتج الجمع ١٧ + ٥</SlideHead>
@@ -96,8 +96,8 @@ export default defineLesson({
             <QCol>
               <Solution>
                 <Step hl={['n0']}><BookLabel>الْخُطْوَةُ ١:</BookLabel> نَجْمَعُ الآحَادَ: <Eq>٧ + ٥ = ١٢</Eq></Step>
-                <Step>لَا يَكُونُ فِي الْمَنْزِلَةِ رَقْمَانِ</Step>
-                <Step hl={['n1']}><BookLabel>الْخُطْوَةُ ٢:</BookLabel> نُعِيدُ التَّجْمِيعَ: يَصْعَدُ ١ إِلَى الْعَشَرَاتِ</Step>
+                <Step hl={['n3']}><BookLabel>الْخُطْوَةُ ٢:</BookLabel> نَكْتُبُ ٢ فِي خَانَةِ الآحَادِ</Step>
+                <Step hl={['n1']}>وَنَرْفَعُ ١ إِلَى خَانَةِ الْعَشَرَاتِ</Step>
                 <Step hl={['n2']}><BookLabel>الْخُطْوَةُ ٣:</BookLabel> نَجْمَعُ الْعَشَرَاتِ: <Eq>١ + ١ = ٢</Eq></Step>
               </Solution>
             </QCol>
@@ -118,16 +118,6 @@ export default defineLesson({
       ['وَأَيْنَ نَكْتُبُ الْعَشَرَةَ؟', ['فَوْقَ الْعَشَرَاتِ', 'فَوْقَ الآحَادِ', 'لَا نَكْتُبُهَا'], 'فَوْقَ الْعَشَرَاتِ'],
       ['٣٧ + ٤ = ؟', ['٤١', '٣١', '٣١١'], '٤١'],
     ], 'نعمل معًا: اختر طالبًا بالعجلة.'),
-    trapSlide(
-      [
-      { q: '٣٨ + ١', a: '٣٩' },
-      { q: '٣٨ + ٢', a: '٤٠' },
-      { q: '٣٨ + ٥', a: '٤٣' },
-      { q: '٤٨ + ٥', a: '٥٣' },
-      { q: '٢٧ + ٥', a: '٣٢', trap: true },
-      ],
-      'متى نعيد التجميع؟ الأخير فخ مشهور: ٢٧ + ٥ ليست ٢١٢؛ الـ١٢ آحادًا عشرة و٢.',
-    ),
     {
       sec: 'check', min: 5,
       notes: 'كل ضغطة خانة: الآحاد، ثم الرقم المحمول إن وُجد، ثم العشرات. المربع يبقى فارغًا إذا لم نعد التجميع.',

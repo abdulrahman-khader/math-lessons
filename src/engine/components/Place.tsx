@@ -10,7 +10,7 @@ import { Block } from './Multiply';
 import { tensText } from './Fingers';
 import { Sentence } from './Primary';
 import { Step } from './Steps';
-import { CarryArrow, ColAdd, useCarryArrows } from './Columns';
+import { CarryArrow, ColAdd, offsetPos, useCarryArrows } from './Columns';
 import { WordChoice } from './ChanceBook';
 
 /* ---------- قطع الجمع والطرح في الصف الثاني: العشرات والآحاد، وجدول المنازل ---------- */
@@ -67,6 +67,7 @@ function HlBlank({ v, on }: { v: number; on: boolean }) {
 /**
  * sync (الجمع في أمثلة الشرح): الجدول يمتلئ مع خطوات الحل نفسها بدل ضغطات منفصلة:
  * hl n0 ناتج الآحاد كاملًا (١٢)، n1 صعود ١ إلى العشرات، n2 ناتج العشرات. وهي مفاتيح لوحة القطع PlaceMat نفسها.
+ * مع إعادة التجميع: عملية الآحاد على جنب (٧ + ٥ = ١٢) عند n0، ثم n3 يُكتب ٢ في خانة الآحاد، وn1 يُرفع ١ إلى خانة العشرات، ولكلٍّ سهمه.
  */
 export function PlaceSum({ nums, op = '+', table, carry, rings, wrong, matHl, sync }: { nums: number[]; op?: '+' | '−'; table?: boolean; carry?: boolean; rings?: number[]; wrong?: [number, number]; matHl?: boolean; sync?: boolean }) {
   const { activeHl } = useSlide();
@@ -79,9 +80,51 @@ export function PlaceSum({ nums, op = '+', table, carry, rings, wrong, matHl, sy
   const last = row0 + nums.length - 1;
   const cell = (r: number, col: number) => ({ gridRow: r + 1, gridColumn: col });
   // إعادة التجميع في الجمع: يُكتب ناتج جمع الآحاد كاملًا (١٢) في منزلة الآحاد، ولأن المنزلة لا تتّسع لرقمين يطير ١ إلى خانة الحمل فوق العشرات
-  const fly = op === '+' && !!carry && c > 0 && !wrong;
+  /** عملية الآحاد على جنب، ومنها رقم الآحاد إلى خانته ورقم العشرات إلى خانة العشرات */
+  const side = synced && !!carry && c > 0 && !wrong;
+  const fly = op === '+' && !!carry && c > 0 && !wrong && !side;
   const box = useRef<HTMLDivElement>(null);
   useCarryArrows(box, '.psum', '.pones .blank');
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!side || !el) return;
+    const draw = () => {
+      const q = (s: string) => el.querySelector<HTMLElement>(s);
+      const so = q('.pside .so');
+      const st = q('.pside:not(.px) .st');
+      const sx = q('.pside.px .sx');
+      const tb = q('.ptens .blank');
+      const ob = q('.pones .blank');
+      const cb = q('.pc .blank');
+      if (!so || !st || !ob || !cb || !sx || !tb) return;
+      const o = offsetPos(el);
+      const at = (e: HTMLElement) => { const p = offsetPos(e); return { x: p.x - o.x, y: p.y - o.y, w: e.offsetWidth, h: e.offsetHeight }; };
+      const a = at(so), b = at(st), ones = at(ob), car = at(cb);
+      const set = (g: string, d: string, tx: number, ty: number, up = false) => {
+        const line = el.querySelector<SVGPathElement>(`.sarrows .${g} .ca-line`);
+        line?.setAttribute('d', d);
+        el.querySelector(`.sarrows .${g} .ca-head`)?.setAttribute('d', up ? `M${tx - 7} ${ty + 13} L${tx} ${ty} L${tx + 7} ${ty + 13}` : `M${tx + 13} ${ty - 7} L${tx} ${ty} L${tx + 13} ${ty + 7}`);
+        if (line) line.style.setProperty('--len', String(Math.ceil(line.getTotalLength()) + 2));
+      };
+      // رقم الآحاد: من أسفله، ينحني تحت السطر إلى خانة الآحاد
+      const s1 = { x: a.x + a.w / 2, y: a.y + a.h + 4 };
+      const t1 = { x: ones.x + ones.w + 8, y: ones.y + ones.h * 0.7 };
+      set('sa-o', `M${s1.x} ${s1.y} C${s1.x} ${s1.y + 40} ${t1.x + 40} ${t1.y + 16} ${t1.x + 4} ${t1.y}`, t1.x, t1.y);
+      // رقم العشرات: من أعلاه، يصعد ثم يتّجه إلى خانة العشرات فوق
+      const s2 = { x: b.x + b.w / 2, y: b.y - 4 };
+      const t2 = { x: car.x + car.w + 8, y: car.y + car.h / 2 };
+      set('sa-t', `M${s2.x} ${s2.y} Q${s2.x} ${t2.y} ${t2.x + 4} ${t2.y}`, t2.x, t2.y);
+      // ناتج العشرات: من أسفله، تحت السطر إلى خانة العشرات من تحتها
+      const x = at(sx), tens = at(tb);
+      const s3 = { x: x.x + x.w / 2, y: x.y + x.h + 4 };
+      const t3 = { x: tens.x + tens.w / 2, y: tens.y + tens.h + 8 };
+      set('sa-x', `M${s3.x} ${s3.y} C${s3.x} ${s3.y + 46} ${t3.x} ${t3.y + 46} ${t3.x} ${t3.y + 4}`, t3.x, t3.y, true);
+    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
   useLayoutEffect(() => {
     const el = box.current;
     if (!fly || !el) return;
@@ -102,7 +145,7 @@ export function PlaceSum({ nums, op = '+', table, carry, rings, wrong, matHl, sy
     return () => ro.disconnect();
   }, [fly]);
   return (
-    <div ref={box} className={'psum' + (table ? ' tb' : '') + (total > 99 ? ' h' : '') + (borrow ? ' borrow' : '') + (fly ? ' fly' : '')} role="img" aria-label={nums.map((x) => num(x)).join(` ${op} `)} style={{ '--n': nums.length } as React.CSSProperties}>
+    <div ref={box} className={'psum' + (table ? ' tb' : '') + (total > 99 ? ' h' : '') + (borrow ? ' borrow' : '') + (fly ? ' fly' : '') + (side ? ' side' : '')} role="img" aria-label={nums.map((x) => num(x)).join(` ${op} `)} style={{ '--n': nums.length } as React.CSSProperties}>
       {table && (
         <>
           <span className="ph t" style={cell(0, 2)}>عَشَرَاتٌ</span>
@@ -133,14 +176,41 @@ export function PlaceSum({ nums, op = '+', table, carry, rings, wrong, matHl, sy
               <span className="pd pc" style={cell(table ? 1 : 0, 3)}>{borrow ? <Blank v={O(nums[0]) + 10} box /> : <Blank v="" box empty />}</span>
             </>
           )}
-          <span className="pd pones" style={cell(last + 2, 3)}>{synced ? <HlBlank v={onesSum % 10} on={activeHl.has('n0')} /> : <Blank v={fly ? onesSum % 10 : O(total)} box hl={matHl ? [op === '+' ? 'n0' : 'n1'] : undefined} />}</span>
-          {fly && (
-            <span className="pd pghost" style={cell(last + 2, 3)} aria-hidden="true">
-              <span className="pgv">
-                <b className="pg1">{num(c)}</b>
-                <b>{num(onesSum % 10)}</b>
+          <span className="pd pones" style={cell(last + 2, 3)}>{synced ? <HlBlank v={onesSum % 10} on={activeHl.has(side ? 'n3' : 'n0')} /> : <Blank v={fly ? onesSum % 10 : O(total)} box hl={matHl ? [op === '+' ? 'n0' : 'n1'] : undefined} />}</span>
+          {side && (
+            <>
+              <span className={'pside' + (activeHl.has('n0') && !activeHl.has('n2') ? ' on' : '')} style={cell(last + 2, 5)} aria-hidden="true">
+                {nums.map((x, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && <span>+</span>}
+                    <span>{num(O(x))}</span>
+                  </Fragment>
+                ))}
+                <span>=</span>
+                <span className="pres">
+                  <b className="st">{num(c)}</b>
+                  <b className="so">{num(onesSum % 10)}</b>
+                </span>
               </span>
-            </span>
+              {/* جمع العشرات على جنب: المحمول وعشرات الأعداد، وناتجه إلى خانة العشرات */}
+              <span className={'pside px' + (activeHl.has('n2') ? ' on' : '')} style={cell(last + 2, 5)} aria-hidden="true">
+                {[c, ...nums.filter((x) => x >= 10).map(T)].map((d, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && <span>+</span>}
+                    <span className={i === 0 ? 'pcar' : undefined}>{num(d)}</span>
+                  </Fragment>
+                ))}
+                <span>=</span>
+                <span className="pres">
+                  <b className="st sx">{num(Math.floor(total / 10))}</b>
+                </span>
+              </span>
+              <svg className="sarrows" aria-hidden="true">
+                <g className={'sa-o' + (activeHl.has('n3') && !activeHl.has('n1') ? ' on' : '')}><path className="ca-line" /><path className="ca-head" /></g>
+                <g className={'sa-t' + (activeHl.has('n1') && !activeHl.has('n2') ? ' on' : '')}><path className="ca-line" /><path className="ca-head" /></g>
+                <g className={'sa-x' + (activeHl.has('n2') ? ' on' : '')}><path className="ca-line" /><path className="ca-head" /></g>
+              </svg>
+            </>
           )}
           {op === '+' && carry && (
             <span className="pd pc" style={cell(table ? 1 : 0, 2)}>

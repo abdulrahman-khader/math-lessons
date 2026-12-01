@@ -1097,3 +1097,23 @@ body.flow .alabel { min-width: 0; }
 }
 /* مع أسهم الحمل تتّسع المنازل قليلًا فلا يزدحم السهم بين الأرقام */
 #app[data-design="v2"] .slide[data-sec="explain"] .cadd:has(.carrow) { --cw: 62px; }
+
+/* إعادة التجميع في أمثلة الشرح: عملية الآحاد على جنب، رقم الآحاد بلون منزلته يذهب إلى خانة الآحاد، ورقم العشرات إلى خانة العشرات */
+#app[data-design="v2"] .psum.side { grid-template-columns: 0 minmax(70px, auto) minmax(70px, auto) 40px auto; }
+#app[data-design="v2"] .psum .pside { display: flex; direction: rtl; align-items: center; gap: 8px; padding-inline: 0 28px; font-size: 34px; color: var(--muted); visibility: hidden; white-space: nowrap; }
+#app[data-design="v2"] .psum .pside.on { visibility: visible; }
+#app[data-design="v2"] .psum .pside .pres { display: inline-flex; direction: ltr; gap: 4px; }
+#app[data-design="v2"] .psum .pside .pres b { padding: 0 8px; border-radius: 10px; color: var(--ink); font-weight: 800; }
+#app[data-design="v2"] .psum .pside .st { background: #fbd6ab; }
+#app[data-design="v2"] .psum .pside .so { background: #c2e8cd; }
+#app[data-design="v2"] .psum .sarrows { display: none; position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; }
+#app[data-design="v2"] .slide[data-sec="explain"] .psum .sarrows { display: block; }
+#app[data-design="v2"] .psum .sarrows path { fill: none; stroke: var(--ans); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+#app[data-design="v2"] .psum .sarrows g { opacity: 0; }
+#app[data-design="v2"] .psum .sarrows g.on { opacity: 1; }
+#app[data-design="v2"] .psum .sarrows g.on .ca-line { stroke-dasharray: var(--len, 400); animation: carrowdraw .7s cubic-bezier(.45, 0, .2, 1) both; }
+#app[data-design="v2"] .psum .sarrows g.on .ca-head { animation: carrowhead .15s ease-out .6s both; }
+@media (prefers-reduced-motion: reduce) {
+  #app[data-design="v2"] .psum .sarrows g.on :is(.ca-line, .ca-head) { animation: none !important; stroke-dasharray: none; }
+}
+#app[data-design="v2"] .psum .pside .pcar { color: var(--ans); font-weight: 800; }

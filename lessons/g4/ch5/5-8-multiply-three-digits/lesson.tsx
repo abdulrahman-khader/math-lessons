@@ -1,6 +1,6 @@
 import {
   AreaModel, BookLabel, Card, Cols, Ctrls, Eq, ExitTicket, GoHomeButton, Goals, Grid, IfTeams, Lines, MCQ, MindMap, NextButton, QCard, QCol, QText,
-  QuestionGroup, QuestionSlide, RuleTable, Sentence, SlideHead, Solution, Stack, Step, VMul, Winner, defineLesson, storySlide, trapSlide, AreaExplorer,
+  QuestionGroup, QuestionSlide, RuleTable, Sentence, SlideHead, Solution, Stack, Step, VMul, Winner, defineLesson, storySlide, AreaExplorer,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -203,16 +203,6 @@ export default defineLesson({
         </>
       ),
     },
-    trapSlide(
-      [
-      { q: '٢ × ١٢٣', a: '٢٤٦' },
-      { q: '٣ × ١٢٣', a: '٣٦٩' },
-      { q: '٣ × ٢١٣', a: '٦٣٩' },
-      { q: '٤ × ١٢٣', a: '٤٩٢' },
-      { q: '٤ × ٢٠٦', a: '٨٢٤', trap: true },
-      ],
-      'آحاد ثم عشرات ثم مئات. الأخير فخ: الصفر في العشرات: ٤ × ٦ = ٢٤، نكتب ٤ ونحمل ٢ إلى العشرات.',
-    ),
     {
       sec: 'check', min: 5,
       notes: 'كل ضغطة تملأ خانة أو رقمًا محمولًا.',

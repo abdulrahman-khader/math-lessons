@@ -1,6 +1,6 @@
 import {
   BookLabel, Cols, Eq, QCol, QText, QuestionSlide, SlideHead, Solution, Step,
-  askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, trapSlide, GuessTable,
+  askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, GuessTable,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -76,16 +76,6 @@ export default defineLesson({
       ['مَعَ سَالِمٍ ١٢ قَلَمًا، وَمَعَ أَخِيهِ ١٠. كَمْ مَعَهُمَا؟', ['٢', '٢٢', '١٢'], '٢٢'],
       ['خُطَّةٌ لِمَسْأَلَةِ «عَدَدَانِ مَجْمُوعُهُمَا…»:', ['أُخَمِّنُ وَأَتَحَقَّقُ', 'أَرْسُمُ دَائِرَةً', 'أَعُدُّ الْعَشَرَاتِ'], 'أُخَمِّنُ وَأَتَحَقَّقُ'],
     ], 'نعمل معًا: اختر طالبًا بالعجلة.'),
-    trapSlide(
-      [
-      { q: 'مَجْمُوعُهُمَا ١٠ وَفَرْقُهُمَا ٠', a: '٥ وَ٥' },
-      { q: 'مَجْمُوعُهُمَا ١٠ وَفَرْقُهُمَا ٢', a: '٦ وَ٤' },
-      { q: 'مَجْمُوعُهُمَا ١٠ وَفَرْقُهُمَا ٤', a: '٧ وَ٣' },
-      { q: 'مَجْمُوعُهُمَا ١٢ وَفَرْقُهُمَا ٤', a: '٨ وَ٤' },
-      { q: 'مَجْمُوعُهُمَا ١٢ وَفَرْقُهُمَا ٢', a: '٧ وَ٥', trap: true },
-      ],
-      'نخمّن ونتحقق: هل المجموع صحيح؟ وهل الفرق صحيح؟ الأخير فخ: ٦ و٦ مجموعهما ١٢ لكن فرقهما ليس ٢.', '←',
-    ),
     {
       sec: 'practice', min: 5,
       notes: 'الخطة: جملة عددية.',

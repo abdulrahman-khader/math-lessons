@@ -34,7 +34,7 @@ export function useCarryFly(box: RefObject<HTMLElement | null>, group: string, f
 }
 
 /** موضع عنصر بلا تحويلات (فلا تؤثر فيه حركة الصعود ولا تكبير المسرح) */
-function offsetPos(el: HTMLElement) {
+export function offsetPos(el: HTMLElement) {
   let x = 0;
   let y = 0;
   for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) {
@@ -129,10 +129,6 @@ export function ColAdd({ nums, sync }: { nums: number[]; sync?: boolean }) {
           : piece(`n${2 * j}`, 'cres', { gridRow: res, gridColumn: col(j) }, digits(s % 10))}
         {up && (
           <>
-            <span className="cghost" style={{ gridRow: res, gridColumn: col(j) }} aria-hidden="true">
-              <b className="cg1">{num(Math.floor(s / 10))}</b>
-              <b>{num(s % 10)}</b>
-            </span>
             {piece(`n${2 * j + 1}`, 'ccar', { gridRow: 1, gridColumn: col(j + 1) }, num(Math.floor(s / 10)))}
             {/* السهم في خانة مستقلة فوق الحمل، فلا يتحرك معه وهو يصعد */}
             <span className="ccarw" style={{ gridRow: 1, gridColumn: col(j + 1) }} aria-hidden="true"><CarryArrow /></span>

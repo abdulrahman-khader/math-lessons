@@ -1,6 +1,6 @@
 import {
   Card, Cols, Eq, PlaceCard, PlaceSum, QuestionGroup, QuestionSlide, SlideHead, Step,
-  askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, trapSlide, MakeTen,
+  askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, MakeTen,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -81,16 +81,6 @@ export default defineLesson({
       ['٢٥ + ١٥ + ٣٤: أَيُّ رَقْمَيْنِ مُتَسَاوِيَانِ؟', ['٥ وَ٥', '٥ وَ٤', '٢ وَ٣'], '٥ وَ٥'],
       ['١٢ + ٣٨ + ٤١ = ؟', ['٩١', '٨١', '٩٠'], '٩١'],
     ], 'نعمل معًا: اختر طالبًا بالعجلة.'),
-    trapSlide(
-      [
-      { q: '٣ + ٧ + ٥', a: '١٥' },
-      { q: '١٣ + ٧ + ٥', a: '٢٥' },
-      { q: '١٣ + ١٧ + ٥', a: '٣٥' },
-      { q: '١٣ + ١٧ + ١٥', a: '٤٥' },
-      { q: '٢٣ + ١٧ + ١٥', a: '٥٥', trap: true },
-      ],
-      'نبحث عن العشرة في الآحاد: ٣ + ٧. الأخير فخ: لا ننسى العشرة التي حملناها مع العشرات.',
-    ),
     {
       sec: 'check', min: 6,
       notes: 'كل ضغطة: تحويط رقم، ثم الآحاد، ثم المحمول، ثم العشرات.',

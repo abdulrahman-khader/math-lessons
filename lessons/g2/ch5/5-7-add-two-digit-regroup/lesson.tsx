@@ -1,6 +1,6 @@
 import {
   BookLabel, Cols, DataTable, Eq, PlaceCard, PlaceMat, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SumCard,
-  askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, RegroupExplorer, trapSlide,
+  askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, RegroupExplorer,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -59,7 +59,7 @@ export default defineLesson({
     },
     {
       sec: 'explain', min: 5,
-      notes: 'أنا أعمل: نكتب ١٣ كاملة في منزلة الآحاد، ولأن المنزلة لا تتّسع لرقمين يصعد ١ إلى العشرات؛ في العشرات ثلاثة أرقام: المحمول والرقمان.',
+      notes: 'أنا أعمل: نجمع الآحاد على جنب ٨ + ٥ = ١٣، ثم نكتب ٣ في خانة الآحاد ونرفع ١ إلى خانة العشرات؛ في العشرات ثلاثة أرقام: المحمول والرقمان.',
       content: (
         <>
           <SlideHead tag="أستعدُّ، ص ١٢٤" kind="rule">أجد ناتج الجمع ١٨ + ٢٥</SlideHead>
@@ -67,8 +67,8 @@ export default defineLesson({
             <QCol>
               <Solution>
                 <Step hl={['n0']}><BookLabel>الْخُطْوَةُ ١:</BookLabel> نَجْمَعُ الآحَادَ: <Eq>٨ + ٥ = ١٣</Eq></Step>
-                <Step>لَا يَكُونُ فِي الْمَنْزِلَةِ رَقْمَانِ</Step>
-                <Step hl={['n1']}><BookLabel>الْخُطْوَةُ ٢:</BookLabel> نُعِيدُ التَّجْمِيعَ: يَصْعَدُ ١ إِلَى الْعَشَرَاتِ</Step>
+                <Step hl={['n3']}><BookLabel>الْخُطْوَةُ ٢:</BookLabel> نَكْتُبُ ٣ فِي خَانَةِ الآحَادِ</Step>
+                <Step hl={['n1']}>وَنَرْفَعُ ١ إِلَى خَانَةِ الْعَشَرَاتِ</Step>
                 <Step hl={['n2']}><BookLabel>الْخُطْوَةُ ٣:</BookLabel> نَجْمَعُ الْعَشَرَاتِ: <Eq>١ + ١ + ٢ = ٤</Eq></Step>
               </Solution>
             </QCol>
@@ -84,16 +84,6 @@ export default defineLesson({
       ['٢٧ + ١٦: نَاتِجُ الْعَشَرَاتِ مَعَ الْمَحْمُولِ؟', ['٣', '٤', '٥'], '٤'],
       ['٢٧ + ١٦ = ؟', ['٣٣', '٤٣', '٤٤'], '٤٣'],
     ], 'نعمل معًا: اختر طالبًا بالعجلة.'),
-    trapSlide(
-      [
-      { q: '٢٥ + ١٣', a: '٣٨' },
-      { q: '٢٥ + ١٤', a: '٣٩' },
-      { q: '٢٥ + ١٥', a: '٤٠' },
-      { q: '٢٥ + ٢٦', a: '٥١' },
-      { q: '٣٨ + ٤٥', a: '٨٣', trap: true },
-      ],
-      'نغيّر الآحاد ونرى متى نعيد التجميع. الأخير فخ: ٨ + ٥ = ١٣، نكتب ٣ ونحمل ١ (ليست ٧١٣).',
-    ),
     {
       sec: 'check', min: 5,
       notes: 'السؤال ٢ بلا إعادة تجميع: يبقى المربع فارغًا.',

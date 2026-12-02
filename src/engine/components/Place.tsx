@@ -616,6 +616,91 @@ export function SvgBlocks({ x, y, tens = 0, ones = 0, s = 18, op = 1, tenColor =
   );
 }
 
+/**
+ * الجمع بإعادة التجميع داخل مقطع، بطريقة أمثلة الشرح: نجمع الآحاد على جنب (رقم العشرات برتقالي والآحاد أخضر)،
+ * سهم ينقل رقم الآحاد إلى خانة الآحاد، ثم سهم يرفع ١ إلى خانة العشرات، ثم نجمع العشرات على جنب وسهم إلى خانتها.
+ * كل سهم يختفي عند الخطوة التالية، ولا يُكتب رقمان في خانة الآحاد أبدًا.
+ * at: أزمنة الخطوات { ones: جمع الآحاد، write: كتابة الآحاد، carry: رفع ١، tens: جمع العشرات، end: الناتج }
+ */
+export function SvgCarryAdd({ t, nums, at, x = 1020, y = 160, size = 76 }: { t: number; nums: number[]; at: { ones: number; write: number; carry: number; tens: number; end: number }; x?: number; y?: number; size?: number }) {
+  const k = (a: number, b: number) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+  const sOnes = nums.reduce((a, v) => a + O(v), 0);
+  const c = Math.floor(sOnes / 10);
+  const sTens = c + nums.reduce((a, v) => a + T(v), 0);
+  const gap = size * 1.25;
+  const line = y + (nums.length - 1) * gap + size * 0.35;
+  const ry = line + size * 1.1;
+  const cy = y - size;
+  const tx = x - size * 0.5, ox = x + size * 0.5;
+  const fs = 58, step = 58, sx = 790;
+  const tc = (cx: number, by: number, v: number | string, color = 'var(--ink)', sz = fs) => (
+    <text x={cx} y={by} fontSize={sz} textAnchor="middle" fill={color} direction="ltr" style={{ fontWeight: 800 }}>{typeof v === 'number' ? num(v) : v}</text>
+  );
+  /** صف حساب من اليمين إلى اليسار؛ يرجع مواضع النواتج */
+  const row = (by: number, parts: { v: number | string; color?: string }[], res: number[], colors: string[]) => {
+    const els = parts.map((p, i) => <g key={i}>{tc(sx - i * step, by, p.v, p.color ?? 'var(--muted)')}</g>);
+    const base = sx - parts.length * step - 8;
+    const pos = res.map((_, i) => base - i * 46);
+    return {
+      pos,
+      el: (
+        <>
+          {els}
+          {res.map((d, i) => (
+            <g key={'r' + i}>
+              <rect x={pos[i] - 22} y={by - fs * 0.78} width={44} height={fs * 0.98} rx={10} fill={colors[i]} />
+              {tc(pos[i], by, d)}
+            </g>
+          ))}
+        </>
+      ),
+    };
+  };
+  const oy = 190, ty2 = 440;
+  const onesParts = nums.flatMap((v, i) => (i ? [{ v: '+' }, { v: O(v) }] : [{ v: O(v) }])).concat([{ v: '=' }]);
+  const R1 = row(oy, onesParts, [O(sOnes), c], ['#c2e8cd', '#fbd6ab']);
+  const tensParts = [{ v: c, color: 'var(--ans)' } as { v: number | string; color?: string }, ...nums.filter((v) => v >= 10).flatMap((v) => [{ v: '+' }, { v: T(v) }])].concat([{ v: '=' }]);
+  const R2 = row(ty2, tensParts, [sTens], ['#fbd6ab']);
+  const mid = (by: number) => by - fs * 0.3;
+  /** سهم يرسم نفسه بين a و b ويختفي عند hide */
+  const arrow = (d: string, head: string, a: number, hide: number) => {
+    if (t < a || t >= hide) return null;
+    const p = k(a, a + 0.9);
+    return (
+      <g fill="none" stroke="var(--ans)" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round">
+        <path d={d} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} />
+        {p > 0.95 && <path d={head} />}
+      </g>
+    );
+  };
+  const box = (cx: number, by: number, sz: number) => <rect x={cx - sz * 0.42} y={by - sz * 0.82} width={sz * 0.84} height={sz * 1.0} rx={10} fill="none" stroke="var(--muted)" strokeWidth={3} strokeDasharray="8 6" opacity={0.6} />;
+  const D = (cx: number, by: number, v: number | string, color = 'var(--ink)', sz = size) => tc(cx, by, v, color, sz);
+  const oT = ox - size * 0.42 - 6, tT = tx - size * 0.42 - 6, cT = tx - size * 0.3 - 6;
+  return (
+    <g>
+      {nums.map((v, i) => (
+        <g key={i}>
+          {v >= 10 && D(tx, y + i * gap, T(v))}
+          {D(ox, y + i * gap, O(v))}
+        </g>
+      ))}
+      {D(x + size * 1.5, y + (nums.length - 1) * gap, '+')}
+      <line x1={x - size * 1.2} x2={x + size * 2} y1={line} y2={line} stroke="var(--ink)" strokeWidth={5} />
+      {box(tx, cy, size * 0.62)}
+      {box(tx, ry, size)}
+      {box(ox, ry, size)}
+      {t >= at.carry + 0.9 && D(tx, cy, c, 'var(--ans)', size * 0.6)}
+      {t >= at.write + 0.9 && D(ox, ry, O(sOnes), 'var(--good)')}
+      {t >= at.tens + 1.6 && D(tx, ry, sTens, 'var(--good)')}
+      <g opacity={k(at.ones, at.ones + 0.5)}>{R1.el}</g>
+      <g opacity={k(at.tens, at.tens + 0.5)}>{R2.el}</g>
+      {arrow(`M ${R1.pos[0]} ${oy + 18} Q ${R1.pos[0]} ${mid(ry)} ${oT - 12} ${mid(ry)}`, `M ${oT - 26} ${mid(ry) - 12} L ${oT - 10} ${mid(ry)} L ${oT - 26} ${mid(ry) + 12}`, at.write, at.carry)}
+      {arrow(`M ${R1.pos[1]} ${oy - fs * 0.85} Q ${R1.pos[1]} ${mid(cy) + 6} ${cT - 12} ${mid(cy) + 6}`, `M ${cT - 26} ${mid(cy) - 6} L ${cT - 10} ${mid(cy) + 6} L ${cT - 26} ${mid(cy) + 18}`, at.carry, at.tens)}
+      {arrow(`M ${R2.pos[0]} ${ty2 - fs * 0.85} Q ${R2.pos[0]} ${mid(ry)} ${tT - 12} ${mid(ry)}`, `M ${tT - 26} ${mid(ry) - 12} L ${tT - 10} ${mid(ry)} L ${tT - 26} ${mid(ry) + 12}`, at.tens + 0.7, at.end)}
+    </g>
+  );
+}
+
 /** جمع أو طرح رأسي داخل مقطع: رقما كل عدد في منزلتيهما، والإشارة يمين العدد الأخير */
 /**
  * الجمع العمودي في المقاطع. sum: ناتج جمع الآحاد كاملًا (١٤): يُكتب كله في منزلة الآحاد حين تظهر ones،

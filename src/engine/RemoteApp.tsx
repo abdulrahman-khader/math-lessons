@@ -138,7 +138,100 @@ const minutesNom = (n: number) => (n === 2 ? 'دقيقتان' : minutesAr(n));
  * الوقت الفعلي الذي مضى والباقي حتى نهاية الحصة، والفرق بين الخطة والفعلي: متأخر أو متقدم أو في الوقت.
  * الخطة ٤٥ دقيقة تُوزَّع على الوقت المتاح فعلًا بين «ابدأ الدرس» ووقت الانتهاء.
  */
-function TimeCard({ timing, mins, cur }: { timing: Timing | null; mins: number[]; cur: number }) {
+/* ---------- وقت كل فقرة: يحسبه الجوال من انتقال الشرائح، ويحفظه لليوم والدرس ---------- */
+interface SecLog {
+  day: string;
+  lesson: string;
+  start: number;
+  /** الملّي ثانية التي قضيت في كل فقرة (قبل الفقرة الحالية) */
+  ms: number[];
+  /** الفقرة الحالية ومتى دخلناها */
+  at: number;
+  since: number;
+}
+interface SecFlash {
+  name: string;
+  actual: number;
+  plan: number;
+  next: string;
+}
+/** رقم فقرة الشريحة i في sections (آخر فقرة تبدأ قبلها) */
+function secOf(sections: { first: number }[], i: number) {
+  let k = 0;
+  sections.forEach((s, j) => {
+    if (s.first <= i) k = j;
+  });
+  return k;
+}
+/** دقائق الخطة لكل فقرة، مقيسة على الوقت المتاح فعلًا */
+function secPlan(sections: { first: number }[], mins: number[], k: number) {
+  const out = sections.map(() => 0);
+  mins.forEach((m, i) => (out[secOf(sections, i)] += m * k));
+  return out;
+}
+function loadSecLog(channel: string): SecLog | null {
+  try {
+    return JSON.parse(localStorage.getItem(`remote:secs:${channel}`) ?? 'null') as SecLog | null;
+  } catch {
+    return null;
+  }
+}
+function saveSecLog(channel: string, l: SecLog) {
+  try {
+    localStorage.setItem(`remote:secs:${channel}`, JSON.stringify(l));
+  } catch {
+    /* تجاهل */
+  }
+}
+/** معامل الخطة: الوقت المتاح فعلًا ÷ مجموع دقائق الخطة */
+function planScale(timing: Timing | null, mins: number[]) {
+  const planTotal = mins.reduce((a, b) => a + b, 0) || 1;
+  const end = timing?.end ? endMs(timing.end) : null;
+  const live = !!(timing?.start && end && end > timing.start);
+  return live ? (end! - timing!.start) / 60000 / planTotal : 1;
+}
+/** «متأخر دقيقتين» أو «متقدم ٣ دقائق» أو «في الوقت» */
+function diffAr(actual: number, plan: number) {
+  const d = Math.round(actual - plan);
+  return d > 0 ? `متأخر ${minutesAr(d)}` : d < 0 ? `متقدم ${minutesAr(-d)}` : 'في الوقت';
+}
+
+/** حساب الفقرات: الخطة والفعلي لكل فقرة، والحالية تُحسب حتى الآن */
+function SecTable({ sections, plan, log, now, cur }: { sections: { name: string }[]; plan: number[]; log: SecLog; now: number; cur: number }) {
+  return (
+    <details className="r2secs">
+      <summary>حساب الفقرات</summary>
+      <table>
+        <thead>
+          <tr>
+            <th>الفقرة</th>
+            <th>الخطة</th>
+            <th>الفعلي</th>
+            <th>الفرق</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sections.map((s, i) => {
+            const ms = (log.ms[i] ?? 0) + (i === log.at ? now - log.since : 0);
+            const a = ms / 60000;
+            const seen = ms > 15000;
+            const d = Math.round(a - plan[i]);
+            return (
+              <tr key={i} className={i === cur ? 'cur' : ''}>
+                <td>{s.name}</td>
+                <td>{num(Math.max(1, Math.round(plan[i])))} د</td>
+                <td>{seen ? `${num(Math.round(a))} د` : '—'}</td>
+                <td className={seen && i !== cur ? (d > 0 ? 'late' : d < 0 ? 'early' : '') : ''}>{seen && i !== cur ? (d > 0 ? `+${num(d)}` : d < 0 ? `−${num(-d)}` : '٠') : ''}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </details>
+  );
+}
+
+function TimeCard({ timing, mins, cur, sections, log, flash, onFlash }: { timing: Timing | null; mins: number[]; cur: number; sections: { name: string; first: number }[]; log: SecLog | null; flash: SecFlash | null; onFlash: () => void }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 15000);
@@ -159,8 +252,28 @@ function TimeCard({ timing, mins, cur }: { timing: Timing | null; mins: number[]
   const late = live ? Math.round(actual - planEnd) : 0;
   const early = live ? Math.round(planStart - actual) : 0;
   const state = !live ? '' : late > 0 ? 'late' : early > 0 ? 'early' : 'ok';
+  const plans = secPlan(sections, mins, k);
+  const si = secOf(sections, cur);
+  const secNow = log ? (log.ms[si] ?? 0) + (log.at === si ? now - log.since : 0) : 0;
   return (
     <div className={'r2clock' + (state ? ' ' + state : '')}>
+      {flash && (
+        <button className={'r2flash' + (flash.actual - flash.plan >= 0.5 ? ' late' : flash.plan - flash.actual >= 0.5 ? ' early' : '')} onClick={onFlash} aria-label="إغلاق">
+          <b>
+            انتهت «{flash.name}» في {flash.actual < 0.5 ? 'أقل من دقيقة' : minutesAr(Math.round(flash.actual))}
+          </b>
+          <span>
+            الخطة {minutesAr(Math.max(1, Math.round(flash.plan)))}، {diffAr(flash.actual, flash.plan)}
+          </span>
+        </button>
+      )}
+      {live && log && sections.length > 1 && (
+        <div className="r2trow">
+          <span>
+            فقرة «{sections[si].name}»: مضى {num(Math.round(secNow / 60000))} من {num(Math.max(1, Math.round(plans[si])))} د
+          </span>
+        </div>
+      )}
       <div className="r2trow">
         <span>هذه الشريحة: {minutesNom(slide)}</span>
         <small>
@@ -180,6 +293,7 @@ function TimeCard({ timing, mins, cur }: { timing: Timing | null; mins: number[]
       ) : (
         <small className="r2thint">لتعرف هل أنت متأخر: اختر وقت انتهاء الحصة واضغط «ابدأ الدرس» في صفحة الإعداد</small>
       )}
+      {live && log && sections.length > 1 && <SecTable sections={sections} plan={plans} log={log} now={now} cur={si} />}
     </div>
   );
 }
@@ -783,6 +897,40 @@ export function RemoteApp({ channel }: { channel: string }) {
     setTiming(t);
     saveTiming(channel, t);
   };
+  /* وقت كل فقرة: عند الانتقال إلى فقرة أخرى يُضاف ما مضى إلى الفقرة السابقة، ويظهر حسابها */
+  const [secLog, setSecLog] = useState<SecLog | null>(() => loadSecLog(channel));
+  const [flash, setFlash] = useState<SecFlash | null>(null);
+  const secs = st?.sections ?? [];
+  const curSec = st ? secOf(secs, st.cur) : -1;
+  useEffect(() => {
+    if (!st || !timing?.start || secs.length < 2) return;
+    const now = Date.now();
+    const old = secLog;
+    if (!old || old.day !== today() || old.lesson !== st.lesson || old.start !== timing.start) {
+      const l = { day: today(), lesson: st.lesson, start: timing.start, ms: secs.map(() => 0), at: curSec, since: now };
+      setSecLog(l);
+      saveSecLog(channel, l);
+      return;
+    }
+    if (old.at === curSec) return;
+    const ms = [...old.ms];
+    const spent = now - old.since;
+    ms[old.at] = (ms[old.at] ?? 0) + spent;
+    const l = { ...old, ms, at: curSec, since: now };
+    setSecLog(l);
+    saveSecLog(channel, l);
+    if (spent > 15000 && secs[old.at]) {
+      const k = planScale(timing, st.mins ?? []);
+      const plan = secPlan(secs, st.mins ?? [], k)[old.at];
+      setFlash({ name: secs[old.at].name, actual: ms[old.at] / 60000, plan, next: secs[curSec]?.name ?? '' });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [curSec, st?.lesson, timing?.start, secs.length]);
+  useEffect(() => {
+    if (!flash) return;
+    const id = setTimeout(() => setFlash(null), 20000);
+    return () => clearTimeout(id);
+  }, [flash]);
   const start = () => {
     const t = { end: timing?.end ?? '', start: Date.now(), day: today() };
     setTiming(t);
@@ -892,7 +1040,7 @@ export function RemoteApp({ channel }: { channel: string }) {
         </div>
       )}
 
-      {(st.mins?.length ?? 0) > 0 && <TimeCard timing={timing} mins={st.mins ?? []} cur={st.cur} />}
+      {(st.mins?.length ?? 0) > 0 && <TimeCard timing={timing} mins={st.mins ?? []} cur={st.cur} sections={st.sections ?? []} log={secLog} flash={flash} onFlash={() => setFlash(null)} />}
 
       {total > 0 && (
         <div className="r2steps" aria-label={`الخطوة ${num(shown)} من ${num(total)}`}>

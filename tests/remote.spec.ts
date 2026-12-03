@@ -286,6 +286,29 @@ test('الجوال: بطاقة الوقت تبيّن وقت الشريحة من 
   expect(errors).toEqual([]);
 });
 
+test('الجوال: حساب كل فقرة عند الانتقال إليها', async ({ browser }) => {
+  test.setTimeout(120000);
+  const { phone, errors } = await pair(browser);
+  // وقت انتهاء الحصة بعد ٤٥ دقيقة، ثم «ابدأ الدرس» من جديد
+  await phone.getByRole('button', { name: 'إعداد الحصة' }).click();
+  const end = await phone.evaluate(() => {
+    const d = new Date(Date.now() + 45 * 60000);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  });
+  await phone.locator('input[type="time"]').fill(end);
+  await phone.getByRole('button', { name: 'ابدأ الدرس' }).click();
+  await expect(phone.locator('.r2clock')).toContainText('فقرة «');
+  await expect(phone.locator('.r2secs summary')).toHaveText('حساب الفقرات');
+  // بعد ١٦ ثانية في الفقرة الأولى ننتقل إلى الثانية: يظهر حساب الفقرة التي انتهت
+  await phone.waitForTimeout(16000);
+  await gotoSection(phone, 1);
+  await expect(phone.locator('.r2flash')).toContainText('انتهت «');
+  await expect(phone.locator('.r2flash')).toContainText('الخطة');
+  await phone.locator('.r2secs summary').click();
+  await expect(phone.locator('.r2secs tbody tr').first().locator('td').nth(2)).toContainText('د');
+  expect(errors).toEqual([]);
+});
+
 test('سهما الجوال: الخطوات أولًا ثم الشريحة المجاورة', async ({ browser }) => {
   const { ipad, phone, errors } = await pair(browser);
   // أول شريحة فيها خطوات

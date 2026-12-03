@@ -229,4 +229,18 @@ body.remote-body:has(.remote.r2) { background: #fff; }
 .r2clock .r2tstate { padding: 6px 10px 4px; border-radius: 10px; font-size: 17px; font-weight: 800; text-align: center; background: var(--ans-t); color: var(--ans); }
 .r2clock.late .r2tstate { background: var(--late-t); color: var(--late); }
 .r2clock.early .r2tstate { background: #E6F1FB; color: #185FA5; }
+.r2clock .r2flash { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 6px; border: 0; border-radius: 10px; font: inherit; text-align: center; background: var(--ans-t); color: var(--ans); animation: r2flashin .35s ease-out both; }
+.r2clock .r2flash b { font-size: 17px; font-weight: 800; }
+.r2clock .r2flash span { font-size: 15px; font-weight: 700; }
+.r2clock .r2flash.late { background: var(--late-t); color: var(--late); }
+.r2clock .r2flash.early { background: #E6F1FB; color: #185FA5; }
+@keyframes r2flashin { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .r2clock .r2flash { animation: none; } }
+.r2clock .r2secs summary { font-size: 15px; font-weight: 700; cursor: pointer; opacity: .85; }
+.r2clock .r2secs table { inline-size: 100%; margin-block-start: 6px; border-collapse: collapse; font-size: 14px; font-weight: 600; }
+.r2clock .r2secs :is(th, td) { padding: 4px 6px; text-align: start; border-block-end: 1px solid rgb(0 0 0 / .08); }
+.r2clock .r2secs th { font-weight: 700; opacity: .7; }
+.r2clock .r2secs tr.cur td { font-weight: 800; }
+.r2clock .r2secs td.late { color: var(--late); font-weight: 800; }
+.r2clock .r2secs td.early { color: #185FA5; font-weight: 800; }
 .r2clock .r2thint { font-size: 13px; font-weight: 600; opacity: .7; }

@@ -243,4 +243,13 @@ body.remote-body:has(.remote.r2) { background: #fff; }
 .r2clock .r2secs tr.cur td { font-weight: 800; }
 .r2clock .r2secs td.late { color: var(--late); font-weight: 800; }
 .r2clock .r2secs td.early { color: #185FA5; font-weight: 800; }
+.r2clock .r2count { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 4px 0; }
+.r2clock .r2count small { font-size: 15px; font-weight: 700; opacity: .75; }
+.r2clock .r2count b { font-family: 'Baloo Bhaijaan 2', 'Tajawal', sans-serif; font-size: 44px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; direction: ltr; }
+.r2clock .r2count.low b { color: var(--late); }
+.r2clock .r2secrow b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.r2clock .r2secrow.over b { color: var(--late); }
+.r2setup .r2tnote { margin: 0; font-size: 16px; font-weight: 700; opacity: .8; }
+.r2setup .r2start small { display: block; font-size: 14px; font-weight: 700; opacity: .8; }
+.r2setup .r2restart { margin-block-start: 8px; }
 .r2clock .r2thint { font-size: 13px; font-weight: 600; opacity: .7; }

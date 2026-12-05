@@ -276,28 +276,27 @@ test('الجوال يوقف مقطع فكرة الدرس ويشغّله', async 
   expect(errors).toEqual([]);
 });
 
-test('الجوال: بطاقة الوقت تبيّن وقت الشريحة من خطة ٤٥ دقيقة', async ({ browser }) => {
+test('الجوال: بطاقة الوقت تبيّن وقت الشريحة من حصة ٤٠ دقيقة', async ({ browser }) => {
   const { phone, errors } = await pair(browser);
   await phone.locator('.rnav .next').click();
   await expect(phone.locator('.r2clock')).toContainText('هذه الشريحة');
-  await expect(phone.locator('.r2clock')).toContainText('من ٤٥ د');
-  // بلا وقت انتهاء للحصة: إرشاد إلى تحديده بدل حساب التأخر
-  await expect(phone.locator('.r2clock .r2thint')).toBeVisible();
+  await expect(phone.locator('.r2clock')).toContainText('من ٤٠ د');
   expect(errors).toEqual([]);
 });
 
 test('الجوال: حساب كل فقرة عند الانتقال إليها', async ({ browser }) => {
   test.setTimeout(120000);
   const { phone, errors } = await pair(browser);
-  // وقت انتهاء الحصة بعد ٤٥ دقيقة، ثم «ابدأ الدرس» من جديد
+  // الحصة ٤٠ دقيقة من «ابدأ الدرس»: عدّ تنازلي ينقص كل ثانية
+  const count = phone.locator('.r2count b');
+  await expect(count).toHaveText(/^٣٩:[٥٤]/);
+  const first = await count.textContent();
+  await expect.poll(() => count.textContent()).not.toBe(first);
+  // صفحة الإعداد في أثناء الحصة: «متابعة الدرس» لا تعيد العدّ
   await phone.getByRole('button', { name: 'إعداد الحصة' }).click();
-  const end = await phone.evaluate(() => {
-    const d = new Date(Date.now() + 45 * 60000);
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  });
-  await phone.locator('input[type="time"]').fill(end);
-  await phone.getByRole('button', { name: 'ابدأ الدرس' }).click();
-  await expect(phone.locator('.r2clock')).toContainText('فقرة «');
+  await phone.getByRole('button', { name: /متابعة الدرس/ }).click();
+  await expect(count).not.toHaveText(/^٤٠:/);
+  await expect(phone.locator('.r2secrow')).toContainText('فقرة «');
   await expect(phone.locator('.r2secs summary')).toHaveText('حساب الفقرات');
   // بعد ١٦ ثانية في الفقرة الأولى ننتقل إلى الثانية: يظهر حساب الفقرة التي انتهت
   await phone.waitForTimeout(16000);

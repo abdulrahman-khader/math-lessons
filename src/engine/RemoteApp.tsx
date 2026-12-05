@@ -107,20 +107,18 @@ function saveTiming(channel: string, t: Timing) {
     /* تجاهل */
   }
 }
-/** «HH:MM» اليوم بالملّي ثانية */
-function endMs(end: string): number | null {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(end);
-  if (!m) return null;
-  const d = new Date();
-  d.setHours(Number(m[1]), Number(m[2]), 0, 0);
-  return d.getTime();
+/** الحصة دائمًا ٤٠ دقيقة من «ابدأ الدرس» */
+const LESSON_MIN = 40;
+const lessonEnd = (t: Timing | null) => (t?.start ? t.start + LESSON_MIN * 60000 : null);
+/** «٣٧:٠٥» دقائق وثوانٍ بأرقام هندية */
+function mmss(ms: number) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${num(Math.floor(s / 60))}:${num(s % 60).padStart(2, '٠')}`;
 }
-/** «٩:٤٥» بأرقام هندية، ١٢ ساعة */
-function clockAr(end: string) {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(end);
-  if (!m) return '';
-  const h = Number(m[1]) % 12 || 12;
-  return `${num(h)}:${num(Number(m[2])).padStart(2, '٠')}`;
+/** ساعة نهاية الحصة «٩:٤٥» */
+function clockAt(ms: number) {
+  const d = new Date(ms);
+  return `${num(d.getHours() % 12 || 12)}:${num(d.getMinutes()).padStart(2, '٠')}`;
 }
 /** عدد الدقائق بالتمييز الصحيح: دقيقة، دقيقتين، ٣ دقائق، ١١ دقيقة */
 function minutesAr(n: number) {
@@ -134,9 +132,9 @@ function minutesAr(n: number) {
 const minutesNom = (n: number) => (n === 2 ? 'دقيقتان' : minutesAr(n));
 
 /**
- * بطاقة الوقت: وقت هذه الشريحة حسب الخطة، وكم مضى من الخطة، ثم (إن حُدد وقت انتهاء الحصة وضُغط «ابدأ الدرس»)
+ * بطاقة الوقت: عدّ تنازلي لـ٤٠ دقيقة من «ابدأ الدرس»، والباقي من الفقرة الحالية، ووقت الشريحة حسب الخطة، ثم
  * الوقت الفعلي الذي مضى والباقي حتى نهاية الحصة، والفرق بين الخطة والفعلي: متأخر أو متقدم أو في الوقت.
- * الخطة ٤٥ دقيقة تُوزَّع على الوقت المتاح فعلًا بين «ابدأ الدرس» ووقت الانتهاء.
+ * الخطة تُوزَّع على الأربعين دقيقة.
  */
 /* ---------- وقت كل فقرة: يحسبه الجوال من انتقال الشرائح، ويحفظه لليوم والدرس ---------- */
 interface SecLog {
@@ -186,8 +184,8 @@ function saveSecLog(channel: string, l: SecLog) {
 /** معامل الخطة: الوقت المتاح فعلًا ÷ مجموع دقائق الخطة */
 function planScale(timing: Timing | null, mins: number[]) {
   const planTotal = mins.reduce((a, b) => a + b, 0) || 1;
-  const end = timing?.end ? endMs(timing.end) : null;
-  const live = !!(timing?.start && end && end > timing.start);
+  const end = lessonEnd(timing);
+  const live = !!end;
   return live ? (end! - timing!.start) / 60000 / planTotal : 1;
 }
 /** «متأخر دقيقتين» أو «متقدم ٣ دقائق» أو «في الوقت» */
@@ -234,13 +232,13 @@ function SecTable({ sections, plan, log, now, cur }: { sections: { name: string 
 function TimeCard({ timing, mins, cur, sections, log, flash, onFlash }: { timing: Timing | null; mins: number[]; cur: number; sections: { name: string; first: number }[]; log: SecLog | null; flash: SecFlash | null; onFlash: () => void }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 15000);
+    const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
   const planTotal = mins.reduce((a, b) => a + b, 0) || 1;
   const before = mins.slice(0, cur).reduce((a, b) => a + b, 0);
-  const end = timing?.end ? endMs(timing.end) : null;
-  const live = !!(timing?.start && end && end > timing.start);
+  const end = lessonEnd(timing);
+  const live = !!end;
   // الدقائق المتاحة فعلًا، والخطة مقيسة عليها
   const period = live ? (end! - timing!.start) / 60000 : planTotal;
   const k = period / planTotal;
@@ -267,13 +265,21 @@ function TimeCard({ timing, mins, cur, sections, log, flash, onFlash }: { timing
           </span>
         </button>
       )}
-      {live && log && sections.length > 1 && (
-        <div className="r2trow">
-          <span>
-            فقرة «{sections[si].name}»: مضى {num(Math.round(secNow / 60000))} من {num(Math.max(1, Math.round(plans[si])))} د
-          </span>
+      {live && (
+        <div className={'r2count' + (end! - now <= 5 * 60000 ? ' low' : '')} aria-label="الباقي من الحصة">
+          <small>باقٍ من الحصة</small>
+          <b>{mmss(end! - now)}</b>
         </div>
       )}
+      {live && log && sections.length > 1 && (() => {
+        const secLeft = plans[si] * 60000 - secNow;
+        return (
+          <div className={'r2trow r2secrow' + (secLeft < 0 ? ' over' : '')}>
+            <span>فقرة «{sections[si].name}»</span>
+            <b>{secLeft >= 0 ? `باقٍ ${mmss(secLeft)}` : `زاد ${mmss(-secLeft)}`}</b>
+          </div>
+        );
+      })()}
       <div className="r2trow">
         <span>هذه الشريحة: {minutesNom(slide)}</span>
         <small>
@@ -285,13 +291,13 @@ function TimeCard({ timing, mins, cur, sections, log, flash, onFlash }: { timing
           <div className="r2trow">
             <span>الوقت الفعلي: مضى {num(Math.round(actual))} د</span>
             <small>
-              باقٍ {num(left)} د، تنتهي {clockAr(timing!.end)}
+              باقٍ {num(left)} د، تنتهي {clockAt(end!)}
             </small>
           </div>
           <div className="r2tstate">{state === 'late' ? `متأخر ${minutesAr(late)} عن الخطة` : state === 'early' ? `متقدم ${minutesAr(early)} على الخطة` : 'في الوقت حسب الخطة'}</div>
         </>
       ) : (
-        <small className="r2thint">لتعرف هل أنت متأخر: اختر وقت انتهاء الحصة واضغط «ابدأ الدرس» في صفحة الإعداد</small>
+        <small className="r2thint">يبدأ العدّ (٤٠ دقيقة) حين تضغط «ابدأ الدرس» في صفحة الإعداد</small>
       )}
       {live && log && sections.length > 1 && <SecTable sections={sections} plan={plans} log={log} now={now} cur={si} />}
     </div>
@@ -743,7 +749,9 @@ function GroupsSheet({ st, send }: { st: RemoteState; send: (c: RemoteCmd) => vo
 }
 
 /** صفحة الإعداد قبل الحصة */
-function Setup({ st, send, timing, setEnd, onStart, onGroups, onAbsent }: { st: RemoteState; send: (c: RemoteCmd) => void; timing: Timing | null; setEnd: (e: string) => void; onStart: () => void; onGroups: () => void; onAbsent: () => void }) {
+function Setup({ st, send, timing, onStart, onResume, onGroups, onAbsent }: { st: RemoteState; send: (c: RemoteCmd) => void; timing: Timing | null; onStart: () => void; onResume: () => void; onGroups: () => void; onAbsent: () => void }) {
+  const end = lessonEnd(timing);
+  const running = !!end && end > Date.now();
   const of = st.teamOf ?? [];
   return (
     <div className="r2setup">
@@ -767,11 +775,8 @@ function Setup({ st, send, timing, setEnd, onStart, onGroups, onAbsent }: { st: 
         </section>
       )}
       <section>
-        <h2>تنتهي الحصة الساعة</h2>
-        <label className="r2time">
-          <input type="time" value={timing?.end ?? ''} onChange={(e) => setEnd(e.target.value)} aria-label="وقت انتهاء الحصة" />
-          {timing?.end ? <b>{clockAr(timing.end)}</b> : <span>اختر الوقت</span>}
-        </label>
+        <h2>وقت الحصة</h2>
+        <p className="r2tnote">{num(LESSON_MIN)} دقيقة تبدأ من «ابدأ الدرس»</p>
       </section>
       <section>
         <h2>عدد الفرق</h2>
@@ -792,9 +797,21 @@ function Setup({ st, send, timing, setEnd, onStart, onGroups, onAbsent }: { st: 
           </button>
         </section>
       )}
-      <button className="r2btn r2pri r2start" onClick={onStart}>
-        ابدأ الدرس
-      </button>
+      {running ? (
+        <>
+          <button className="r2btn r2pri r2start" onClick={onResume}>
+            متابعة الدرس
+            <small>باقٍ {mmss(end! - Date.now())}</small>
+          </button>
+          <button className="r2btn r2restart" onClick={onStart}>
+            ابدأ الدرس من جديد ({num(LESSON_MIN)} دقيقة)
+          </button>
+        </>
+      ) : (
+        <button className="r2btn r2pri r2start" onClick={onStart}>
+          ابدأ الدرس
+        </button>
+      )}
     </div>
   );
 }
@@ -892,11 +909,6 @@ export function RemoteApp({ channel }: { channel: string }) {
       (navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<unknown> } }).wakeLock?.request('screen').catch(() => {});
     }
   };
-  const setEnd = (end: string) => {
-    const t = { end, start: timing?.start ?? 0, day: today() };
-    setTiming(t);
-    saveTiming(channel, t);
-  };
   /* وقت كل فقرة: عند الانتقال إلى فقرة أخرى يُضاف ما مضى إلى الفقرة السابقة، ويظهر حسابها */
   const [secLog, setSecLog] = useState<SecLog | null>(() => loadSecLog(channel));
   const [flash, setFlash] = useState<SecFlash | null>(null);
@@ -932,9 +944,16 @@ export function RemoteApp({ channel }: { channel: string }) {
     return () => clearTimeout(id);
   }, [flash]);
   const start = () => {
-    const t = { end: timing?.end ?? '', start: Date.now(), day: today() };
+    const t = { end: '', start: Date.now(), day: today() };
     setTiming(t);
     saveTiming(channel, t);
+    setSetup(false);
+    setSheet(null);
+    if (st?.teamsShown) send({ c: 'teamsShow', open: false });
+  };
+
+  /** العودة إلى الدرس دون أن يبدأ العدّ من جديد */
+  const resume = () => {
     setSetup(false);
     setSheet(null);
     if (st?.teamsShown) send({ c: 'teamsShow', open: false });
@@ -977,7 +996,7 @@ export function RemoteApp({ channel }: { channel: string }) {
           <span className={'dot' + (ok ? ' ok' : '')}>{status}</span>
         </header>
         {warnings}
-        {st && <Setup st={st} send={send} timing={timing} setEnd={setEnd} onStart={start} onGroups={() => setSheet('groups')} onAbsent={() => setSheet('absent')} />}
+        {st && <Setup st={st} send={send} timing={timing} onStart={start} onResume={resume} onGroups={() => setSheet('groups')} onAbsent={() => setSheet('absent')} />}
         {st && (
           <Sheet open={sheet === 'groups'} title="توزيع الطلاب" onClose={() => setSheet(null)}>
             <GroupsSheet st={st} send={send} />

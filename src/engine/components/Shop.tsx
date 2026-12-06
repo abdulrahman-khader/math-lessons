@@ -6,7 +6,7 @@ import { Cols, Eq, NumMark, QCol, SlideHead } from './Layout';
 import { Solution, Step } from './Steps';
 
 /*
- * «نَشْتَرِي بِالنُّقُودِ»: ثلاثة أسئلة شراء بعد أسئلة «أتدرب»، يمثّلها الطلاب بالنقود الورقية في الفصل.
+ * «نَشْتَرِي بِالنُّقُودِ»: ثلاثة أسئلة شراء بعد أسئلة «أتأكد»، يمثّلها الطلاب بالنقود الورقية في الفصل.
  * على اليسار رفّ الدكان: صورة كل غرض واسمه وبطاقة سعره، وتحته ما مع المشتري من أوراق نقدية.
  * الخطوة تُبرز الغرض الذي تذكره (n0، n1، …) أو النقود (n8).
  */
@@ -108,10 +108,10 @@ function ShopContent({ q, k, n }: { q: ShopQ; k: number; n: number }) {
 /** «سَالِمٌ» ← «سَالِمٍ» بعد «مَعَ» */
 const whoGen = (w: string) => w.replace(/ٌ$/, 'ٍ');
 
-/** شرائح أسئلة الشراء؛ تُوضع في الدرس بعد آخر شريحة «أتدرب» */
-export function shop(qs: ShopQ[]): SlideDef[] {
+/** شرائح أسئلة الشراء؛ تُوضع في الدرس بعد آخر شريحة «أتأكد» (أو «أتدرب» مع after: 'practice') */
+export function shop(qs: ShopQ[], after: 'practice' | 'check' = 'check'): SlideDef[] {
   return qs.map((q, i) => ({
-    sec: 'practice' as const,
+    sec: after,
     min: 2,
     notes: q.notes ?? 'يمثّل طالبان الشراء بالنقود الورقية: واحد بائع وواحد مشترٍ، والفصل يحسب ثم نكشف الخطوات.',
     content: <ShopContent q={q} k={i + 1} n={qs.length} />,
@@ -221,12 +221,13 @@ export function missing(it: ShopItem, paid: number, rest: number, who = 'سَا�
 }
 
 /** ثمن عدة قطع لها السعر نفسه */
-export function many(it: ShopItem, n: number, what: string, how?: ReactNode): ShopQ {
+export function many(it: ShopItem, n: number, what: string, how?: ReactNode, priceFirst = false): ShopQ {
   const t = n * it.price!;
+  const eq = priceFirst ? `${num(it.price!)} × ${num(n)} = ${num(t)}` : `${num(n)} × ${num(it.price!)} = ${num(t)}`;
   return {
     items: [it],
     q: <>كَمْ رِيَالًا ثَمَنُ {num(n)} {what}؟</>,
-    steps: [priceStep(it, 0), { text: how ?? 'نَضْرِبُ: الْقِطَعُ لَهَا السِّعْرُ نَفْسُهُ' }, { text: <Eq>{`${num(n)} × ${num(it.price!)} = ${num(t)}`}</Eq> }, ans(t, 'الثَّمَنُ')],
+    steps: [priceStep(it, 0), { text: how ?? 'نَضْرِبُ: الْقِطَعُ لَهَا السِّعْرُ نَفْسُهُ' }, { text: <Eq>{eq}</Eq> }, ans(t, 'الثَّمَنُ')],
   };
 }
 

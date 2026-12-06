@@ -13,9 +13,9 @@ const REAL = 'مسألةٌ منْ واقعِ الحياةِ، ص ١٧٨';
 
 /** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
 const SHOP = Buy.shop([
-  Buy.many(Buy.it.cap(20), 30, 'قُبَّعَةً'),
-  Buy.many(Buy.it.dates(40), 20, 'عُلْبَةَ تَمْرٍ'),
-  Buy.many(Buy.it.ball(50), 60, 'كُرَةً'),
+  Buy.many(Buy.it.cap(24), 30, 'قُبَّعَةً', 'نَضْرِبُ فِي ٣ عَشَرَاتٍ', true),
+  Buy.many(Buy.it.dates(45), 20, 'عُلْبَةَ تَمْرٍ', 'نَضْرِبُ فِي عَشَرَتَيْنِ', true),
+  Buy.many(Buy.it.bike(215), 40, 'دَرَّاجَةً', 'نَضْرِبُ فِي ٤ عَشَرَاتٍ', true),
 ]);
 
 export default defineLesson({

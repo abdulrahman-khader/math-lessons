@@ -1,5 +1,6 @@
 import {
   BookLabel, BookSource, Cols, DataTable, Eq, FnTable, Grid, Lines, MCQ, QCard, QCol, QText, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 
@@ -12,7 +13,15 @@ const EST = 'قدِّرِ الناتجَ، ثمَّ بيِّنْ إذا كانَ
 const ROUND = 'أوجدْ ناتجَ الضَّربِ، وتحقَّقْ منْ معقوليةِ الإجابةِ.';
 const PLACE = 'اكتُبِ القيمةَ المنزليةَ للرقمِ الَّذي تحتَهُ خطٌّ فيما يلي:';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.estMany(Buy.it.shirt(42), 28, 'قَمِيصًا'),
+  Buy.estMany(Buy.it.ball(67), 19, 'كُرَةً'),
+  Buy.estMany(Buy.it.dates(23), 52, 'عُلْبَةَ تَمْرٍ'),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g4-6-2-estimate-products',
     design: 'v2',

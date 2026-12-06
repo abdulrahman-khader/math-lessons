@@ -1,6 +1,7 @@
 import {
   Card, Cols, Eq, PlaceCard, PlaceSum, QuestionGroup, QuestionSlide, SlideHead, Step,
   askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, MakeTen,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -12,7 +13,15 @@ const FIND = 'أَبْحَثُ فِي مَنْزِلَةِ الآحَادِ عَ
 
 const A = ({ n, q, r }: { n: number; q: [number, number, number]; r: [number, number] }) => <PlaceCard n={n} nums={q} rings={r} carry />;
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.total([Buy.it.juice(5), Buy.it.apple(5), Buy.it.cookie(8)]),
+  Buy.total([Buy.it.ball(12), Buy.it.cap(15), Buy.it.car(23)]),
+  Buy.enough([Buy.it.pen(7), Buy.it.notebook(9), Buy.it.crayons(3)], 20),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-5-9-add-three-numbers',
     design: 'v2',

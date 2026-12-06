@@ -1,6 +1,7 @@
 import {
   BookLabel, Cols, DataTable, Eq, PlaceCard, PlaceMat, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SumCard,
   askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, RegroupExplorer,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -15,7 +16,15 @@ const T = ({ n, a, b }: Q) => <PlaceCard n={n} nums={[a, b]} table carry />;
 const D = ({ n, a, b }: Q) => <PlaceCard n={n} nums={[a, b]} carry />;
 const V = ({ n, a, b }: Q) => <SumCard n={n} sums={[{ a, op: '+', b, v: a + b }]} />;
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.total([Buy.it.bag(37), Buy.it.cap(26)]),
+  Buy.total([Buy.it.shoes(48), Buy.it.shirt(35)]),
+  Buy.enough([Buy.it.game(56), Buy.it.book(29)], 80),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-5-7-add-two-digit-regroup',
     design: 'v2',

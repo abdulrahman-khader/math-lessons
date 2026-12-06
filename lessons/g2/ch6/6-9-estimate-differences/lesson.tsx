@@ -1,5 +1,6 @@
 import {
   BookLabel, Cols, DataTable, Eq, LineBox, Mark, NumberLine, QText, QuestionGroup, QuestionSlide, RoundCard, RoundSum, SlideHead, Solution, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 
@@ -8,7 +9,15 @@ const PRACTICE = 'أتدرَّبُ، ص ١٥٧';
 const FIND = 'أُقَرِّبُ إِلَى أَقْرَبِ عَشَرَةٍ، ثُمَّ أُقَدِّرُ نَاتِجَ الطَّرْحِ:';
 const HOT = 'مسائلُ مهاراتِ التفكيرِ العُليا، ص ١٥٧';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.estDiff(Buy.it.bag(78), Buy.it.cap(32)),
+  Buy.estDiff(Buy.it.shoes(61), Buy.it.ball(27)),
+  Buy.estDiff(Buy.it.game(89), Buy.it.book(44)),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-6-9-estimate-differences',
     design: 'v2',

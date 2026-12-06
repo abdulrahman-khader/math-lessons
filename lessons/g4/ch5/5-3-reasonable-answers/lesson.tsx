@@ -1,6 +1,7 @@
 import {
   BulletCard, Card, Cols, Ctrls, Eq, ExitTicket, FnTable, GoHomeButton, Goals, Grid, IfTeams, MCQ, MindMap, MonthCal, NextButton, QCol, QText,
   QuestionSlide, SlideHead, Solution, Stack, Step, Winner, defineLesson, storySlide, ReasonCheck,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -12,7 +13,15 @@ const DECIDE = 'قَرِّرْ إذَا كانتِ الإجابةُ معقولة
 const VERDICT = 'الْقَرَارُ';
 const STORY = 'أَهْدَى سعدٌ ثلاثةَ صناديقَ مِن الأقلامِ لطلَّابِ مدرستِه، كلُّ صندوقٍ منهَا يحتوي على ٩٠٠ قلمٍ. وقد كانَ طلَّابُ المدرسةِ يحتاجونَ إلى ٢٥٠٠ قلمٍ كلَّ شهرٍ. قالَ سعدٌ: إنَّ الأقلامَ تكفِي طُلَّابَ المدرسةِ أكثرَ من شهرٍ. فهلْ هذا معقولٌ؟';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.enough([Buy.it.bag(85), Buy.it.shoes(120)], 200),
+  Buy.enough([Buy.it.shirt(45), Buy.it.cap(30), Buy.it.shoes(110)], 200),
+  Buy.enough([Buy.it.game(150), Buy.it.ball(35)], 200),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g4-5-3-reasonable-answers',
     design: 'v2',

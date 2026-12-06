@@ -1,6 +1,7 @@
 import {
   BookLabel, Cols, Eq, PlaceCard, PlaceMat, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Stack, Step,
   askSlide, clipSlide, defineLesson, num, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, RegroupExplorer,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -44,7 +45,15 @@ const extra = (k: number, a: number, b: number) => {
   };
 };
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.total([Buy.it.car(46), Buy.it.pen(7)]),
+  Buy.total([Buy.it.book(38), Buy.it.juice(5)]),
+  Buy.enough([Buy.it.ball(29), Buy.it.cookie(4)], 35),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-5-6-add-one-digit-regroup',
     design: 'v2',

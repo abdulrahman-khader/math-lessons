@@ -1,12 +1,21 @@
 import {
   BookLabel, Cols, Eq, QCol, QText, QuestionSlide, ShapeRow, SlideHead, Solution, Stack, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 
 const PLAN = 'حَلِّلِ الخُطَّةَ، ص ١٨٤';
 const PRACTICE = 'تدرَّبْ على الخُطَّةِ، ص ١٨٤';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.many(Buy.it.juice(3), 25, 'عُلْبَةَ عَصِيرٍ'),
+  Buy.manyChange(Buy.it.notebook(12), 15, 'دَفْتَرًا', 500),
+  Buy.enough([Buy.it.bag(95), Buy.it.shoes(130), Buy.it.cap(40)], 300),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g4-6-3-represent-plan',
     design: 'v2',

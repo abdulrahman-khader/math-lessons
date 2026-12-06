@@ -1,6 +1,7 @@
 import {
   BookLabel, Cols, DataTable, Eq, LineBox, Mark, NumberLine, QText, QuestionGroup, QuestionSlide, RoundCard, RoundSum, SlideHead, Solution, Step,
   askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, RoundExplorer,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -13,7 +14,15 @@ const FIND = 'أُقَرِّبُ إِلَى أَقْرَبِ عَشَرَةٍ، 
 type Q = { n: number; a: number; b: number };
 const R = ({ n, a, b }: Q) => <RoundCard n={n} a={a} b={b} />;
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.estTotal(Buy.it.ball(32), Buy.it.car(47)),
+  Buy.estTotal(Buy.it.book(18), Buy.it.kite(41)),
+  Buy.estTotal(Buy.it.bag(53), Buy.it.cap(26)),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-5-8-estimate-sums',
     design: 'v2',

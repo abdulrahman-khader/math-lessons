@@ -1,6 +1,7 @@
 import {
   BookLabel, Card, Cols, Eq, QCard, QText, QuestionGroup, QuestionSlide, RegroupExplorer, Sentence, SentenceCard, SlideHead, Solution, Step, SumCard, TenOnes,
   askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, CountOnChart,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -20,7 +21,15 @@ const B = ({ n, a, b }: Q) => (
   </QCard>
 );
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.total([Buy.it.juice(46), Buy.it.apple(2)], 'نَعُدُّ تَصَاعُدِيًّا مِنْ ٤٦: ٤٧، ٤٨'),
+  Buy.total([Buy.it.car(57), Buy.it.cookie(3)], 'نَعُدُّ تَصَاعُدِيًّا مِنْ ٥٧: ٥٨، ٥٩، ٦٠'),
+  Buy.total([Buy.it.book(28), Buy.it.pen(1)], 'نَعُدُّ تَصَاعُدِيًّا مِنْ ٢٨: ٢٩'),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-5-2-count-on',
     design: 'v2',

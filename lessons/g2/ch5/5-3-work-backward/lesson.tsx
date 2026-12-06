@@ -1,6 +1,7 @@
 import {
   BookLabel, Card, Cols, Eq, MCQ, Mark, QCol, QText, QuestionSlide, SlideHead, Solution, Step,
   askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, Rewind,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -9,7 +10,15 @@ const TRY = 'أُحاوِلُ، ص ١١٥';
 const PRACTICE = 'أتدرَّبُ، ص ١١٥';
 const WAY = 'أَحُلُّ الْمَسْأَلَةَ عَكْسِيًّا.';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.missing(Buy.it.kite(0), 50, 20),
+  Buy.missing(Buy.it.car(0), 10, 4),
+  Buy.missing(Buy.it.ball(0), 80, 30),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-5-3-work-backward',
     design: 'v2',

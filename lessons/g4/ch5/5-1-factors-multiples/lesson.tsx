@@ -1,6 +1,7 @@
 import {
   BookLabel, Card, Cols, Ctrls, Definition, DotArray, DotArrays, Eq, ExitTicket, GoHomeButton, Goals, Grid, IfTeams, MCQ, MindMap, NextButton, NumberRow, QCard, QCol, QText,
   QuestionGroup, QuestionSlide, ShowLater, SlideHead, Solution, Stack, Step, StepRow, TimesTable, Winner, defineLesson, storySlide, ArrayExplorer,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -22,7 +23,15 @@ const NumQ = ({ n, v, label, a }: { n: number; v: number; label: string; a: stri
 const FACT = 'الْقَوَاسِمُ';
 const MULT = 'الْمُضَاعَفَاتُ';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.many(Buy.it.pen(4), 6, 'أَقْلَامٍ', 'ثَمَنُ الْأَقْلَامِ مِنْ مُضَاعَفَاتِ ٤'),
+  Buy.exact(Buy.it.notebook(3), 20, 'دَفَاتِرَ'),
+  Buy.exact(Buy.it.juice(6), 30, 'عُلَبِ عَصِيرٍ'),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g4-5-1-factors-multiples',
     design: 'v2',

@@ -1,6 +1,7 @@
 import {
   BookLabel, Cols, Eq, QCol, QText, QuestionSlide, SlideHead, Solution, Step,
   askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, GuessTable,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -8,7 +9,15 @@ import { StoryClip } from './story';
 const SRC = 'أَحُلُّ مَسَائِلَ مُتَنَوِّعَةً، ص ١٣١';
 const WAY = 'أَخْتَارُ خُطَّةً، ثُمَّ أَحُلُّ الْمَسْأَلَةَ:';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.total([Buy.it.bag(45), Buy.it.shoes(38)]),
+  Buy.enough([Buy.it.kite(35), Buy.it.ball(27)], 60),
+  Buy.total([Buy.it.juice(3), Buy.it.cookie(4), Buy.it.apple(2)]),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-5-10-problem-solving-investigation',
     design: 'v2',

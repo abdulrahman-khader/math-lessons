@@ -1,12 +1,21 @@
 import {
   BookLabel, Cols, Eq, QCol, QText, QuestionSlide, SlideHead, Solution, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 
 const TRY = 'أُحاوِلُ، ص ١٤٧';
 const PRACTICE = 'أتدرَّبُ، ص ١٤٧';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.change(Buy.it.book(35), 50),
+  Buy.diff(Buy.it.shoes(74), Buy.it.cap(26)),
+  Buy.total([Buy.it.ball(24), Buy.it.juice(9)]),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-6-5-write-number-sentence',
     design: 'v2',

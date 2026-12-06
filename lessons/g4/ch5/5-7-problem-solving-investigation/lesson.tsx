@@ -1,6 +1,7 @@
 import {
   AreaModel, BookLabel, BulletCard, Card, Cols, Ctrls, Eq, ExitTicket, FnTable, GoHomeButton, Goals, Grid, IfTeams, MCQ, MindMap, NextButton, QCol, QText,
   QuestionSlide, ShapeRow, SlideHead, Solution, Stack, Step, Winner, defineLesson, storySlide, GuessTable,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -11,7 +12,15 @@ const STORY = 'عُلبةُ الحلوَى الواحدةُ تكفِي ١٥ مد
 
 const Plans = () => <BulletCard cap="الخطط" items={PLANS} />;
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.manyChange(Buy.it.cap(35), 4, 'قُبَّعَاتٍ', 500),
+  Buy.enough([Buy.it.tent(260), Buy.it.lamp(45)], 300),
+  Buy.total([Buy.it.bike(385), Buy.it.lamp(46)]),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g4-5-7-problem-solving-investigation',
     design: 'v2',

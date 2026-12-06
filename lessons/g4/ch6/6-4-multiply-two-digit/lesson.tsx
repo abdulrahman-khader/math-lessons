@@ -1,5 +1,6 @@
 import {
   BookGroup, BookLabel, Cols, Eq, FnTable, QCard, QCol, QText, QuestionGroup, QuestionSlide, SlideHead, Solution, Stack, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 
@@ -9,7 +10,15 @@ const HOT = 'مسائلُ مهاراتِ التفكيرِ العُليا، ص ١
 const FIND = 'أَوْجِدْ ناتجَ الضَّربِ:';
 const REAL = 'مسألةٌ منْ واقعِ الحياةِ، ص ١٩٠';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.many(Buy.it.ball(24), 15, 'كُرَةً'),
+  Buy.many(Buy.it.shirt(36), 22, 'قَمِيصًا'),
+  Buy.many(Buy.it.cap(18), 35, 'قُبَّعَةً'),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g4-6-4-multiply-two-digit',
     design: 'v2',

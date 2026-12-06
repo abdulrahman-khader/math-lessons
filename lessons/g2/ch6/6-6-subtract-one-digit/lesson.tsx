@@ -1,5 +1,6 @@
 import {
   BookLabel, Cols, Eq, PlaceCard, PlaceMat, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SubMat, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 
@@ -8,7 +9,15 @@ const PRACTICE = 'أتدرَّبُ، ص ١٥١';
 const FIND = 'أَجِدُ نَاتِجَ الطَّرْحِ مُسْتَعْمِلًا الْقِطَعَ:';
 const HOT = 'مسائلُ مهاراتِ التفكيرِ العُليا، ص ١٥١';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.change(Buy.it.juice(5), 42, { have: true }),
+  Buy.change(Buy.it.pen(7), 50),
+  Buy.diff(Buy.it.car(34), Buy.it.cookie(6)),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-6-6-subtract-one-digit',
     design: 'v2',

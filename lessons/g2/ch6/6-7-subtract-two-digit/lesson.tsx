@@ -1,5 +1,6 @@
 import {
   BookLabel, Cols, Eq, HBars, PlaceCard, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SubMat, SumCard, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 
@@ -9,7 +10,15 @@ const FIND = 'أَجِدُ نَاتِجَ الطَّرْحِ مُسْتَعْم�
 const SOLVE = 'أَحُلُّ الْمَسْأَلَةَ، ص ١٥٣';
 const FIND2 = 'أَجِدُ نَاتِجَ الطَّرْحِ:';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.change(Buy.it.shoes(37), 50),
+  Buy.diff(Buy.it.bag(81), Buy.it.cap(46)),
+  Buy.change(Buy.it.book(29), 73, { have: true }),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-6-7-subtract-two-digit',
     design: 'v2',

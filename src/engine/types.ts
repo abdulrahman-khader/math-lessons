@@ -37,6 +37,8 @@ export interface SlideDef {
 
 export interface Lesson {
   meta: LessonMeta;
+  /** أسئلة الشراء بالنقود (shop([...]))، تُوضع بعد آخر شريحة «أتدرب» */
+  shop?: SlideDef[];
   /** وصف قصير لكل قسم في فهرس الصفحة الرئيسية */
   sectionDesc: Partial<Record<SectionKey, string>>;
   slides: SlideDef[];
@@ -48,6 +50,11 @@ export function defineLesson(l: Lesson): Lesson {
   };
   Object.entries(l.meta).forEach(([k, v]) => typeof v === 'string' && k !== 'id' && k !== 'design' && check(v, `meta.${k}`));
   l.slides.forEach((s, i) => check(s.notes, `ملاحظات الشريحة ${i + 1}`));
+  // أسئلة الشراء بالنقود بعد آخر شريحة «أتدرب»
+  if (l.shop?.length) {
+    const at = l.slides.map((s) => s.sec).lastIndexOf('practice') + 1;
+    return { ...l, slides: [...l.slides.slice(0, at), ...l.shop, ...l.slides.slice(at)], shop: undefined };
+  }
   return l;
 }
 

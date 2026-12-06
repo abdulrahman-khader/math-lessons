@@ -1,6 +1,7 @@
 import {
   BookLabel, Card, Cols, Eq, Goals, PlaceCard, PlaceMat, PlaceSum, QuestionGroup, QuestionSlide, Sentence, SlideHead, Stack,
   askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, RegroupExplorer,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -11,7 +12,15 @@ const HOT = 'مسائلُ مهاراتِ التفكيرِ العُليا، ص ١
 const FIND = 'أَجِدُ نَاتِجَ الْجَمْعِ مُسْتَعْمِلًا الْقِطَعَ:';
 const P = ({ n, a, b }: { n: number; a: number; b: number }) => <PlaceCard n={n} nums={[a, b]} table />;
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.total([Buy.it.bag(43), Buy.it.cap(25)]),
+  Buy.total([Buy.it.shoes(52), Buy.it.shirt(36)]),
+  Buy.enough([Buy.it.game(61), Buy.it.book(27)], 90),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-5-4-add-two-digit',
     design: 'v2',

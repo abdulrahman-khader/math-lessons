@@ -1,6 +1,7 @@
 import {
   AreaModel, BlockGroups, BookLabel, BulletCard, Card, Cols, Ctrls, Definition, Eq, ExitTicket, GoHomeButton, Goals, Grid, HBars, IfTeams, Lines, MCQ, MindMap, NextButton, QCard, QCol, QText,
   QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, VMul, Winner, defineLesson, storySlide, SplitArray,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -47,7 +48,15 @@ const Est = ({ n, a, b, e }: { n: number; a: number; b: number; e: string }) => 
   </QCard>
 );
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.many(Buy.it.shoes(47), 3, 'أَحْذِيَةٍ'),
+  Buy.many(Buy.it.bag(65), 4, 'حَقَائِبَ'),
+  Buy.many(Buy.it.watch(78), 6, 'سَاعَاتٍ'),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g4-5-6-multiply-regroup',
     design: 'v2',

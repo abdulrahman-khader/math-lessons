@@ -1,5 +1,6 @@
 import {
   Blank, BookLabel, Eq, Lines, QText, QuestionGroup, QuestionSlide, Sentence, SentenceCard, SlideHead, SumCard, TenOnes, TensCard, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 
@@ -8,7 +9,15 @@ const PRACTICE = 'أتدرَّبُ، ص ١٣٩';
 const FIND = 'أَسْتَعْمِلُ حَقَائِقَ الطَّرْحِ وَالْقِطَعَ؛ لِأَجِدَ نَاتِجَ الطَّرْحِ:';
 const SOLVE = 'أَحُلُّ الْمَسْأَلَةَ، ص ١٣٩';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.change(Buy.it.car(30), 50),
+  Buy.change(Buy.it.ball(40), 100),
+  Buy.diff(Buy.it.bag(70), Buy.it.cap(30)),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-6-1-subtract-tens',
     design: 'v2',

@@ -1,5 +1,6 @@
 import {
   BookLabel, BookSource, Cols, Ctrls, Eq, Mark, NextButton, QCol, QText, QuestionSlide, RegroupExplorer, SlideHead, Solution, Step, SubMat, SubRegroupTable, TimerButton, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 
@@ -16,7 +17,15 @@ const Rows = ({ source, rows, time }: { source: string; rows: { n: number; a: nu
   </>
 );
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.change(Buy.it.car(27), 50),
+  Buy.change(Buy.it.cap(38), 50),
+  Buy.diff(Buy.it.bag(62), Buy.it.shirt(45)),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-6-4-subtract-regroup',
     design: 'v2',

@@ -1,6 +1,7 @@
 import {
   AreaModel, BookLabel, Card, Cols, Ctrls, Definition, Eq, ExitTicket, FnTable, GoHomeButton, Goals, Grid, IfTeams, MCQ, MindMap, NextButton, QCard, QCol, QText,
   QuestionGroup, QuestionSlide, SlideHead, Solution, Stack, Step, VMul, Winner, defineLesson, storySlide, SplitArray,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -23,7 +24,15 @@ const Mul = ({ n, a, b, e }: { n: number; a: number; b: number; e: string }) => 
   </QCard>
 );
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.many(Buy.it.cap(23), 3, 'قُبَّعَاتٍ'),
+  Buy.many(Buy.it.car(21), 4, 'سَيَّارَاتٍ'),
+  Buy.many(Buy.it.ball(42), 3, 'كُرَاتٍ'),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g4-5-5-multiply-two-digits',
     design: 'v2',

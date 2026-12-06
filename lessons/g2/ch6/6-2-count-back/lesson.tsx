@@ -1,5 +1,6 @@
 import {
   BookLabel, Card, Cols, Eq, QCard, QuestionGroup, QuestionSlide, Sentence, SentenceCard, SlideHead, Solution, Step, SumCard, TenOnes, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 
@@ -8,7 +9,15 @@ const PRACTICE = 'أتدرَّبُ، ص ١٤١';
 const FIND = 'أَطْرَحُ بِالْعَدِّ التَّنَازُلِيِّ، أَسْتَعْمِلُ الْقِطَعَ:';
 const HOT = 'مسائلُ مهاراتِ التفكيرِ العُليا، ص ١٤١';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.change(Buy.it.pen(2), 50, { how: 'نَعُدُّ تَنَازُلِيًّا مِنْ ٥٠: ٤٩، ٤٨' }),
+  Buy.change(Buy.it.juice(3), 10, { how: 'نَعُدُّ تَنَازُلِيًّا مِنْ ١٠: ٩، ٨، ٧' }),
+  Buy.change(Buy.it.cookie(1), 20, { how: 'نَعُدُّ تَنَازُلِيًّا مِنْ ٢٠: ١٩' }),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-6-2-count-back',
     design: 'v2',

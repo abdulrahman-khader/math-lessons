@@ -1117,3 +1117,32 @@ body.flow .alabel { min-width: 0; }
   #app[data-design="v2"] .psum .sarrows g.on :is(.ca-line, .ca-head) { animation: none !important; stroke-dasharray: none; }
 }
 #app[data-design="v2"] .psum .pside .pcar { color: var(--ans); font-weight: 800; }
+
+/* نشتري بالنقود: رفّ الدكان والأوراق النقدية */
+#app[data-design="v2"] .shop { display: flex; flex-direction: column; gap: 22px; inline-size: 600px; flex: none; align-self: start; }
+#app[data-design="v2"] .shopitems { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+#app[data-design="v2"] .shopitems.n1 { grid-template-columns: 1fr; }
+#app[data-design="v2"] .shopitems.n1 .shopit { padding-block: 26px; }
+#app[data-design="v2"] .shopitems.n3 { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+#app[data-design="v2"] .shopitems.n3 .pic { font-size: 68px; }
+#app[data-design="v2"] .shopitems.n3 .nm { font-size: 26px; }
+#app[data-design="v2"] .shopitems.n3 .tag { padding-inline: 10px; font-size: 27px; }
+#app[data-design="v2"] .shopit { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 12px 18px; border-radius: 18px; background: var(--band); transition: background-color .25s; }
+#app[data-design="v2"] .shopit.hl { background: var(--sec-t); }
+#app[data-design="v2"] .shopit .pic { font-size: 84px; line-height: 1.1; }
+#app[data-design="v2"] .shopit .nm { font-size: 30px; font-weight: 700; color: var(--muted); line-height: 1.6; text-align: center; }
+#app[data-design="v2"] .shopit .tag { padding: 2px 18px 4px; border-radius: 999px; background: #fff; border: 3px solid var(--bad); color: var(--bad); font-size: 34px; font-weight: 800; line-height: 1.5; }
+#app[data-design="v2"] .wallet { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; border-radius: 18px; background: var(--band); transition: background-color .25s; }
+#app[data-design="v2"] .wallet.hl { background: var(--sec-t); }
+#app[data-design="v2"] .wallet .cap { font-size: 28px; font-weight: 700; color: var(--muted); }
+#app[data-design="v2"] .wallet .notes { display: flex; flex-wrap: wrap; gap: 10px; }
+#app[data-design="v2"] .bnote { --nc: #2e7d4f; --nb: #ddefe0; display: inline-flex; align-items: baseline; justify-content: center; gap: 8px; min-inline-size: 150px; padding: 8px 14px 10px; border-radius: 10px; border: 3px solid var(--nc); outline: 2px dashed var(--nc); outline-offset: -10px; background: var(--nb); color: var(--nc); }
+#app[data-design="v2"] .bnote b { font-size: 40px; font-weight: 800; line-height: 1.2; }
+#app[data-design="v2"] .bnote small { font-size: 20px; font-weight: 700; }
+#app[data-design="v2"] .bnote[data-v="1"] { --nc: #5b6b2e; --nb: #eef1dc; }
+#app[data-design="v2"] .bnote[data-v="5"] { --nc: #7b4fa0; --nb: #efe5f6; }
+#app[data-design="v2"] .bnote[data-v="10"] { --nc: #8a5a2b; --nb: #f5e9dc; }
+#app[data-design="v2"] .bnote[data-v="50"] { --nc: #1f6f78; --nb: #dcf0f1; }
+#app[data-design="v2"] .bnote[data-v="100"] { --nc: #a83232; --nb: #f8e1e1; }
+#app[data-design="v2"] .bnote[data-v="500"] { --nc: #1554b8; --nb: #e3ecfa; }
+@media (prefers-reduced-motion: reduce) { #app[data-design="v2"] :is(.shopit, .wallet) { transition: none; } }

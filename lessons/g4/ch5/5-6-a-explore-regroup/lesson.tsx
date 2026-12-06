@@ -1,6 +1,7 @@
 import {
   BlockGroups, Card, Cols, Ctrls, Eq, ExitTicket, GoHomeButton, Goals, Grid, IfTeams, Lines, MCQ, MindMap, NextButton, PlaceRows, QCard, QText,
   QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, Winner, defineLesson, storySlide, SplitArray,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -26,7 +27,15 @@ const One = ({ n, a, b }: { n: number; a: number; b: number }) => (
   </QCard>
 );
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.many(Buy.it.car(16), 4, 'سَيَّارَاتٍ'),
+  Buy.many(Buy.it.kite(25), 3, 'طَائِرَاتٍ وَرَقِيَّةٍ'),
+  Buy.many(Buy.it.book(18), 5, 'قِصَصٍ'),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g4-5-6-a-explore-regroup',
     design: 'v2',

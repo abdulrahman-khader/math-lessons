@@ -1,6 +1,7 @@
 import {
   BookLabel, Card, Cols, Ctrls, Definition, Eq, ExitTicket, GoHomeButton, Goals, Grid, IfTeams, Lines, MCQ, MindMap, NextButton, PlaceRows, QCard, QCol, QText,
   QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, Winner, defineLesson, type Token, storySlide, ZerosExplorer,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -24,7 +25,15 @@ const One = ({ n, a, b }: { n: number; a: number; b: number }) => (
   </QCard>
 );
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.many(Buy.it.ball(30), 4, 'كُرَاتٍ'),
+  Buy.many(Buy.it.watch(200), 3, 'سَاعَاتٍ'),
+  Buy.many(Buy.it.tent(1000), 5, 'خِيَامٍ'),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g4-5-2-multiples-10-100-1000',
     design: 'v2',

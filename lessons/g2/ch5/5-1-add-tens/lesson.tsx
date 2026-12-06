@@ -1,6 +1,7 @@
 import {
   BookLabel, Card, Cols, Eq, ExitTicket, Goals, Grid, Lines, MCQ, MindMap, QText, QuestionGroup, QuestionSlide, RegroupExplorer, Sentence, SentenceCard,
   SlideHead, SumCard, TenOnes, TensCard, Blank, defineLesson, endSlide, clipSlide, storySlide, Fingers,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -14,7 +15,15 @@ const FIND = 'أَجِدُ نَاتِجَ الْجَمْعِ مُسْتَعْم�
 const SentenceQ = ({ n, a, b }: { n: number; a: number; b: number }) => <SentenceCard n={n} lines={[[a, '+', b, '=', { b: a + b }]]} />;
 const V = ({ n, a, b }: { n: number; a: number; b: number }) => <SumCard n={n} sums={[{ a, op: '+', b, v: a + b }]} />;
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.total([Buy.it.ball(30), Buy.it.car(40)]),
+  Buy.total([Buy.it.bag(50), Buy.it.cap(20)]),
+  Buy.enough([Buy.it.book(30), Buy.it.kite(60)], 100),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-5-1-add-tens',
     design: 'v2',

@@ -39,3 +39,4 @@ export { LongDiv, DivWork, divPieces, divCount } from './components/Division';
 export { Alg, IneqCard, IneqLine, sgn, SvgSigned, type IneqMark } from './components/Inequality';
 export { TenOnes, TensCard, PlaceSum, PlaceCard, RegroupTable, PlaceMat, RegroupExplorer, RoundSum, RoundCard, SubMat, SubRegroupTable, CheckCard, CheckRow, EstAddCard, Blocks3, SvgBlocks, SvgVertical, SvgCarryAdd, clipSlide, storySlide, askSlide, goalsSlide, mindSlide, exitSlide, endSlide } from './components/Place';
 export { ValueCard, OnesTensCard, WriteBlocksCard, WordNumCard, JarCard, SeqCard, CompareCard, GrowCard, HundredChart, JarPair, SeqLine, TenFrames, ThreeCard, ValueQ, FormQ, OrderQ, NearQ, Thousands, PeriodTable } from './components/Numbers';
+export { Buy, shop, total, change, diff, missing, many, estTotal, estDiff, enough, manyChange, estMany, exact, items, riyal, notesFor, Banknote, type ShopQ, type ShopItem, type ShopStep } from './components/Shop';

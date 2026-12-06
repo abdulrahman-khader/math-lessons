@@ -1,5 +1,6 @@
 import {
   Card, CheckCard, Cols, DataTable, Eq, QuestionGroup, QuestionSlide, SlideHead, Step, VSum, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 
@@ -8,7 +9,15 @@ const PRACTICE = 'أتدرَّبُ، ص ١٥٥';
 const FIND = 'أَجِدُ نَاتِجَ الطَّرْحِ، ثُمَّ أَتَحَقَّقُ مُسْتَعْمِلًا الْجَمْعَ:';
 const FILE = 'مَلَفُّ الْبَيَانَاتِ، ص ١٥٥';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.change(Buy.it.car(26), 50, { check: true }),
+  Buy.change(Buy.it.kite(38), 50, { check: true }),
+  Buy.change(Buy.it.cap(17), 50, { check: true }),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g2-6-8-check-subtraction',
     design: 'v2',

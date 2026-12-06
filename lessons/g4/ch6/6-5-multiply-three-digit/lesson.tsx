@@ -1,5 +1,6 @@
 import {
   BookGroup, BookLabel, BookSource, Cols, DataTable, Eq, FnTable, Grid, Lines, MCQ, QCard, QCol, QText, QuestionGroup, QuestionSlide, Sentence, ShapeRow, SlideHead, Solution, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Buy,
 } from '@engine';
 import { IntroClip } from './clip';
 
@@ -12,7 +13,15 @@ const REAL = 'مسألةٌ منْ واقعِ الحياةِ، ص ١٩٣';
 const TEST = 'تدريبٌ على اختبارٍ، ص ١٩٤';
 const REVIEW = 'مراجعةٌ تراكميةٌ، ص ١٩٤';
 
+/** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
+const SHOP = Buy.shop([
+  Buy.many(Buy.it.bike(125), 12, 'دَرَّاجَةً'),
+  Buy.many(Buy.it.tent(214), 15, 'خَيْمَةً'),
+  Buy.many(Buy.it.tablet(305), 24, 'جِهَازًا'),
+]);
+
 export default defineLesson({
+  shop: SHOP,
   meta: {
     id: 'g4-6-5-multiply-three-digit',
     design: 'v2',

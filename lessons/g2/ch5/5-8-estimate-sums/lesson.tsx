@@ -1,6 +1,6 @@
 import {
   BookLabel, Cols, DataTable, Eq, LineBox, Mark, NumberLine, QText, QuestionGroup, QuestionSlide, RoundCard, RoundSum, SlideHead, Solution, Step,
-  askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, RoundExplorer,
+  askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, RoundExplorer, HillExplorer,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
@@ -56,6 +56,16 @@ export default defineLesson({
     storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: هل نحتاج الناتج بالضبط لنعرف؟'),
     {
       sec: 'explore', min: 4,
+      notes: 'العدد كرة على التل. اسأل قبل الضغط: الآحاد كم؟ هل الكرة قبل القمة أم بعدها؟ والطلاب يميلون بأيديهم يمينًا أو يسارًا. جرّب ٧٥ ليروا أن القمة تتدحرج إلى الأكبر.',
+      content: (
+        <>
+          <SlideHead tag="تَلُّ الْعَشَرَاتِ" kind="ex">أَيْنَ تَتَدَحْرَجُ الْكُرَةُ؟</SlideHead>
+          <HillExplorer start={74} />
+        </>
+      ),
+    },
+    {
+      sec: 'explore', min: 4,
       notes: 'مثال جديد غير القصة: ٦٤ بين ٦٠ و٧٠، فأي العشرتين أقرب؟ ثم غيّر العدد (٦٥، ٦٨…) واسأل قبل الضغط.',
       content: (
         <>
@@ -82,6 +92,24 @@ export default defineLesson({
         </>
       ),
     },
+    {
+      sec: 'explain', min: 4,
+      notes: 'رددوها معًا بثلاثة أصابع: نقرّب، نقرّب، نجمع. لا نجمع العددين بالضبط أبدًا قبل التقريب.',
+      content: (
+        <>
+          <SlideHead tag="خُطُوَاتُنَا الثَّلَاثُ" kind="rule">نُقَرِّبُ، نُقَرِّبُ، نَجْمَعُ</SlideHead>
+          <Cols even>
+            <Solution>
+              <Step><BookLabel>١</BookLabel> نُقَرِّبُ ٦٢: الْآحَادُ ٢، فَنَرْجِعُ إِلَى ٦٠.</Step>
+              <Step><BookLabel>٢</BookLabel> نُقَرِّبُ ١٧: الْآحَادُ ٧، فَنَتَدَحْرَجُ إِلَى ٢٠.</Step>
+              <Step><BookLabel>٣</BookLabel> نَجْمَعُ الْعَشَرَاتِ: <Eq>٦٠ + ٢٠ = ٨٠</Eq></Step>
+              <Step kind="ans">٨٠ تَقْرِيبًا</Step>
+            </Solution>
+            <RoundSum a={62} b={17} />
+          </Cols>
+        </>
+      ),
+    },
     clipSlide(<IntroClip />, 'المقطع: ٤٢ + ٢٧ (مثال غير أمثلة الكتاب).'),
     askSlide('elab', 'أقرّب وأقدّر', [
       ['٢٣ أَقْرَبُ إِلَى:', ['٢٠', '٣٠', '١٠'], '٢٠'],
@@ -90,7 +118,7 @@ export default defineLesson({
     ], 'نعمل معًا: اختر طالبًا بالعجلة.'),
     {
       sec: 'check', min: 5,
-      notes: 'اطلب من طالب أن يشير إلى العدد على خط الأعداد.',
+      notes: 'نقرّب، نقرّب، نجمع. إن تردد طالب فاسأله: الآحاد كم؟ قبل القمة أم بعدها؟ وانتبه لمن يجمع بالضبط ثم يقرّب.',
       content: (
         <QuestionGroup source={CHECK} instruction={FIND} cols={3} time={120} above={<LineBox small><NumberLine min={20} max={40} /></LineBox>}>
             <R n={1} a={21} b={26} />
@@ -116,7 +144,7 @@ export default defineLesson({
     },
     {
       sec: 'practice', min: 5,
-      notes: 'أتذكر من الكتاب: ١، ٢، ٣، ٤ تقرّب إلى أدنى، و٥ وما بعدها إلى أعلى.',
+      notes: 'أتذكر من الكتاب: ١، ٢، ٣، ٤ تقرّب إلى أدنى، و٥ وما بعدها إلى أعلى، مثل التل: قبل القمة نرجع، ومن القمة نتدحرج. انتبه لمن يقرّب عددًا واحدًا وينسى الآخر.',
       content: (
         <QuestionGroup source={PRACTICE} instruction={FIND} cols={3} time={120} above={<LineBox small><NumberLine min={30} max={50} /></LineBox>}>
             <R n={5} a={31} b={47} />

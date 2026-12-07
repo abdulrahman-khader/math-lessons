@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { num } from '../digits';
 import { sAns } from '../sound';
 import { BoardRow } from './Cartoon';
@@ -194,6 +194,131 @@ export function RoundExplorer({ start = 37, min = 11, max = 98, times }: { start
           )
         ) : (
           <span>{num(n)} بَيْنَ {num(lo)} وَ{num(hi)}: أَيُّهُمَا أَقْرَبُ؟</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- تلّ العشرات ---------- */
+
+/**
+ * العدد كرة على تلّ بين عشرتين، وقمّته عند الخمسة: قبل القمة ترجع الكرة إلى العشرة الصغرى،
+ * ومن القمة فما بعدها تتدحرج إلى الكبرى. المعلم يغيّر العدد ثم يضغط «تتدحرج».
+ */
+export function HillExplorer({ start = 74, min = 11, max = 98 }: { start?: number; min?: number; max?: number }) {
+  const [n, setN] = useState(start);
+  const [pos, setPos] = useState(start);
+  const [shown, setShown] = useState(false);
+  const raf = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  const lo = Math.floor(n / 10) * 10;
+  const hi = lo + 10;
+  const o = n - lo;
+  const near = o >= 5 ? hi : lo;
+  const set = (v: number) => {
+    let x = Math.max(min, Math.min(max, v));
+    if (x % 10 === 0) x += x >= n ? 1 : -1; // العشرات نفسها لا تتدحرج
+    x = Math.max(min, Math.min(max, x));
+    cancelAnimationFrame(raf.current);
+    setN(x);
+    setPos(x);
+    setShown(false);
+  };
+  const roll = () => {
+    if (shown) return;
+    setShown(true);
+    sAns();
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setPos(near);
+    const from = n;
+    const t0 = performance.now();
+    const dur = 1100;
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - t0) / dur);
+      setPos(from + (near - from) * k * k); // تتسارع وهي تنزل
+      if (k < 1) raf.current = requestAnimationFrame(tick);
+    };
+    raf.current = requestAnimationFrame(tick);
+  };
+  useRemoteWidget(
+    () => ({
+      title: 'تل العشرات',
+      info: shown ? `${num(n)} ← ${num(near)}` : num(n),
+      steppers: [{ key: 'n', label: 'العدد', value: n, min, max }],
+      buttons: [{ key: 'r', label: 'تتدحرج', on: shown }],
+    }),
+    (k, v) => (k === 'n' && v !== undefined ? set(v) : k === 'r' && roll()),
+    [n, shown],
+  );
+  const W = 1000;
+  const BASE = 300;
+  const TOP = 96;
+  const X = (v: number) => 80 + ((v - lo) / 10) * (W - 160);
+  const Y = (v: number) => BASE - (BASE - TOP) * (0.5 + 0.5 * Math.cos((Math.PI * (v - lo - 5)) / 5));
+  const hill = Array.from({ length: 101 }, (_, i) => lo + i / 10)
+    .map((v, i) => `${i ? 'L' : 'M'}${X(v).toFixed(1)} ${Y(v).toFixed(1)}`)
+    .join(' ');
+  const R = 24;
+  const tens = Math.floor(n / 10);
+  return (
+    <div className="x5">
+      <svg viewBox={`0 0 ${W} 400`} className="x5line" role="img" aria-label={`${num(n)} على تل بين ${num(lo)} و${num(hi)}`}>
+        <path d={`${hill} L${X(hi)} ${BASE} Z`} fill="#E3F2E7" stroke={GREEN} strokeWidth={5} strokeLinejoin="round" />
+        {/* القمة */}
+        <line x1={X(lo + 5)} y1={TOP + 8} x2={X(lo + 5)} y2={BASE + 30} stroke={ORANGE} strokeWidth={3} strokeDasharray="8 7" />
+        <text x={X(lo + 5)} y={TOP + 70} textAnchor="middle" fontSize={32} fontWeight={800} fill={ORANGE} stroke="#E3F2E7" strokeWidth={10} paintOrder="stroke">
+          الْقِمَّةُ
+        </text>
+        {/* خط الأعداد تحت التل */}
+        <line x1={40} y1={BASE + 30} x2={W - 40} y2={BASE + 30} stroke="var(--ink)" strokeWidth={4} />
+        {Array.from({ length: 11 }, (_, i) => {
+          const v = lo + i;
+          const big = i === 0 || i === 10;
+          const mid = i === 5;
+          return (
+            <g key={i}>
+              {!big && <circle cx={X(v)} cy={Y(v)} r={6} fill={mid ? ORANGE : GREEN} />}
+              <line x1={X(v)} y1={BASE + 30 - (big ? 18 : 10)} x2={X(v)} y2={BASE + 30 + (big ? 18 : 10)} stroke="var(--ink)" strokeWidth={big ? 4 : 2.5} />
+              <text
+                x={X(v)} y={big ? BASE + 90 : BASE + 78} textAnchor="middle"
+                fontSize={big ? 44 : 28} fontWeight={big || mid ? 800 : 600}
+                fill={big && shown && v === near ? GREEN : mid ? ORANGE : v === n ? BLUE : 'var(--ink)'}
+              >
+                {num(v)}
+              </text>
+            </g>
+          );
+        })}
+        {/* الكرة */}
+        <circle cx={X(pos)} cy={Y(pos) - R - 2} r={R} fill={BLUE} stroke="#fff" strokeWidth={3} />
+        {!shown && (
+          <text x={X(pos)} y={Y(pos) - 2 * R - 18} textAnchor="middle" fontSize={46} fontWeight={800} fill={BLUE}>
+            {num(tens)}
+            <tspan fill={ORANGE}>{num(o)}</tspan>
+          </text>
+        )}
+      </svg>
+      <div className="hopx-ctrl">
+        <Stepper label="الْعَدَدُ" value={n} min={min} max={max} set={set} color={BLUE} />
+        <Btn primary on={roll} off={shown}>
+          تَتَدَحْرَجُ
+        </Btn>
+      </div>
+      <div className="fcap" aria-live="polite">
+        {shown ? (
+          <>
+            <span>
+              {o < 5 ? 'قَبْلَ الْقِمَّةِ، فَتَرْجِعُ إِلَى ' : o === 5 ? 'عَلَى الْقِمَّةِ، فَتَتَدَحْرَجُ إِلَى ' : 'بَعْدَ الْقِمَّةِ، فَتَتَدَحْرَجُ إِلَى '}
+              <b>{num(near)}</b>
+            </span>
+            <span>
+              أَقْرَبُ عَشَرَةٍ إِلَى {num(n)} هِيَ <b>{num(near)}</b>
+            </span>
+          </>
+        ) : (
+          <span>
+            الْآحَادُ <b style={{ color: ORANGE }}>{num(o)}</b>: هَلِ الْكُرَةُ قَبْلَ الْقِمَّةِ أَمْ بَعْدَهَا؟
+          </span>
         )}
       </div>
     </div>

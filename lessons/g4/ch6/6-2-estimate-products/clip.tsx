@@ -3,7 +3,7 @@ import voice from './voice';
 
 /*
  * مقطع فكرة الدرس: ٣٨ × ٢٢ تقريبًا ٨٠٠ (مثال غير أمثلة الكتاب).
- * نقرّب العددين، ثم نحذف الأصفار، ونضرب الأعداد الباقية (٤ × ٢ = ٨)، ثم نعيد الأصفار إلى الناتج.
+ * نقرّب العددين، ثم ننقل الأصفار ونكتبها بعد «=»، ثم نضرب الباقي (٤ × ٢ = ٨) ونكتبه بعد الأصفار.
  * كل رقم في جملة الضرب مرسوم وحده، فلا يتداخل في Safari ويتحرك كل صفر في مكانه.
  */
 
@@ -20,14 +20,13 @@ const D = ({ x, y, v, color = 'var(--ink)', op = 1, size = S }: { x: number; y: 
   );
 
 function scene(t: number) {
-  // الأصفار: تُحذف عند ٢٤ (تبهت وتحيط بها دائرة حمراء)، ثم عند ٣٦ تنتقل نسخة منها إلى آخر الناتج وتعود هي كما كانت
-  const off = tw(t, 24, 25.5) * (1 - tw(t, 36, 37));
-  const fly = tw(t, 36, 38);
+  // الأصفار أولًا: عند ٢٤ تُنقل نسخة من كل صفر إلى ما بعد «=»، ويبهت الصفر في العددين حتى نضرب الباقي، ثم يعود عند ٣٦
+  const fly = tw(t, 24, 26);
+  const dim = tw(t, 26, 27) * (1 - tw(t, 36, 37));
   const zero = (x0: number, x1: number) => (
     <>
-      <D x={x0} y={Y} v="٠" op={lerp(1, 0.3, off)} />
-      {off > 0.01 && <circle cx={x0} cy={Y - S * 0.18} r={30} fill="none" stroke="var(--bad)" strokeWidth={6} opacity={off} />}
-      {t >= 36 && <D x={lerp(x0, x1, fly)} y={Y - Math.sin(fly * Math.PI) * 110} v="٠" color="var(--good)" />}
+      <D x={x0} y={Y} v="٠" op={lerp(1, 0.3, dim)} />
+      {t >= 24 && <D x={lerp(x0, x1, fly)} y={Y - Math.sin(fly * Math.PI) * 120} v="٠" color="var(--good)" />}
     </>
   );
   return (
@@ -46,11 +45,11 @@ function scene(t: number) {
           <D x={X.x} y={Y} v="×" />
           <D x={X.b2} y={Y} v={num(2)} />
           {zero(X.b0, X.r0b)}
-          <D x={X.eq} y={Y} v="=" op={fade(t, 30, 99)} />
-          <D x={X.r8} y={Y} v={num(8)} color="var(--good)" op={fade(t, 31, 99)} />
+          <D x={X.eq} y={Y} v="=" />
+          <D x={X.r8} y={Y} v={num(8)} color="var(--good)" op={fade(t, 36, 99)} />
         </g>
-        <g opacity={fade(t, 24.5, 36)}>
-          <text x={710} y={Y - 170} fontSize={36} textAnchor="middle" fill="var(--bad)" direction="rtl" style={{ fontWeight: 800 }}>نَحْذِفُ الْأَصْفَارَ</text>
+        <g opacity={fade(t, 30, 36)}>
+          <SvgEq x={710} y={Y - 150} size={60} parts={[4, '×', 2, '=', { v: 8, color: 'var(--good)' }]} />
         </g>
         <ClipCard x={430} y={420} w={540} h={84} op={fade(t, 42, 99)} color="var(--good)">
           <text x={700} y={476} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>الناتج ٨٠٠ تقريبًا</text>
@@ -70,9 +69,9 @@ export const IntroClip = () => (
       [6, 'نقرّب **٣٨** إلى ٤٠'],
       [12, 'نقرّب **٢٢** إلى ٢٠'],
       [18, 'نضرب: ٤٠ × ٢٠'],
-      [24, 'نحذف **الأصفار** من العددين'],
+      [24, 'ننقل **الأصفار** ونكتبها بعد ='],
       [30, 'نضرب الباقي: ٤ × ٢ = **٨**'],
-      [36, 'نعيد **الصفرين** إلى الناتج'],
+      [36, 'نكتب **٨** بعد الأصفار'],
       [42, 'الناتج **٨٠٠** تقريبًا'],
     ]}
   />

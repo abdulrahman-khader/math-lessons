@@ -297,6 +297,9 @@ export function manyChange(it: ShopItem, n: number, what: string, paid: number, 
   };
 }
 
+/** عدد الأصفار في آخر العدد */
+const zeros = (n: number) => { let z = 0; while (n > 0 && n % 10 === 0) (n /= 10, z++); return z; };
+
 /** تقدير ثمن عدة قطع: نقرّب السعر (والعدد إن كان من رقمين) ثم نضرب */
 export function estMany(it: ShopItem, n: number, what: string): ShopQ {
   const p = it.price!;
@@ -308,6 +311,9 @@ export function estMany(it: ShopItem, n: number, what: string): ShopQ {
     steps: [
       { text: <>نُقَرِّبُ السِّعْرَ: <Eq>{`${num(p)} ← ${num(P)}`}</Eq></>, hl: ['n0'] },
       ...(N !== n ? [{ text: <>نُقَرِّبُ الْعَدَدَ: <Eq>{`${num(n)} ← ${num(N)}`}</Eq></> }] : []),
+      // ننقل الأصفار بعد «=» ثم نضرب الباقي ونكتبه بعدها
+      { text: <>نَنْقُلُ الْأَصْفَارَ: <Eq>{`${num(N)} × ${num(P)} = ${'٠'.repeat(zeros(N) + zeros(P))}`}</Eq></> },
+      { text: <>نَضْرِبُ الْبَاقِيَ: <Eq>{`${num(N / 10 ** zeros(N))} × ${num(P / 10 ** zeros(P))} = ${num((N / 10 ** zeros(N)) * (P / 10 ** zeros(P)))}`}</Eq></> },
       { text: <Eq>{`${num(N)} × ${num(P)} = ${num(N * P)}`}</Eq> },
       ans(N * P, 'الثَّمَنُ تَقْرِيبًا'),
     ],

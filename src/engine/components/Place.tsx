@@ -511,7 +511,7 @@ export const goalsSlide = (idea: ReactNode, goals: string[], words?: ReactNode):
   ),
 });
 
-type Mind = { cap: string; text: string };
+type Mind = { cap: string; text: ReactNode };
 
 /** ملخص الدرس: أربعة فروع */
 export const mindSlide = (center: ReactNode, items: [Mind, Mind, Mind, Mind]): SlideDef => ({

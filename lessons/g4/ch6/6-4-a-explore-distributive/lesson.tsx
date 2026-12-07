@@ -1,5 +1,5 @@
 import {
-  Area4, Card, Cols, Eq, Lines, Mark, QCard, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
+  Area4, Card, Cols, Eq, Lines, Mark, QCard, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, QCol, QText,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -28,6 +28,27 @@ export default defineLesson({
     goalsSlide('أستكشفُ الضَّربَ في عددٍ منْ رقمينِ.', ["أُجزِّئُ العددينِ إلى عشراتٍ وآحادٍ.", "أجدُ نواتجَ الضَّربِ الجزئيَّةَ.", "أجمعُها."], <Mark>خاصيةُ توزيعِ الضَّربِ على الجمعِ</Mark>),
     askSlide('engage', 'تجزئة العدد', [["١٥ = ؟ + ٥", ["١٠", "٥", "١٥"], "١٠"], ["١٠ × ١٠ = ؟", ["١٠٠", "٢٠", "١٠٠٠"], "١٠٠"], ["٣ × ١١ = ؟", ["٣٣", "١٤", "٣١"], "٣٣"]], 'نراجع التجزئة والضرب في عشرة.'),
     storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: كيف نقسّم ١٦ إلى عددين أسهل في الضرب؟'),
+    {
+      sec: 'explore', min: 2,
+      notes: 'نجزّئ العددين إلى عشرات وآحاد، ثم نضرب كل جزء في كل جزء.',
+      content: (
+        <>
+          <SlideHead tag="نَحُلُّ سُؤَالَ الْقِصَّةِ" kind="ex">الْبَلَاطُ</SlideHead>
+          <Cols>
+            <QCol>
+              <QText>فِي كُلِّ صَفٍّ ١٦ بَلَاطَةً، وَعَدَدُ الصُّفُوفِ ١٢ صَفًّا. كَمْ بَلَاطَةً فِي الْأَرْضِيَّةِ؟</QText>
+            </QCol>
+            <Solution>
+              <Step>نُجَزِّئُ: <Eq>١٦ = ١٠ + ٦</Eq> وَ <Eq>١٢ = ١٠ + ٢</Eq></Step>
+              <Step><Eq>١٠ × ١٠ = ١٠٠</Eq>، <Eq>١٠ × ٦ = ٦٠</Eq></Step>
+              <Step><Eq>٢ × ١٠ = ٢٠</Eq>، <Eq>٢ × ٦ = ١٢</Eq></Step>
+              <Step>نَجْمَعُ: <Eq>١٠٠ + ٦٠ + ٢٠ + ١٢ = ١٩٢</Eq></Step>
+              <Step kind="ans" label="فِي الْأَرْضِيَّةِ">١٩٢ بَلَاطَةً</Step>
+            </Solution>
+          </Cols>
+        </>
+      ),
+    },
     {
       sec: 'explore', min: 7,
       notes: 'النشاط كما في الكتاب: نجزّئ ١٥ و١٢، ثم نجد نواتج كل جزء ونجمعها.',

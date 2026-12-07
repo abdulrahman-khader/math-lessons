@@ -1,6 +1,6 @@
 import {
   Card, CheckCard, Cols, DataTable, Eq, QuestionGroup, QuestionSlide, SlideHead, Step, VSum, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
-  Buy,
+  Buy, QCol, QText, Solution,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -38,6 +38,26 @@ export default defineLesson({
     goalsSlide('أَسْتَعْمِلُ الْجَمْعَ لِلتَّحَقُّقِ مِنْ صِحَّةِ نَاتِجِ الطَّرْحِ.', ["أَجِدُ نَاتِجَ الطَّرْحِ.", "أَجْمَعُ النَّاتِجَ وَالْعَدَدَ الْمَطْرُوحَ.", "أَعْرِفُ أَنَّ إِجَابَتِي صَحِيحَةٌ."]),
     askSlide('engage', 'الجمع والطرح', [["٩ − ٤ = ٥، إِذَنْ ٥ + ٤ =", ["٩", "١", "٤"], "٩"], ["١٢ − ٧ = ٥، إِذَنْ ٥ + ٧ =", ["١٢", "٢", "٧"], "١٢"], ["٣٠ + ٢٠ = ؟", ["٥٠", "١٠", "٣٢"], "٥٠"]], 'الحقائق المترابطة تمهّد للدرس.'),
     storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: كيف نعرف أن ناتج سالم صحيح دون أن نطرح من جديد؟'),
+    {
+      sec: 'explore', min: 2,
+      notes: 'نجمع الناتج مع العدد المطروح، ونقارن بالعدد الأول.',
+      content: (
+        <>
+          <SlideHead tag="نَحُلُّ سُؤَالَ الْقِصَّةِ" kind="ex">نَاتِجُ سَالِمٍ</SlideHead>
+          <Cols>
+            <QCol>
+              <QText>كَتَبَ سَالِمٌ: ٤٧ − ١٥ = ٣٢. كَيْفَ نَتَحَقَّقُ مِنْ صِحَّةِ النَّاتِجِ؟</QText>
+            </QCol>
+            <Solution>
+              <Step>نَجْمَعُ النَّاتِجَ وَالْعَدَدَ الْمَطْرُوحَ</Step>
+              <Step><Eq>٣٢ + ١٥ = ٤٧</Eq></Step>
+              <Step>الْمَجْمُوعُ يُسَاوِي الْعَدَدَ الْأَوَّلَ</Step>
+              <Step kind="ans" label="النَّاتِجُ">صَحِيحٌ</Step>
+            </Solution>
+          </Cols>
+        </>
+      ),
+    },
     {
       sec: 'explain', min: 5,
       notes: 'أنا أعمل: نجمع العددين تحت الخط: الناتج والعدد المطروح.',

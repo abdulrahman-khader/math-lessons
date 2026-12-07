@@ -1,6 +1,6 @@
 import {
   BookLabel, Cols, Eq, PlaceCard, PlaceMat, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SubMat, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
-  Buy,
+  Buy, QText,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -38,6 +38,27 @@ export default defineLesson({
     goalsSlide('أَطْرَحُ عَدَدًا مُكَوَّنًا مِنْ رَقْمٍ وَاحِدٍ مِنْ عَدَدٍ مُكَوَّنٍ مِنْ رَقْمَيْنِ.', ["أُفَكِّرُ: هَلْ تَكْفِي الآحَادُ؟", "أَكْتُبُ إِعَادَةَ التَّجْمِيعِ فِي الْمُرَبَّعَيْنِ.", "أَطْرَحُ الآحَادَ ثُمَّ الْعَشَرَاتِ."]),
     askSlide('engage', 'أتذكر', [["٣١ − ٤ = ؟", ["٢٧", "٣٧", "٣٥"], "٢٧"], ["٤ آحَادٍ + ١٠ آحَادٍ =", ["١٤ آحَادًا", "٥ آحَادٍ", "٤٠"], "١٤ آحَادًا"], ["١٤ − ٦ = ؟", ["٨", "٧", "٩"], "٨"]], 'ربط بالدرس ٦-٤.'),
     storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: هل تكفي ٤ آحاد لنأخذ ٩؟ ماذا نفعل؟'),
+    {
+      sec: 'explore', min: 2,
+      notes: 'اسأل: هل تكفي ٤ آحاد لنطرح ٩؟',
+      content: (
+        <>
+          <SlideHead tag="نَحُلُّ سُؤَالَ الْقِصَّةِ" kind="ex">الْمُكَعَّبَاتُ</SlideHead>
+          <Cols>
+            <QCol>
+              <QText>عِنْدَ الْمُعَلِّمِ ٥٤ مُكَعَّبًا، يَأْخُذُ سَالِمٌ ٩ مُكَعَّبَاتٍ. كَمْ مُكَعَّبًا يَبْقَى؟</QText>
+            </QCol>
+            <Solution>
+              <Step>٤ آحَادٍ لَا تَكْفِي لِنَطْرَحَ ٩</Step>
+              <Step>نَفُكُّ عَشَرَةً: ٤ عَشَرَاتٍ وَ١٤ آحَادًا</Step>
+              <Step><Eq>١٤ − ٩ = ٥</Eq></Step>
+              <Step><Eq>٥٤ − ٩ = ٤٥</Eq></Step>
+              <Step kind="ans" label="يَبْقَى">٤٥ مُكَعَّبًا</Step>
+            </Solution>
+          </Cols>
+        </>
+      ),
+    },
     {
       sec: 'explain', min: 5,
       notes: 'أنا أعمل: نكتب ٢ و١٤ في المربعين، ونشطب ٣ و٤، ثم نطرح.',

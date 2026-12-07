@@ -1,6 +1,6 @@
 import {
   BookLabel, Cols, DataTable, Eq, LineBox, Mark, NumberLine, QText, QuestionGroup, QuestionSlide, RoundCard, RoundSum, SlideHead, Solution, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
-  Buy,
+  Buy, QCol,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -38,6 +38,26 @@ export default defineLesson({
     goalsSlide('أُقَدِّرُ نَاتِجَ الطَّرْحِ.', ["أُقَرِّبُ الْعَدَدَ إِلَى أَقْرَبِ عَشَرَةٍ.", "أَطْرَحُ الْعَشَرَاتِ.", "أُقَدِّرُ نَاتِجَ الطَّرْحِ."], <Mark>التَّقْرِيبُ</Mark>),
     askSlide('engage', 'أقرب عشرة', [["٤٧ أَقْرَبُ إِلَى:", ["٤٠", "٥٠", "٦٠"], "٥٠"], ["٢٢ أَقْرَبُ إِلَى:", ["٢٠", "٣٠", "١٠"], "٢٠"], ["٥٠ − ٢٠ = ؟", ["٣٠", "٧٠", "٣"], "٣٠"]], 'ربط بالدرس ٥-٨.'),
     storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: هل نحتاج العدد بالضبط؟ إلى أي عشرة نقرّب ٧٢ و٣٩؟'),
+    {
+      sec: 'explore', min: 2,
+      notes: 'لا نحتاج العدد بالضبط: نقرّب كل عدد إلى أقرب عشرة.',
+      content: (
+        <>
+          <SlideHead tag="نَحُلُّ سُؤَالَ الْقِصَّةِ" kind="ex">الْقِصَصُ</SlideHead>
+          <Cols>
+            <QCol>
+              <QText>فِي الْمَكْتَبَةِ ٧٢ قِصَّةً، اسْتَعَارَ الطُّلَّابُ ٣٩ قِصَّةً. كَمْ قِصَّةً بَقِيَتْ تَقْرِيبًا؟</QText>
+            </QCol>
+            <Solution>
+              <Step>نُقَرِّبُ ٧٢ إِلَى ٧٠</Step>
+              <Step>نُقَرِّبُ ٣٩ إِلَى ٤٠</Step>
+              <Step><Eq>٧٠ − ٤٠ = ٣٠</Eq></Step>
+              <Step kind="ans" label="بَقِيَتْ تَقْرِيبًا">٣٠ قِصَّةً</Step>
+            </Solution>
+          </Cols>
+        </>
+      ),
+    },
     {
       sec: 'explain', min: 6,
       notes: 'أنا أعمل: نقرب كل عدد، ثم نطرح العشرات.',

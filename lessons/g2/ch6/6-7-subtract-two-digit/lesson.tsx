@@ -1,6 +1,6 @@
 import {
   BookLabel, Cols, Eq, HBars, PlaceCard, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SubMat, SumCard, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
-  Buy,
+  Buy, QText,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -39,6 +39,28 @@ export default defineLesson({
     goalsSlide('أَطْرَحُ عَدَدَيْنِ كُلٌّ مِنْهُمَا مُكَوَّنٌ مِنْ رَقْمَيْنِ.', ["أُفَكِّرُ: هَلْ تَكْفِي الآحَادُ؟", "أَطْرَحُ الآحَادَ.", "أَطْرَحُ الْعَشَرَاتِ."]),
     askSlide('engage', 'أتذكر', [["٣٢ − ٧ = ؟", ["٢٥", "٣٥", "٢٦"], "٢٥"], ["٦٤ − ٢١ = ؟", ["٤٣", "٤٥", "٨٥"], "٤٣"], ["٧٠ − ٣٠ = ؟", ["٤٠", "٤", "١٠٠"], "٤٠"]], 'ربط بالدرسين ٦-٣ و٦-٦.'),
     storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: هل تكفي الآحاد؟ ماذا نفعل أولًا؟'),
+    {
+      sec: 'explore', min: 2,
+      notes: 'نفك عشرة، ثم نطرح الآحاد، ثم العشرات.',
+      content: (
+        <>
+          <SlideHead tag="نَحُلُّ سُؤَالَ الْقِصَّةِ" kind="ex">الْحَلْوَى</SlideHead>
+          <Cols>
+            <QCol>
+              <QText>مَعَ سَالِمٍ ٦١ حَبَّةً، يُوَزِّعُ مِنْهَا ٢٤ حَبَّةً. كَمْ حَبَّةً تَبْقَى مَعَهُ؟</QText>
+            </QCol>
+            <Solution>
+              <Step>حَبَّةٌ وَاحِدَةٌ لَا تَكْفِي لِنَطْرَحَ ٤</Step>
+              <Step>نَفُكُّ عَشَرَةً: ٥ عَشَرَاتٍ وَ١١ آحَادًا</Step>
+              <Step>الْآحَادُ: <Eq>١١ − ٤ = ٧</Eq></Step>
+              <Step>الْعَشَرَاتُ: <Eq>٥ − ٢ = ٣</Eq></Step>
+              <Step><Eq>٦١ − ٢٤ = ٣٧</Eq></Step>
+              <Step kind="ans" label="تَبْقَى">٣٧ حَبَّةً</Step>
+            </Solution>
+          </Cols>
+        </>
+      ),
+    },
     {
       sec: 'explain', min: 5,
       notes: 'أنا أعمل: نعيد التجميع، ثم نطرح الآحاد، ثم العشرات.',

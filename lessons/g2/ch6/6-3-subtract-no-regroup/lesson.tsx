@@ -1,6 +1,6 @@
 import {
   BookLabel, Card, Cols, Eq, Goals, PlaceCard, PlaceSum, QuestionGroup, QuestionSlide, SlideHead, SubMat, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
-  Buy,
+  Buy, QCol, QText, Solution, Step,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -38,6 +38,26 @@ export default defineLesson({
     goalsSlide('أَطْرَحُ عَدَدًا مِنْ عَدَدٍ مُكَوَّنٍ مِنْ رَقْمَيْنِ بِدُونِ إِعَادَةِ تَجْمِيعٍ.', ["أُمَثِّلُ الْعَدَدَ.", "أَطْرَحُ الآحَادَ.", "أَطْرَحُ الْعَشَرَاتِ."]),
     askSlide('engage', 'الآحاد والعشرات', [["٧٤ فِيهِ:", ["٧ عَشَرَاتٍ وَ٤ آحَادٍ", "٤ عَشَرَاتٍ وَ٧ آحَادٍ", "٧٤ عَشَرَةً"], "٧ عَشَرَاتٍ وَ٤ آحَادٍ"], ["٨ − ٣ = ؟", ["٤", "٥", "٦"], "٥"], ["٦٠ − ٢٠ = ؟", ["٤٠", "٨٠", "٤"], "٤٠"]], 'مراجعة المنازل.'),
     storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: ماذا نطرح أولًا: الآحاد أم العشرات؟'),
+    {
+      sec: 'explore', min: 2,
+      notes: 'نطرح الآحاد أولًا ثم العشرات، كل رقم في منزلته.',
+      content: (
+        <>
+          <SlideHead tag="نَحُلُّ سُؤَالَ الْقِصَّةِ" kind="ex">التُّفَّاحُ</SlideHead>
+          <Cols>
+            <QCol>
+              <QText>فِي الدُّكَّانِ ٦٨ تُفَّاحَةً، بَاعَ سَالِمٌ ٢٥ تُفَّاحَةً. كَمْ تُفَّاحَةً بَقِيَتْ؟</QText>
+            </QCol>
+            <Solution>
+              <Step>نَطْرَحُ الْآحَادَ: <Eq>٨ − ٥ = ٣</Eq></Step>
+              <Step>نَطْرَحُ الْعَشَرَاتِ: <Eq>٦ − ٢ = ٤</Eq></Step>
+              <Step><Eq>٦٨ − ٢٥ = ٤٣</Eq></Step>
+              <Step kind="ans" label="بَقِيَتْ">٤٣ تُفَّاحَةً</Step>
+            </Solution>
+          </Cols>
+        </>
+      ),
+    },
     {
       sec: 'explain', min: 5,
       notes: 'أنا أعمل: نطرح الآحاد أولًا، ثم العشرات. كل ضغطة خانة، وتُشطب القطع معها.',

@@ -1,6 +1,6 @@
 import {
   BookLabel, Card, Cols, Eq, QCard, QuestionGroup, QuestionSlide, Sentence, SentenceCard, SlideHead, Solution, Step, SumCard, TenOnes, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
-  Buy,
+  Buy, QCol, QText,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -38,6 +38,26 @@ export default defineLesson({
     goalsSlide('أَطْرَحُ بِالْعَدِّ التَّنَازُلِيِّ.', ["أَعُدُّ تَنَازُلِيًّا بِالآحَادِ.", "أَعُدُّ تَنَازُلِيًّا بِالْعَشَرَاتِ.", "أَخْتَارُ كَيْفَ أَعُدُّ."]),
     askSlide('engage', 'طرح العشرات', [["٥٠ − ٢٠ = ؟", ["٣٠", "٧٠", "٣"], "٣٠"], ["٨٠ − ١٠ = ؟", ["٩٠", "٧٠", "٧٩"], "٧٠"], ["مَا الْعَدَدُ قَبْلَ ٤٠؟", ["٣٩", "٤١", "٣٠"], "٣٩"]], 'ربط بالدرس ٦-١.'),
     storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: من أي عدد نبدأ؟ ثم عدّوا معًا إلى الخلف.'),
+    {
+      sec: 'explore', min: 2,
+      notes: 'اطلب من الطلاب العدّ معك إلى الخلف بأصابعهم.',
+      content: (
+        <>
+          <SlideHead tag="نَحُلُّ سُؤَالَ الْقِصَّةِ" kind="ex">الْأَقْلَامُ</SlideHead>
+          <Cols>
+            <QCol>
+              <QText>فِي الْفَصْلِ ٥٨ قَلَمًا، أَخَذَ الطُّلَّابُ ٣ أَقْلَامٍ. كَمْ قَلَمًا بَقِيَ؟</QText>
+            </QCol>
+            <Solution>
+              <Step>نَبْدَأُ مِنَ الْعَدَدِ الْكَبِيرِ: ٥٨</Step>
+              <Step>نَعُدُّ تَنَازُلِيًّا ٣: ٥٧، ٥٦، ٥٥</Step>
+              <Step><Eq>٥٨ − ٣ = ٥٥</Eq></Step>
+              <Step kind="ans" label="بَقِيَ">٥٥ قَلَمًا</Step>
+            </Solution>
+          </Cols>
+        </>
+      ),
+    },
     {
       sec: 'explain', min: 5,
       notes: 'أنا أعمل: نبدأ بالعدد الكبير ونعدّ إلى الوراء.',

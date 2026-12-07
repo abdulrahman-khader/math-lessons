@@ -1,7 +1,8 @@
 import {
-  Area4, Card, Cols, Eq, Lines, Mark, QCard, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Area4, Card, Cols, Eq, Lines, Mark, QCard, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
 } from '@engine';
 import { IntroClip } from './clip';
+import { StoryClip } from './story';
 
 const THINK = 'فكِّرْ، ص ١٨٧';
 const CHECK = 'تأكَّدْ، ص ١٨٧';
@@ -26,6 +27,7 @@ export default defineLesson({
   slides: [
     goalsSlide('أستكشفُ الضَّربَ في عددٍ منْ رقمينِ.', ["أُجزِّئُ العددينِ إلى عشراتٍ وآحادٍ.", "أجدُ نواتجَ الضَّربِ الجزئيَّةَ.", "أجمعُها."], <Mark>خاصيةُ توزيعِ الضَّربِ على الجمعِ</Mark>),
     askSlide('engage', 'تجزئة العدد', [["١٥ = ؟ + ٥", ["١٠", "٥", "١٥"], "١٠"], ["١٠ × ١٠ = ؟", ["١٠٠", "٢٠", "١٠٠٠"], "١٠٠"], ["٣ × ١١ = ؟", ["٣٣", "١٤", "٣١"], "٣٣"]], 'نراجع التجزئة والضرب في عشرة.'),
+    storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: كيف نقسّم ١٦ إلى عددين أسهل في الضرب؟'),
     {
       sec: 'explore', min: 7,
       notes: 'النشاط كما في الكتاب: نجزّئ ١٥ و١٢، ثم نجد نواتج كل جزء ونجمعها.',

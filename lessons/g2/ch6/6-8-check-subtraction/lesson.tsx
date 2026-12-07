@@ -1,8 +1,9 @@
 import {
-  Card, CheckCard, Cols, DataTable, Eq, QuestionGroup, QuestionSlide, SlideHead, Step, VSum, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Card, CheckCard, Cols, DataTable, Eq, QuestionGroup, QuestionSlide, SlideHead, Step, VSum, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
+import { StoryClip } from './story';
 
 const CHECK = 'أتأكَّدُ، ص ١٥٤';
 const PRACTICE = 'أتدرَّبُ، ص ١٥٥';
@@ -36,6 +37,7 @@ export default defineLesson({
   slides: [
     goalsSlide('أَسْتَعْمِلُ الْجَمْعَ لِلتَّحَقُّقِ مِنْ صِحَّةِ نَاتِجِ الطَّرْحِ.', ["أَجِدُ نَاتِجَ الطَّرْحِ.", "أَجْمَعُ النَّاتِجَ وَالْعَدَدَ الْمَطْرُوحَ.", "أَعْرِفُ أَنَّ إِجَابَتِي صَحِيحَةٌ."]),
     askSlide('engage', 'الجمع والطرح', [["٩ − ٤ = ٥، إِذَنْ ٥ + ٤ =", ["٩", "١", "٤"], "٩"], ["١٢ − ٧ = ٥، إِذَنْ ٥ + ٧ =", ["١٢", "٢", "٧"], "١٢"], ["٣٠ + ٢٠ = ؟", ["٥٠", "١٠", "٣٢"], "٥٠"]], 'الحقائق المترابطة تمهّد للدرس.'),
+    storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: كيف نعرف أن ناتج سالم صحيح دون أن نطرح من جديد؟'),
     {
       sec: 'explain', min: 5,
       notes: 'أنا أعمل: نجمع العددين تحت الخط: الناتج والعدد المطروح.',

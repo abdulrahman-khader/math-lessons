@@ -1,8 +1,9 @@
 import {
-  Blank, BookLabel, Eq, Lines, QText, QuestionGroup, QuestionSlide, Sentence, SentenceCard, SlideHead, SumCard, TenOnes, TensCard, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  Blank, BookLabel, Eq, Lines, QText, QuestionGroup, QuestionSlide, Sentence, SentenceCard, SlideHead, SumCard, TenOnes, TensCard, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
+import { StoryClip } from './story';
 
 const CHECK = 'أتأكَّدُ، ص ١٣٨';
 const PRACTICE = 'أتدرَّبُ، ص ١٣٩';
@@ -36,6 +37,7 @@ export default defineLesson({
   slides: [
     goalsSlide('أَطْرَحُ الْعَشَرَاتِ بِاسْتِعْمَالِ حَقَائِقِ الطَّرْحِ.', ["أَقْرَأُ الْعَشَرَاتِ مِنَ الْقِطَعِ.", "أَطْرَحُ الْعَشَرَاتِ كَمَا أَطْرَحُ الآحَادَ.", "أَكْتُبُ نَاتِجَ الطَّرْحِ."]),
     askSlide('engage', 'حقائق الطرح', [["٧ − ٤ = ؟", ["٣", "٤", "٥"], "٣"], ["٩ − ٦ = ؟", ["٣", "٥", "٦"], "٣"], ["٥ − ١ = ؟", ["٣", "٤", "٦"], "٤"]], 'مراجعة حقائق الطرح التي سنستعملها.'),
+    storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: كم كيسًا بقي؟ وكم حبة في الكيس؟'),
     {
       sec: 'explain', min: 5,
       notes: 'أنا أعمل: أعرف أن ٥ − ١ = ٤، إذن ٥٠ − ١٠ = ٤٠.',

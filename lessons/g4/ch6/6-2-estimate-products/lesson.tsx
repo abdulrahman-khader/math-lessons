@@ -1,8 +1,9 @@
 import {
-  BookLabel, BookSource, Card, Cols, Definition, DataTable, Eq, FnTable, Grid, Lines, MCQ, QCard, QCol, QText, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  BookLabel, BookSource, Card, Cols, Definition, DataTable, Eq, FnTable, Grid, Lines, MCQ, QCard, QCol, QText, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
+import { StoryClip } from './story';
 
 const CHECK = 'تأكَّدْ، ص ١٨٠';
 const PRACTICE = 'تدرَّبْ وحُلَّ المسائلَ، ص ١٨١';
@@ -40,6 +41,7 @@ export default defineLesson({
   slides: [
     goalsSlide('أُقدِّرُ ناتجَ الضَّربِ باستعمالِ التَّقريبِ.', ["أُقرِّبُ كلَّ عددٍ.", "أضربُ العشراتِ.", "أعرفُ هلِ التقديرُ أكبرُ أمْ أقلُّ."]),
     askSlide('engage', 'التقريب', [["٢١ أقربُ إلى:", ["٢٠", "٣٠", "١٠"], "٢٠"], ["٣٥٤ أقربُ إلى:", ["٣٠٠", "٤٠٠", "٥٠٠"], "٤٠٠"], ["٢٠ × ١٠ = ؟", ["٢٠٠", "٣٠", "٢٠٠٠"], "٢٠٠"]], 'مراجعة التقريب.'),
+    storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: هل نحتاج العدد بالضبط؟ إلى أي عدد نقرّب ٢٩ و٣١؟'),
     {
       sec: 'explain', min: 5,
       notes: 'أنا أعمل: تقريب العددين إلى أعداد أقل يعطي تقديرًا أقل من الإجابة الدقيقة.',

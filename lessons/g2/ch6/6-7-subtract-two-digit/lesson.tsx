@@ -1,8 +1,9 @@
 import {
-  BookLabel, Cols, Eq, HBars, PlaceCard, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SubMat, SumCard, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  BookLabel, Cols, Eq, HBars, PlaceCard, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SubMat, SumCard, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
+import { StoryClip } from './story';
 
 const CHECK = 'أتأكَّدُ، ص ١٥٢';
 const PRACTICE = 'أتدرَّبُ، ص ١٥٣';
@@ -37,6 +38,7 @@ export default defineLesson({
   slides: [
     goalsSlide('أَطْرَحُ عَدَدَيْنِ كُلٌّ مِنْهُمَا مُكَوَّنٌ مِنْ رَقْمَيْنِ.', ["أُفَكِّرُ: هَلْ تَكْفِي الآحَادُ؟", "أَطْرَحُ الآحَادَ.", "أَطْرَحُ الْعَشَرَاتِ."]),
     askSlide('engage', 'أتذكر', [["٣٢ − ٧ = ؟", ["٢٥", "٣٥", "٢٦"], "٢٥"], ["٦٤ − ٢١ = ؟", ["٤٣", "٤٥", "٨٥"], "٤٣"], ["٧٠ − ٣٠ = ؟", ["٤٠", "٤", "١٠٠"], "٤٠"]], 'ربط بالدرسين ٦-٣ و٦-٦.'),
+    storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: هل تكفي الآحاد؟ ماذا نفعل أولًا؟'),
     {
       sec: 'explain', min: 5,
       notes: 'أنا أعمل: نعيد التجميع، ثم نطرح الآحاد، ثم العشرات.',

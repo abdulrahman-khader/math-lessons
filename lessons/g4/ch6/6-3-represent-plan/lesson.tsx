@@ -1,8 +1,9 @@
 import {
-  BookLabel, Cols, Eq, QCol, QText, QuestionSlide, ShapeRow, SlideHead, Solution, Stack, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  BookLabel, Cols, Eq, QCol, QText, QuestionSlide, ShapeRow, SlideHead, Solution, Stack, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
+import { StoryClip } from './story';
 
 const PLAN = 'حَلِّلِ الخُطَّةَ، ص ١٨٤';
 const PRACTICE = 'تدرَّبْ على الخُطَّةِ، ص ١٨٤';
@@ -34,6 +35,7 @@ export default defineLesson({
   slides: [
     goalsSlide('أستعملُ خُطَّةَ التَّمثيلِ لأحُلَّ المسألةَ.', ["أفهمُ المعطياتِ والمطلوبَ.", "أُمثِّلُ المسألةَ بأشياءَ أوْ برسمٍ.", "أتحقَّقُ منَ الحلِّ."]),
     askSlide('engage', 'قيمة النقود', [["٥٠ + ٥ + ١ + ١ = ؟", ["٥٧", "٥٦", "٦٠"], "٥٧"], ["كمْ ورقةً منْ فئةِ ٥ ريالاتٍ في ٥٠ ريالًا؟", ["٥", "١٠", "٢٠"], "١٠"], ["كمْ ورقةً منْ فئةِ ١٠ ريالاتٍ في ٥٠ ريالًا؟", ["٥", "١٠", "٥٠"], "٥"]], 'نراجع العملات قبل المسألة.'),
+    storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال، ووزّع النقود الورقية ليجرّب الطلاب حتى يصلوا إلى ٣٥ بست أوراق.'),
     {
       sec: 'explain', min: 7,
       notes: 'أنا أعمل: الخطوات الأربع كما في الكتاب. نبدّل ورقة الخمسين بأوراق أصغر حتى يصير العدد ٩.',

@@ -1,8 +1,9 @@
 import {
-  BookGroup, BookLabel, Cols, Eq, FnTable, QCard, QCol, QText, QuestionGroup, QuestionSlide, SlideHead, Solution, Stack, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  BookGroup, BookLabel, Cols, Eq, FnTable, QCard, QCol, QText, QuestionGroup, QuestionSlide, SlideHead, Solution, Stack, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
+import { StoryClip } from './story';
 
 const CHECK = 'تأكَّدْ، ص ١٨٩';
 const PRACTICE = 'تدرَّبْ وحُلَّ المسائلَ، ص ١٩٠';
@@ -37,6 +38,7 @@ export default defineLesson({
   slides: [
     goalsSlide('أجدُ ناتجَ ضربِ عددٍ منْ رقمينِ في عددٍ منْ رقمينِ.', ["أضربُ في الآحادِ.", "أضربُ في العشراتِ.", "أجمعُ الناتجينِ."]),
     askSlide('engage', 'تذكّر', [["٤٣ × ٢ = ؟", ["٨٦", "٤٥", "٦٨"], "٨٦"], ["٤٣ × ١٠ = ؟", ["٤٣٠", "٥٣", "٤٣"], "٤٣٠"], ["٨٦ + ٤٣٠ = ؟", ["٥١٦", "٤١٦", "٥٠٦"], "٥١٦"]], 'هذه الأعداد نفسها نحتاجها في مثال الكتاب.'),
+    storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: ما ناتج ضرب ٣٦ في الآحاد؟ وفي العشرات؟'),
     {
       sec: 'explain', min: 5,
       notes: 'أنا أعمل: الطريقة الثانية في الكتاب، والأولى نواتج جزئية كما في الاستكشاف.',

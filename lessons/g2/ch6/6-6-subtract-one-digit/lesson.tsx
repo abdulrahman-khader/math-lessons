@@ -1,8 +1,9 @@
 import {
-  BookLabel, Cols, Eq, PlaceCard, PlaceMat, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SubMat, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  BookLabel, Cols, Eq, PlaceCard, PlaceMat, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SubMat, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
+import { StoryClip } from './story';
 
 const CHECK = 'أتأكَّدُ، ص ١٥٠';
 const PRACTICE = 'أتدرَّبُ، ص ١٥١';
@@ -36,6 +37,7 @@ export default defineLesson({
   slides: [
     goalsSlide('أَطْرَحُ عَدَدًا مُكَوَّنًا مِنْ رَقْمٍ وَاحِدٍ مِنْ عَدَدٍ مُكَوَّنٍ مِنْ رَقْمَيْنِ.', ["أُفَكِّرُ: هَلْ تَكْفِي الآحَادُ؟", "أَكْتُبُ إِعَادَةَ التَّجْمِيعِ فِي الْمُرَبَّعَيْنِ.", "أَطْرَحُ الآحَادَ ثُمَّ الْعَشَرَاتِ."]),
     askSlide('engage', 'أتذكر', [["٣١ − ٤ = ؟", ["٢٧", "٣٧", "٣٥"], "٢٧"], ["٤ آحَادٍ + ١٠ آحَادٍ =", ["١٤ آحَادًا", "٥ آحَادٍ", "٤٠"], "١٤ آحَادًا"], ["١٤ − ٦ = ؟", ["٨", "٧", "٩"], "٨"]], 'ربط بالدرس ٦-٤.'),
+    storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: هل تكفي ٤ آحاد لنأخذ ٩؟ ماذا نفعل؟'),
     {
       sec: 'explain', min: 5,
       notes: 'أنا أعمل: نكتب ٢ و١٤ في المربعين، ونشطب ٣ و٤، ثم نطرح.',

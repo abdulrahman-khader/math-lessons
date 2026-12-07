@@ -1,8 +1,9 @@
 import {
-  BookLabel, BookSource, Cols, Ctrls, Eq, Mark, NextButton, QCol, QText, QuestionSlide, RegroupExplorer, SlideHead, Solution, Step, SubMat, SubRegroupTable, TimerButton, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  BookLabel, BookSource, Cols, Ctrls, Eq, Mark, NextButton, QCol, QText, QuestionSlide, RegroupExplorer, SlideHead, Solution, Step, SubMat, SubRegroupTable, TimerButton, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
+import { StoryClip } from './story';
 
 const CHECK = 'أتأكَّدُ، ص ١٤٤';
 const PRACTICE = 'أتدرَّبُ، ص ١٤٥';
@@ -44,6 +45,7 @@ export default defineLesson({
   slides: [
     goalsSlide('أَجِدُ نَاتِجَ الطَّرْحِ بِإِعَادَةِ التَّجْمِيعِ.', ["أَعْرِفُ مَتَى لَا تَكْفِي الآحَادُ.", "أُعِيدُ تَجْمِيعَ عَشَرَةٍ إِلَى ١٠ آحَادٍ.", "أَكْتُبُ نَاتِجَ الطَّرْحِ."], <Mark>إِعَادَةُ التَّجْمِيعِ</Mark>),
     askSlide('engage', 'عشرة آحاد', [["عَشَرَةٌ وَاحِدَةٌ تُسَاوِي:", ["١٠ آحَادٍ", "٥ آحَادٍ", "١ آحَادٍ"], "١٠ آحَادٍ"], ["١٤ − ٨ = ؟", ["٥", "٦", "٧"], "٦"], ["١٢ − ٥ = ؟", ["٧", "٨", "٦"], "٧"]], 'مراجعة حقائق الطرح من ١٠ وما فوقها.'),
+    storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: هل تكفي الكرة الوحدها؟ ماذا يحدث لو فتحنا كيسًا؟'),
     {
       sec: 'explore', min: 4,
       notes: 'ادعُ طالبًا يطرح آحادًا. اسأل: هل تكفي؟ عندما لا تكفي، نفك عشرة.',

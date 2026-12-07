@@ -1,8 +1,9 @@
 import {
-  BookGroup, BookLabel, BookSource, Cols, DataTable, Eq, FnTable, Grid, Lines, MCQ, QCard, QCol, QText, QuestionGroup, QuestionSlide, Sentence, ShapeRow, SlideHead, Solution, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  BookGroup, BookLabel, BookSource, Cols, DataTable, Eq, FnTable, Grid, Lines, MCQ, QCard, QCol, QText, QuestionGroup, QuestionSlide, Sentence, ShapeRow, SlideHead, Solution, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
+import { StoryClip } from './story';
 
 const CHECK = 'تأكَّدْ، ص ١٩٢';
 const PRACTICE = 'تدرَّبْ وحُلَّ المسائلَ، ص ١٩٣';
@@ -40,6 +41,7 @@ export default defineLesson({
   slides: [
     goalsSlide('أضربُ عددًا منْ ثلاثةِ أرقامٍ في عددٍ منْ رقمينِ.', ["أُقدِّرُ الناتجَ أوَّلًا.", "أضربُ في الآحادِ ثمَّ العشراتِ.", "أجمعُ وأتحقَّقُ."]),
     askSlide('engage', 'تذكّر', [["١٢ × ٣٤ = ؟", ["٤٠٨", "٤٦", "٣٠٨"], "٤٠٨"], ["٢٧٥ × ٢ = ؟", ["٥٥٠", "٢٧٧", "٤٥٠"], "٥٥٠"], ["٥٥٠ + ٢٧٥٠ = ؟", ["٣٣٠٠", "٣٢٠٠", "٣٣٥٠"], "٣٣٠٠"]], 'ربط بالدرس ٦-٤.'),
+    storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: كم تقريبًا؟ ثم بماذا نضرب أولًا؟'),
     {
       sec: 'explain', min: 5,
       notes: 'تحقق: ٣٣٠٠ قريب من التقدير ٣٠٠٠.',

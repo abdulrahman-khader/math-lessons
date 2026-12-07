@@ -1,8 +1,9 @@
 import {
-  BookGroup, BookLabel, Cols, Eq, Lines, QCard, QCol, QText, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  BookGroup, BookLabel, Cols, Eq, Lines, QCard, QCol, QText, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
+import { StoryClip } from './story';
 
 const CHECK = 'تأكَّدْ، ص ١٧٦';
 const PRACTICE = 'تدرَّبْ وحُلَّ المسائلَ، ص ١٧٧';
@@ -38,6 +39,7 @@ export default defineLesson({
   slides: [
     goalsSlide('أضربُ أعدادًا في مُضاعفاتِ العشرةِ.', ["أضربُ الآحادَ، فيكونُ الناتجُ صفرًا.", "أضربُ العشراتِ.", "أتحقَّقُ بخصائصِ الضَّربِ."]),
     askSlide('engage', 'تذكّر الضرب', [["٤ × ١٠ = ؟", ["٤٠", "١٤", "٤٠٠"], "٤٠"], ["٢ × ٣٥ = ؟", ["٧٠", "٦٥", "٣٧"], "٧٠"], ["٥ × ٢٠ = ؟", ["١٠٠", "٢٥", "١٠"], "١٠٠"]], 'مراجعة: الضرب في العشرة وفي عدد من رقم واحد.'),
+    storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: كيف تساعدنا أن ٤٠ = ٤ × ١٠؟'),
     {
       sec: 'explain', min: 5,
       notes: 'أنا أعمل: منزلة الآحاد في الناتج صفر دائمًا.',

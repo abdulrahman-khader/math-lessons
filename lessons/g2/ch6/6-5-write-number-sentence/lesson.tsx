@@ -1,8 +1,9 @@
 import {
-  BookLabel, Cols, Eq, QCol, QText, QuestionSlide, SlideHead, Solution, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  BookLabel, Cols, Eq, QCol, QText, QuestionSlide, SlideHead, Solution, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
+import { StoryClip } from './story';
 
 const TRY = 'أُحاوِلُ، ص ١٤٧';
 const PRACTICE = 'أتدرَّبُ، ص ١٤٧';
@@ -34,6 +35,7 @@ export default defineLesson({
   slides: [
     goalsSlide('أَكْتُبُ جُمْلَةً عَدَدِيَّةً لِأَحُلَّ الْمَسْأَلَةَ.', ["أَفْهَمُ الْمَسْأَلَةَ.", "أَخْتَارُ الْجَمْعَ أَوِ الطَّرْحَ.", "أَكْتُبُ الْجُمْلَةَ وَأَتَحَقَّقُ."]),
     askSlide('engage', 'أجمع أم أطرح؟', [["طَارَ بَعْضُ الْعَصَافِيرِ. كَمْ بَقِيَ؟", ["نَجْمَعُ", "نَطْرَحُ", "نَعُدُّ"], "نَطْرَحُ"], ["جَاءَتْ عَصَافِيرُ أُخْرَى. كَمْ صَارَتْ؟", ["نَجْمَعُ", "نَطْرَحُ", "نَعُدُّ"], "نَجْمَعُ"], ["كَمْ يَزِيدُ ٩ عَلَى ٦؟", ["٣", "١٥", "٦"], "٣"]], 'نربط الكلمات بالعملية.'),
+    storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: نجمع أم نطرح؟ ولماذا؟'),
     {
       sec: 'explain', min: 7,
       notes: 'أنا أعمل: الخطوات الأربع كما في الكتاب.',

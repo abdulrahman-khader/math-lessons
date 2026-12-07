@@ -1,8 +1,9 @@
 import {
-  BookLabel, Card, Cols, Eq, Goals, PlaceCard, PlaceSum, QuestionGroup, QuestionSlide, SlideHead, SubMat, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  BookLabel, Card, Cols, Eq, Goals, PlaceCard, PlaceSum, QuestionGroup, QuestionSlide, SlideHead, SubMat, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
+import { StoryClip } from './story';
 
 const CHECK = 'أتأكَّدُ، ص ١٤٢';
 const PRACTICE = 'أتدرَّبُ، ص ١٤٣';
@@ -36,6 +37,7 @@ export default defineLesson({
   slides: [
     goalsSlide('أَطْرَحُ عَدَدًا مِنْ عَدَدٍ مُكَوَّنٍ مِنْ رَقْمَيْنِ بِدُونِ إِعَادَةِ تَجْمِيعٍ.', ["أُمَثِّلُ الْعَدَدَ.", "أَطْرَحُ الآحَادَ.", "أَطْرَحُ الْعَشَرَاتِ."]),
     askSlide('engage', 'الآحاد والعشرات', [["٧٤ فِيهِ:", ["٧ عَشَرَاتٍ وَ٤ آحَادٍ", "٤ عَشَرَاتٍ وَ٧ آحَادٍ", "٧٤ عَشَرَةً"], "٧ عَشَرَاتٍ وَ٤ آحَادٍ"], ["٨ − ٣ = ؟", ["٤", "٥", "٦"], "٥"], ["٦٠ − ٢٠ = ؟", ["٤٠", "٨٠", "٤"], "٤٠"]], 'مراجعة المنازل.'),
+    storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: ماذا نطرح أولًا: الآحاد أم العشرات؟'),
     {
       sec: 'explain', min: 5,
       notes: 'أنا أعمل: نطرح الآحاد أولًا، ثم العشرات. كل ضغطة خانة، وتُشطب القطع معها.',

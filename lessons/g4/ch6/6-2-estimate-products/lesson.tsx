@@ -1,5 +1,5 @@
 import {
-  BookLabel, BookSource, Cols, DataTable, Eq, FnTable, Grid, Lines, MCQ, QCard, QCol, QText, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
+  BookLabel, BookSource, Card, Cols, Definition, DataTable, Eq, FnTable, Grid, Lines, MCQ, QCard, QCol, QText, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
@@ -74,6 +74,39 @@ export default defineLesson({
             <Step kind="ans" label="يجري تقريبًا">١٦٠٠٠ دقيقةٍ</Step>
             <Step>قرَّبْنا العددينِ إلى أعلى، فالتقديرُ أكبرُ.</Step>
           </Solution>
+        </>
+      ),
+    },
+    {
+      sec: 'explain', min: 4,
+      notes: 'ضغطة لكل خطوة. قبل الجواب اسأل: قرّبنا إلى أعلى أم إلى أسفل؟ في البطاقة الثالثة لا نعرف حتى نحسب الإجابة الدقيقة.',
+      content: (
+        <>
+          <SlideHead tag="تذكَّرْ، ص ١٨٠" kind="rule">هلِ التقديرُ أكبرُ أمْ أقلُّ؟</SlideHead>
+          <Grid cols={3}>
+            <Card kind="ex" cap="العددانِ إلى أعلى">
+              <Solution>
+                <Step><Eq>٤٧ × ١٨</Eq></Step>
+                <Step><Eq>٥٠ × ٢٠ = ١٠٠٠</Eq></Step>
+                <Step kind="ans" label="التَّقْدِيرُ">أَكْبَرُ</Step>
+              </Solution>
+            </Card>
+            <Card kind="ex" cap="العددانِ إلى أسفلَ">
+              <Solution>
+                <Step><Eq>٣٢ × ٢١</Eq></Step>
+                <Step><Eq>٣٠ × ٢٠ = ٦٠٠</Eq></Step>
+                <Step kind="ans" label="التَّقْدِيرُ">أَقَلُّ</Step>
+              </Solution>
+            </Card>
+            <Card kind="ex" cap="واحدٌ إلى أعلى والآخرُ إلى أسفلَ">
+              <Solution>
+                <Step><Eq>٤٦ × ٢٣</Eq></Step>
+                <Step><Eq>٥٠ × ٢٠ = ١٠٠٠</Eq></Step>
+                <Step kind="ans" label="التَّقْدِيرُ">لَا نَعْلَمُ مُسْبَقًا</Step>
+              </Solution>
+            </Card>
+          </Grid>
+          <Definition kind="rule">إذا تمَّ تقريبُ أحدِ عواملِ الضَّربِ إلى عددٍ أكبرَ في حينِ تمَّ تقريبُ العاملِ الآخرِ إلى عددٍ أصغرَ، فلنْ نعلمَ مُسبقًا هلِ التَّقديرُ أكبرُ أمْ أقلُّ منْ ناتجِ الإجابةِ الدقيقةِ.</Definition>
         </>
       ),
     },
@@ -334,7 +367,7 @@ export default defineLesson({
         </QuestionGroup>
       ),
     },
-    mindSlide(<>تقديرُ<br />نواتجِ الضَّربِ</>, [{"cap": "أُقرِّبُ", "text": "كلَّ عددٍ"}, {"cap": "أضربُ", "text": "العشراتِ أوِ المئاتِ"}, {"cap": "إلى أعلى", "text": "التقديرُ أكبرُ"}, {"cap": "إلى أسفلَ", "text": "التقديرُ أقلُّ"}]),
+    mindSlide(<>تقديرُ<br />نواتجِ الضَّربِ</>, [{"cap": "نُقرِّبُ", "text": "كلَّ عددٍ إلى أقربِ عشرةٍ أو مئةٍ"}, {"cap": "ننقلُ الأصفارَ", "text": "نتركُها جانبًا لآخرِ الناتجِ"}, {"cap": "نضربُ الأعدادَ", "text": "الباقيةَ، ثمَّ نكتبُ الأصفارَ بعدَها"}, {"cap": "التقريبُ", "text": "إذا قرَّبْنا لأعلى زادَ التقديرُ، ولأسفلَ نقصَ"}]),
     exitSlide('أقدّر الناتج', [["٣١ × ١٨ تقريبًا:", ["٦٠٠", "٥٠٠", "٤٩"], "٦٠٠"], ["٤٢ × ٢١ تقريبًا:", ["٨٠٠", "٦٠", "٦٠٠"], "٨٠٠"], ["٢٩ × ٤٩ تقريبًا، والتقديرُ:", ["١٥٠٠ أكبرُ", "١٥٠٠ أقلُّ", "٨٠٠ أقلُّ"], "١٥٠٠ أكبرُ"]]),
     endSlide,
   ],

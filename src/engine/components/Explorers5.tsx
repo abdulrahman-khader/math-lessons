@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { num } from '../digits';
 import { sAns } from '../sound';
 import { BoardRow } from './Cartoon';
+import { tensText } from './Fingers';
 import { Eq } from './Layout';
 import { useRemoteWidget } from './Primary';
 
@@ -194,6 +195,141 @@ export function RoundExplorer({ start = 37, min = 11, max = 98, times }: { start
           )
         ) : (
           <span>{num(n)} بَيْنَ {num(lo)} وَ{num(hi)}: أَيُّهُمَا أَقْرَبُ؟</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- بين أي عشرتين؟ ---------- */
+
+/**
+ * العدد أعمدةَ عشرات ومكعبات آحاد، وتحته خط الأعداد بالعشرات: نعدّ العشرات فنجد العشرة الأصغر،
+ * ثم نضيف عشرة واحدة فنجد الأكبر، فيظهر العدد بين العشرتين.
+ */
+export function BetweenTens({ start = 58, min = 11, max = 98 }: { start?: number; min?: number; max?: number }) {
+  const [n, setN] = useState(start);
+  const [step, setStep] = useState(0);
+  const t = Math.floor(n / 10);
+  const o = n - t * 10;
+  const lo = t * 10;
+  const hi = lo + 10;
+  const set = (v: number) => {
+    let x = Math.max(min, Math.min(max, v));
+    if (x % 10 === 0) x += x >= n ? 1 : -1; // العشرات نفسها ليست بين عشرتين
+    setN(Math.max(min, Math.min(max, x)));
+    setStep(0);
+  };
+  const next = () => {
+    if (step >= 2) return;
+    setStep(step + 1);
+    if (step === 1) sAns();
+  };
+  useRemoteWidget(
+    () => ({
+      title: 'بين أي عشرتين؟',
+      info: step === 2 ? `${num(lo)} و${num(hi)}` : num(n),
+      steppers: [{ key: 'n', label: 'العدد', value: n, min, max }],
+      buttons: [
+        { key: 'a', label: 'العشرة الأصغر', on: step >= 1 },
+        { key: 'b', label: 'العشرة الأكبر', on: step >= 2 },
+      ],
+    }),
+    (k, v) => (k === 'n' && v !== undefined ? set(v) : (k === 'a' && step === 0) || (k === 'b' && step === 1) ? next() : undefined),
+    [n, step],
+  );
+  const W = 1000;
+  // الأعمدة والمكعبات
+  const RW = 34;
+  const RH = 140;
+  const GAP = 14;
+  const count = t + 1 + (o ? 1 : 0); // أعمدة العشرات + العمود الشبح + عمود الآحاد
+  const x0 = (W - (count * RW + (count - 1) * GAP + 30)) / 2;
+  const rx = (i: number) => x0 + i * (RW + GAP);
+  const TOPY = 30;
+  const rod = (x: number, key: string | number, fill: string, dashed?: boolean) => (
+    <g key={key}>
+      <rect x={x} y={TOPY} width={RW} height={RH} rx={5} fill={fill} stroke={dashed ? BLUE : '#14509b'} strokeWidth={3} strokeDasharray={dashed ? '8 6' : undefined} />
+      {!dashed && Array.from({ length: 9 }, (_, k) => <line key={k} x1={x} x2={x + RW} y1={TOPY + ((k + 1) * RH) / 10} y2={TOPY + ((k + 1) * RH) / 10} stroke="#14509b" strokeWidth={1.5} />)}
+    </g>
+  );
+  const ghostX = rx(t) + 30;
+  const onesX = ghostX + RW + GAP + 10;
+  // خط الأعداد ٠–١٠٠
+  const LY = 270;
+  const LX = (v: number) => 60 + (v / 100) * (W - 120);
+  return (
+    <div className="x5">
+      <div className="x5big x5btw">
+        {step === 2 && <b>{num(lo)}</b>}
+        <span>
+          {num(t)}
+          {step === 0 ? <span style={{ color: ORANGE }}>{num(o)}</span> : step === 1 ? <i className="x5cover">{num(o)}</i> : <span style={{ color: ORANGE }}>{num(o)}</span>}
+        </span>
+        {step === 2 && <b>{num(hi)}</b>}
+      </div>
+      <svg viewBox={`0 0 ${W} 340`} className="x5line" role="img" aria-label={`${num(n)} بين ${num(lo)} و${num(hi)}`}>
+        {Array.from({ length: t }, (_, i) => rod(rx(i), i, BLUE))}
+        {step >= 1 && (
+          <text x={(rx(0) + rx(t - 1) + RW) / 2} y={TOPY + RH + 46} textAnchor="middle" fontSize={40} fontWeight={800} fill={BLUE}>
+            {num(lo)}
+          </text>
+        )}
+        {/* عشرة واحدة أخرى */}
+        {step >= 2 && (
+          <>
+            {rod(ghostX, 'g', '#D6E6FB', true)}
+            <text x={ghostX + RW / 2} y={TOPY + RH + 46} textAnchor="middle" fontSize={34} fontWeight={800} fill={GREEN}>
+              +١٠
+            </text>
+          </>
+        )}
+        {/* الآحاد */}
+        <g opacity={step >= 1 ? 0.3 : 1}>
+          {Array.from({ length: o }, (_, k) => (
+            <rect key={k} x={(step >= 2 ? onesX : ghostX) + (k % 2) * (RW / 2 + 4)} y={TOPY + RH - 22 - Math.floor(k / 2) * 26} width={RW / 2} height={RW / 2 + 2} rx={3} fill={ORANGE} />
+          ))}
+        </g>
+        {/* خط الأعداد بالعشرات */}
+        {step >= 2 && <line x1={LX(lo)} y1={LY} x2={LX(hi)} y2={LY} stroke={GREEN} strokeWidth={14} strokeLinecap="round" opacity={0.35} />}
+        <line x1={40} y1={LY} x2={W - 40} y2={LY} stroke="var(--ink)" strokeWidth={3} />
+        {Array.from({ length: 11 }, (_, i) => {
+          const v = i * 10;
+          const mark = (step >= 1 && v === lo) || (step >= 2 && v === hi);
+          return (
+            <g key={i}>
+              <line x1={LX(v)} y1={LY - 12} x2={LX(v)} y2={LY + 12} stroke="var(--ink)" strokeWidth={3} />
+              <text x={LX(v)} y={LY + 50} textAnchor="middle" fontSize={mark ? 38 : 28} fontWeight={mark ? 800 : 600} fill={mark ? GREEN : 'var(--ink)'}>
+                {num(v)}
+              </text>
+            </g>
+          );
+        })}
+        <circle cx={LX(n)} cy={LY} r={11} fill={BLUE} />
+        <text x={LX(n)} y={LY - 22} textAnchor="middle" fontSize={30} fontWeight={800} fill={BLUE}>
+          {num(n)}
+        </text>
+      </svg>
+      <div className="hopx-ctrl">
+        <Stepper label="الْعَدَدُ" value={n} min={min} max={max} set={set} color={BLUE} />
+        <Btn primary on={next} off={step !== 0}>
+          الْعَشَرَةُ الْأَصْغَرُ
+        </Btn>
+        <Btn primary on={next} off={step !== 1}>
+          الْعَشَرَةُ الْأَكْبَرُ
+        </Btn>
+      </div>
+      <div className="fcap" aria-live="polite">
+        {step === 0 && <span>كَمْ عَشَرَةً فِي {num(n)}؟</span>}
+        {step === 1 && (
+          <span>
+            نُغَطِّي الْآحَادَ: {tensText(t)} = <b>{num(lo)}</b>
+          </span>
+        )}
+        {step === 2 && (
+          <span>
+            {num(n)} بَيْنَ <b>{num(lo)}</b> وَ<b>{num(hi)}</b>
+          </span>
         )}
       </div>
     </div>

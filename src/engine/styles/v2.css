@@ -1031,6 +1031,9 @@ body.flow .alabel { min-width: 0; }
 #app[data-design="v2"] .x5left i { background: #C62A1C; }
 #app[data-design="v2"] .x5found { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 30px; font-weight: 700; }
 #app[data-design="v2"] .x5found b { padding: 2px 14px; border-radius: 10px; background: #e7f6ec; color: #0E8A4F; }
+#app[data-design="v2"] .x5btw { display: flex; align-items: center; justify-content: center; gap: 40px; direction: ltr; }
+#app[data-design="v2"] .x5btw b { color: #0E8A4F; }
+#app[data-design="v2"] .x5cover { display: inline-block; margin-inline-start: 6px; padding-inline: 10px; border-radius: 18px; background: #F2C9A0; color: transparent; font-style: normal; }
 #app[data-design="v2"] .x5zero { font-size: 84px; font-weight: 800; line-height: 1.4; }
 #app[data-design="v2"] .x5zero b { color: #E07A1F; }
 #app[data-design="v2"] .x5split { inline-size: min(100%, 1200px); max-block-size: 46vh; block-size: auto; direction: ltr; }

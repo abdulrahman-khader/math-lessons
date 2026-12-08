@@ -1,6 +1,6 @@
 import {
   BookLabel, Cols, DataTable, Eq, LineBox, Mark, NumberLine, QText, QuestionGroup, QuestionSlide, RoundCard, RoundSum, SlideHead, Solution, Step,
-  askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, RoundExplorer, HillExplorer,
+  askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, RoundExplorer, BetweenTens, HillExplorer,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
@@ -54,6 +54,16 @@ export default defineLesson({
       ['٣٠ + ٢٠ = ؟', ['٥', '٥٠', '٣٢'], '٥٠'],
     ], 'مراجعة من التهيئة ص ١٠٩.'),
     storySlide(<StoryClip />, 'شغّل القصة. توقف عند السؤال واسأل: هل نحتاج الناتج بالضبط لنعرف؟'),
+    {
+      sec: 'explore', min: 4,
+      notes: 'الطريقة: نغطّي الآحاد بالإصبع فنجد العشرة الأصغر، ثم نزيد عشرة واحدة فنجد الأكبر. اطلب من الطلاب تغطية الآحاد بأصابعهم على البطاقة، ثم غيّر العدد (٢٣، ٨٦، ٤١…) واسأل قبل الضغط.',
+      content: (
+        <>
+          <SlideHead tag="بَيْنَ أَيِّ عَشَرَتَيْنِ؟" kind="ex">نُغَطِّي الْآحَادَ، ثُمَّ نَزِيدُ عَشَرَةً</SlideHead>
+          <BetweenTens start={58} />
+        </>
+      ),
+    },
     {
       sec: 'explore', min: 4,
       notes: 'العدد كرة على التل. اسأل قبل الضغط: الآحاد كم؟ هل الكرة قبل القمة أم بعدها؟ والطلاب يميلون بأيديهم يمينًا أو يسارًا. جرّب ٧٥ ليروا أن القمة تتدحرج إلى الأكبر.',

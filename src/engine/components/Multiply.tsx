@@ -1,9 +1,10 @@
-import { useRef } from 'react';
+import { createContext, useContext, useRef, type ReactNode } from 'react';
 import { CarryArrow, useCarryArrows, useCarryFly } from './Columns';
 import { num } from '../digits';
 import { useSlide } from '../context';
 import { Blank } from './Cubes';
-import { Step } from './Steps';
+import { CellSteps, Step } from './Steps';
+import type { HlKey } from '../types';
 
 /* ---------- قطع الضرب في الصف الرابع: ترتيب النقاط في صفوف، وجدول الضرب ---------- */
 
@@ -228,64 +229,107 @@ export function AreaModel({ h, parts, grid }: { h: number; parts: number[]; grid
   );
 }
 
-/** سطر أرقام في الضرب الرأسي، محاذى إلى اليمين؛ يمتلئ مع الخطوة التالية، أو مع hl إن أُعطي on */
-function VLine({ v, row, w, on, pad = 0, k }: { v: number; row: number; w: number; on?: boolean; pad?: number; /** أي ضرب: الآحاد (p0) أم العشرات (p1)؛ به تظهر أعداده المرفوعة */ k?: 'p0' | 'p1' }) {
-  const kc = k ? ` ${k}` : '';
-  const digits = String(v).split('').map(Number);
-  const cells = digits.map((d, i) => <span key={i}>{num(d)}</span>);
-  const style = { gridRow: row, gridColumn: `1 / ${w + 1}` };
-  if (on === undefined) return <Step className={`vpart${kc}`} style={style}>{cells}{Array.from({ length: pad }, (_, i) => <span key={`p${i}`} />)}</Step>;
-  return <div className={`vpart vfix${kc}${on ? ' shown' : ''}`} style={{ ...style, visibility: on ? 'visible' : 'hidden' }}>{cells}</div>;
+/** خانة واحدة في الضرب الرأسي: رقم (أو رقمان في آخر السطر) ينتهي عند المنزلة at من اليمين، أو عدد مرفوع فوق المنزلة at */
+interface MulCell {
+  at: number;
+  v: string;
+  up?: boolean;
 }
 
-/** الأعداد المرفوعة عند ضرب a في رقم واحد: [منزلة الرقم الذي تُكتب فوقه، العدد]. ناتج المنزلة الأخيرة يُكتب كاملًا فلا يُرفع */
-function carriesOf(a: number, d: number): [number, number][] {
+/** خانات ضرب a في رقم واحد بترتيب كتابتها: أصفار المنزلة، ثم كل رقم وبعده العدد المرفوع. ناتج المنزلة الأخيرة يُكتب كاملًا فلا يُرفع */
+function productCells(a: number, d: number, zeros: number): MulCell[] {
   const top = String(a).split('').reverse().map(Number);
+  const out: MulCell[] = Array.from({ length: zeros }, (_, i) => ({ at: i, v: '0' }));
   let c = 0;
-  return top.flatMap((x, i): [number, number][] => {
-    c = Math.floor((x * d + c) / 10);
-    return c > 0 && i + 1 < top.length ? [[i + 1, c]] : [];
+  top.forEach((x, i) => {
+    const p = x * d + c;
+    const last = i + 1 === top.length;
+    out.push({ at: i + zeros, v: String(last ? p : p % 10) });
+    c = Math.floor(p / 10);
+    if (c > 0 && !last) out.push({ at: i + 1, v: String(c), up: true });
   });
+  return out;
+}
+
+/** سطور الضرب الرأسي: ناتج الآحاد، ثم ناتج العشرات، ثم المجموع؛ وسطر واحد إذا كان b من مضاعفات العشرة */
+function mulLines(a: number, b: number): MulCell[][] {
+  const ones = b % 10;
+  const tens = productCells(a, Math.floor(b / 10), 1);
+  if (!ones) return [tens];
+  const sum = String(a * b).split('').reverse().map((v, at) => ({ at, v }));
+  return [productCells(a, ones, 0), tens, sum];
+}
+
+/** مفتاح الخانة i في السطر line حين تُظهرها خطوات الشرح (byHl) */
+const mulKey = (line: number, i: number): HlKey => `n${(line + 1) * 100 + i}`;
+
+const MulOutCtx = createContext('');
+
+/**
+ * خطوة شرح بجانب VMul2 byHl: يظهر نصها، ثم تمتلئ خانات سطرها واحدةً واحدة مع كل ضغطة.
+ * ما بداخل MulOut (الناتج) يبقى مخفيًا ومكانه محفوظ حتى تكتمل الخانات. from و to يحددان جزءًا من السطر.
+ */
+export function MulStep({ a, b, line, from = 0, to, children }: { a: number; b: number; line: 0 | 1 | 2; from?: number; to?: number; children: ReactNode }) {
+  const keys = mulLines(a, b)[line].map((_, i) => mulKey(line, i)).slice(from, to);
+  return (
+    <MulOutCtx.Provider value={keys[keys.length - 1]}>
+      <Step>{children}</Step>
+      <CellSteps keys={keys} />
+    </MulOutCtx.Provider>
+  );
+}
+
+export function MulOut({ children }: { children: ReactNode }) {
+  const key = useContext(MulOutCtx);
+  const { activeHl } = useSlide();
+  return <span style={{ visibility: activeHl.has(key) ? undefined : 'hidden' }}>{children}</span>;
+}
+
+/** نواتج جزئية تُجمع، كل ناتج بضغطة: ١٠٠ + ٨٠ + ٤٠ + ٣٢ */
+export function PartSum({ parts }: { parts: number[] }) {
+  return (
+    <div className="partsum">
+      {parts.map((p, i) => <Step key={i}>{i > 0 && '+ '}{num(p)}</Step>)}
+    </div>
+  );
 }
 
 /**
  * الضرب الرأسي في عدد من رقمين كما في الكتاب: ناتج ضرب الآحاد، ثم ناتج ضرب العشرات، ثم الجمع.
- * الأعداد المرفوعة تظهر فوق العدد الأول مع سطر ناتجها: مرفوعات الآحاد أقرب إليه، ومرفوعات العشرات فوقها. مكانها محجوز في كل المسائل فلا يكشف الحاجة إليها.
- * إذا كان المضروب فيه من مضاعفات العشرة فالناتج سطر واحد. byHl: تظهر السطور مع الخطوات (hl: n0، n1، n2) في مثال الشرح.
+ * كل ضغطة خانة واحدة: رقم في الناتج، ثم العدد المرفوع فوق المنزلة التالية. مرفوعات الآحاد أقرب إلى العدد، ومرفوعات العشرات فوقها،
+ * ومكانها محجوز في كل المسائل فلا يكشف الحاجة إليها.
+ * إذا كان المضروب فيه من مضاعفات العشرة فالناتج سطر واحد. byHl: تظهر الخانات مع خطوات الشرح (MulStep).
  */
 export function VMul2({ a, b, byHl }: { a: number; b: number; byHl?: boolean }) {
   const { activeHl } = useSlide();
-  const ones = b % 10;
-  const p1 = a * ones;
-  const p2 = a * (b - ones);
+  const lines = mulLines(a, b);
+  const one = lines.length === 1;
   const w = Math.max(String(a * b).length, String(a).length, String(b).length);
-  const on = (k: string) => (byHl ? activeHl.has(k) : undefined);
   const top = (v: number, row: number) => <div className="vpart" style={{ gridRow: row, gridColumn: `1 / ${w + 1}` }}>{String(v).split('').map((d, i) => <span key={i}>{num(Number(d))}</span>)}</div>;
-  const raised = (d: number, k: string, row: number) => (
-    <>
-      <span className="vcar" style={{ gridRow: row, gridColumn: w }} />
-      {carriesOf(a, d).map(([i, c]) => <span key={i} className={`vcar ${k}`} style={{ gridRow: row, gridColumn: w - i }}>{num(c)}</span>)}
-    </>
-  );
+  /** الصف الذي تُكتب فيه أرقام السطر، والصف الذي تُرفع إليه أعداده */
+  const row = one ? [6] : [6, 7, 9];
+  const upRow = one ? [1] : [2, 1];
+  const cell = (c: MulCell, line: number, i: number) => {
+    const end = w - c.at + 1;
+    const tens = one || line === 1;
+    const cls = c.up ? `vcar ${tens ? 'c1' : 'c0'}` : `vpart vdig${tens ? ' p1' : ''}`;
+    const style = { gridRow: c.up ? upRow[line] : row[line], gridColumn: `${end - c.v.length} / ${end}` };
+    const body = c.v.split('').map((d, k) => <span key={k}>{num(Number(d))}</span>);
+    if (!byHl) return <Step key={`${line}-${i}`} className={cls} style={style}>{body}</Step>;
+    const on = activeHl.has(mulKey(line, i));
+    return <div key={`${line}-${i}`} className={`${cls} vfix${on ? ' shown' : ''}`} style={{ ...style, visibility: on ? 'visible' : 'hidden' }}>{body}</div>;
+  };
   return (
     <div className="vmul2" style={{ '--w': w } as React.CSSProperties} role="img" aria-label={`${num(a)} × ${num(b)}`}>
-      {raised(Math.floor(b / 10), 'c1', 1)}
-      {ones > 0 && raised(ones, 'c0', 2)}
+      <span className="vcroom" style={{ gridRow: 1, gridColumn: w }} />
+      {!one && <span className="vcroom" style={{ gridRow: 2, gridColumn: w }} />}
       {top(a, 3)}
       {top(b, 4)}
       <span className="vo" style={{ gridRow: 4 }}>×</span>
       <i style={{ gridRow: 5 }} />
-      {ones === 0 ? (
-        <VLine v={a * b} row={6} w={w} on={on('n0')} k="p1" />
-      ) : (
-        <>
-          <VLine v={p1} row={6} w={w} on={on('n0')} k="p0" />
-          <VLine v={p2} row={7} w={w} on={on('n1')} k="p1" />
-          <span className="vo" style={{ gridRow: 7 }}>+</span>
-          <i style={{ gridRow: 8 }} />
-          <VLine v={a * b} row={9} w={w} on={on('n2')} />
-        </>
-      )}
+      {!one && <span className="vo" style={{ gridRow: 7 }}>+</span>}
+      {!one && <i style={{ gridRow: 8 }} />}
+      {lines.map((l, k) => l.map((c, i) => cell(c, k, i)))}
     </div>
   );
 }

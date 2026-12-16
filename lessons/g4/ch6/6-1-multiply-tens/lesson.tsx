@@ -1,5 +1,5 @@
 import {
-  BookGroup, BookLabel, Cols, Eq, Lines, QCard, QCol, QText, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
+  BookGroup, BookLabel, Cols, Eq, Lines, QCard, QCol, QText, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, MulOut, MulStep, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
@@ -71,8 +71,8 @@ export default defineLesson({
             <QCol>
               <QText>التقطَ حازمٌ ٢٠ صورةً لبعضِ معالمِ المملكةِ وآثارِها، ثمَّ طبعَ منْ كلِّ صورةٍ ٢٥ نسخةً. ما عددُ الصُّورِ الَّتي طبعَها؟</QText>
               <Solution>
-                <Step><BookLabel>الخطوةُ ١:</BookLabel> نضربُ الآحادَ: صفرُ آحادٍ × ٢٥ = ٠</Step>
-                <Step hl={['n0']}><BookLabel>الخطوةُ ٢:</BookLabel> نضربُ العشراتِ: ٢ عشراتٍ × ٢٥ = ٥٠ عشرةً</Step>
+                <MulStep a={25} b={20} line={0} to={1}><BookLabel>الخطوةُ ١:</BookLabel> نضربُ الآحادَ: صفرُ آحادٍ × ٢٥ = <MulOut>٠</MulOut></MulStep>
+                <MulStep a={25} b={20} line={0} from={1}><BookLabel>الخطوةُ ٢:</BookLabel> نضربُ العشراتِ: ٢ عشراتٍ × ٢٥ = <MulOut>٥٠ عشرةً</MulOut></MulStep>
                 <Step kind="ans" label="عددُ الصُّورِ">٥٠٠ صورةٍ</Step>
               </Solution>
             </QCol>
@@ -91,7 +91,7 @@ export default defineLesson({
             <QCol>
               <QText><BookLabel>تجارةٌ:</BookLabel> لدى متجرٍ ٣٠ جهازَ تسجيلٍ، إذا كانَ ثمنُ الواحدِ منها ١٢٥ ريالًا. فما ثمنُ هذهِ الأجهزةِ؟</QText>
               <Solution>
-                <Step hl={['n0']}>نضربُ الآحادَ ثمَّ العشراتِ: ٣ عشراتٍ × ١٢٥ = ٣٧٥ عشرةً</Step>
+                <MulStep a={125} b={30} line={0}>نضربُ الآحادَ ثمَّ العشراتِ: ٣ عشراتٍ × ١٢٥ = <MulOut>٣٧٥ عشرةً</MulOut></MulStep>
                 <Step kind="ans" label="ثمنُ الأجهزةِ">٣٧٥٠ ريالًا</Step>
                 <Step><BookLabel>تحقَّقْ:</BookLabel> <Eq>١٠ × ٣٧٥ = ٣٧٥٠</Eq></Step>
               </Solution>
@@ -105,7 +105,7 @@ export default defineLesson({
     askSlide('elab', 'أضرب في العشرات', [["٤٢ × ٢٠ = ؟", ["٨٤٠", "٨٤", "٦٢"], "٨٤٠"], ["١٥ × ٦٠ = ؟", ["٩٠٠", "٩٠", "٧٥"], "٩٠٠"], ["منزلةُ الآحادِ في ٧٨ × ٣٠ هيَ:", ["٠", "٨", "٣"], "٠"]], 'نعمل معًا: اختر طالبًا بالعجلة.'),
     {
       sec: 'check', min: 6,
-      notes: 'كل ضغطة ناتج سؤال.',
+      notes: 'كل ضغطة خانة واحدة: صفر الآحاد، ثم رقم الناتج، ثم العدد المرفوع.',
       content: (
         <QuestionGroup source={CHECK} instruction={FIND} cols={3} time={180}>
           <QCard n={1}><VMul2 a={36} b={10} /></QCard>

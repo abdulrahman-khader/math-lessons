@@ -844,10 +844,16 @@ body.flow .alabel { min-width: 0; }
 #app[data-design="v2"] .qgrid .qcard .vmul2 .step.vpart:not(.bv) { font-size: 38px; }
 #app[data-design="v2"] .qgrid .qcard .vmul2 .step.vpart:not(.bv) span { font-size: 38px !important; color: inherit !important; }
 #app[data-design="v2"] .vmul2 .vpart.vfix { color: var(--ans); }
-/* الأعداد المرفوعة: تظهر مع سطر ناتجها، ومرفوعات الآحاد تبهت حين ننتقل إلى العشرات */
-#app[data-design="v2"] .vmul2 .vcar { visibility: hidden; min-block-size: 32px; text-align: center; font-size: 31px; line-height: 32px; color: var(--bad); }
-#app[data-design="v2"] .vmul2:has(.p0.shown) .c0, #app[data-design="v2"] .vmul2:has(.p1.shown) .c1 { visibility: visible; }
-#app[data-design="v2"] .vmul2:has(.p1.shown) .c0 { color: #5b6475; }
+/* كل خانة تظهر وحدها: رقم الناتج ثم العدد المرفوع. مكان المرفوع فارغ قبل ظهوره، ومرفوعات الآحاد تبهت حين ننتقل إلى العشرات */
+#app[data-design="v2"] .vmul2 .vcroom { block-size: 32px; }
+#app[data-design="v2"] .vmul2 .vcar { margin: 0; padding: 0; min-height: 0; text-align: center; font-size: 31px !important; font-weight: 700; line-height: 32px; }
+#app[data-design="v2"] .vmul2 .vcar.shown.shown.shown :is(span) { color: var(--bad) !important; }
+#app[data-design="v2"] .vmul2 .vcar.step:not(.shown):not(.aslot) { background: none !important; }
+#app[data-design="v2"] .vmul2 .vcar span { font-size: inherit !important; color: inherit !important; }
+#app[data-design="v2"] .vmul2 .vdig.step:not(.shown):not(.aslot) { border-radius: 0 !important; }
+#app[data-design="v2"] .vmul2:has(.p1.shown) .c0.shown.shown.shown span { color: #5b6475 !important; }
+#app[data-design="v2"] .partsum { display: flex; justify-content: center; gap: 10px; }
+#app[data-design="v2"] .qcard .partsum .step { font-size: 38px !important; white-space: nowrap; }
 
 /* ---------- الأعداد حتى ١٠٠ ---------- */
 #app[data-design="v2"] .pv { display: inline-flex; gap: 2px; font-size: 44px; font-weight: 700; line-height: 1.2; }

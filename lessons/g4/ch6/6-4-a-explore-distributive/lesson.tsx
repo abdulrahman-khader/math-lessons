@@ -1,5 +1,5 @@
 import {
-  Area4, Card, Cols, Eq, Lines, Mark, QCard, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, QCol, QText,
+  Area4, Card, Cols, Eq, Lines, Mark, PartSum, QCard, QuestionGroup, QuestionSlide, Sentence, SlideHead, Solution, Stack, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide, QCol, QText,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -135,23 +135,23 @@ export default defineLesson({
     },
     {
       sec: 'check', min: 4,
-      notes: 'ضغطة للنواتج الجزئية وضغطة لمجموعها.',
+      notes: 'ضغطة لكل ناتج جزئي، ثم ضغطة للمجموع.',
       content: (
         <QuestionGroup source={CHECK} instruction={USE} cols={3} time={120}>
-          <QCard n={4}><Stack><Lines><Sentence t={[12, '×', 10]} /></Lines><Step>١٠٠ + ٢٠</Step><Lines><Sentence t={['=' , { b: 120, box: true }]} /></Lines></Stack></QCard>
-          <QCard n={5}><Stack><Lines><Sentence t={[14, '×', 18]} /></Lines><Step>١٠٠ + ٨٠ + ٤٠ + ٣٢</Step><Lines><Sentence t={['=' , { b: 252, box: true }]} /></Lines></Stack></QCard>
-          <QCard n={6}><Stack><Lines><Sentence t={[25, '×', 28]} /></Lines><Step>٤٠٠ + ١٦٠ + ١٠٠ + ٤٠</Step><Lines><Sentence t={['=' , { b: 700, box: true }]} /></Lines></Stack></QCard>
+          <QCard n={4}><Stack><Lines><Sentence t={[12, '×', 10]} /></Lines><PartSum parts={[100, 20]} /><Lines><Sentence t={['=' , { b: 120, box: true }]} /></Lines></Stack></QCard>
+          <QCard n={5}><Stack><Lines><Sentence t={[14, '×', 18]} /></Lines><PartSum parts={[100, 80, 40, 32]} /><Lines><Sentence t={['=' , { b: 252, box: true }]} /></Lines></Stack></QCard>
+          <QCard n={6}><Stack><Lines><Sentence t={[25, '×', 28]} /></Lines><PartSum parts={[400, 160, 100, 40]} /><Lines><Sentence t={['=' , { b: 700, box: true }]} /></Lines></Stack></QCard>
         </QuestionGroup>
       ),
     },
     {
       sec: 'check', min: 4,
-      notes: 'ضغطة للنواتج الجزئية وضغطة لمجموعها.',
+      notes: 'ضغطة لكل ناتج جزئي، ثم ضغطة للمجموع.',
       content: (
         <QuestionGroup source={CHECK} instruction={USE} cols={3} time={120}>
-          <QCard n={7}><Stack><Lines><Sentence t={[16, '×', 13]} /></Lines><Step>١٠٠ + ٣٠ + ٦٠ + ١٨</Step><Lines><Sentence t={['=' , { b: 208, box: true }]} /></Lines></Stack></QCard>
-          <QCard n={8}><Stack><Lines><Sentence t={[17, '×', 15]} /></Lines><Step>١٠٠ + ٥٠ + ٧٠ + ٣٥</Step><Lines><Sentence t={['=' , { b: 255, box: true }]} /></Lines></Stack></QCard>
-          <QCard n={9}><Stack><Lines><Sentence t={[19, '×', 20]} /></Lines><Step>٢٠٠ + ١٨٠</Step><Lines><Sentence t={['=' , { b: 380, box: true }]} /></Lines></Stack></QCard>
+          <QCard n={7}><Stack><Lines><Sentence t={[16, '×', 13]} /></Lines><PartSum parts={[100, 30, 60, 18]} /><Lines><Sentence t={['=' , { b: 208, box: true }]} /></Lines></Stack></QCard>
+          <QCard n={8}><Stack><Lines><Sentence t={[17, '×', 15]} /></Lines><PartSum parts={[100, 50, 70, 35]} /><Lines><Sentence t={['=' , { b: 255, box: true }]} /></Lines></Stack></QCard>
+          <QCard n={9}><Stack><Lines><Sentence t={[19, '×', 20]} /></Lines><PartSum parts={[200, 180]} /><Lines><Sentence t={['=' , { b: 380, box: true }]} /></Lines></Stack></QCard>
         </QuestionGroup>
       ),
     },

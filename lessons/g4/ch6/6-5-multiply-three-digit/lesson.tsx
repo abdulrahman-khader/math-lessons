@@ -1,5 +1,5 @@
 import {
-  BookGroup, BookLabel, BookSource, Cols, DataTable, Eq, FnTable, Grid, Lines, MCQ, QCard, QCol, QText, QuestionGroup, QuestionSlide, Sentence, ShapeRow, SlideHead, Solution, Step, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
+  BookGroup, BookLabel, BookSource, Cols, DataTable, Eq, FnTable, Grid, Lines, MCQ, QCard, QCol, QText, QuestionGroup, QuestionSlide, Sentence, ShapeRow, SlideHead, Solution, Step, MulOut, MulStep, VMul2, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy,
 } from '@engine';
 import { IntroClip } from './clip';
@@ -75,9 +75,9 @@ export default defineLesson({
               <QText>يستعملُ والدُ راشدٍ هاتفَهُ المحمولَ ٢٧٥ دقيقةً شهريًّا. كمْ دقيقةً يستعملُ والدُ راشدٍ هاتفَهُ المحمولَ في سنةٍ؟</QText>
               <Solution>
                 <Step><BookLabel>قدِّرْ:</BookLabel> <Eq>٣٠٠ × ١٠ = ٣٠٠٠</Eq></Step>
-                <Step hl={['n0']}><BookLabel>الخطوةُ ١:</BookLabel> <Eq>٢ × ٢٧٥ = ٥٥٠</Eq></Step>
-                <Step hl={['n1']}><BookLabel>الخطوةُ ٢:</BookLabel> <Eq>١٠ × ٢٧٥ = ٢٧٥٠</Eq></Step>
-                <Step hl={['n2']}><BookLabel>الخطوةُ ٣:</BookLabel> نجمعُ النواتجَ الجزئيَّةَ.</Step>
+                <MulStep a={275} b={12} line={0}><BookLabel>الخطوةُ ١:</BookLabel> <Eq>٢ × ٢٧٥ = <MulOut>٥٥٠</MulOut></Eq></MulStep>
+                <MulStep a={275} b={12} line={1}><BookLabel>الخطوةُ ٢:</BookLabel> <Eq>١٠ × ٢٧٥ = <MulOut>٢٧٥٠</MulOut></Eq></MulStep>
+                <MulStep a={275} b={12} line={2}><BookLabel>الخطوةُ ٣:</BookLabel> نجمعُ النواتجَ الجزئيَّةَ.</MulStep>
                 <Step kind="ans" label="يستعملُ">٣٣٠٠ دقيقةٍ</Step>
               </Solution>
             </QCol>
@@ -97,9 +97,9 @@ export default defineLesson({
               <QText>عندَ بائعٍ ٢٥ ساعةً، ثمنُ كلِّ واحدةٍ منها ٨٠٩ ريالاتٍ. ما ثمنُ السَّاعاتِ جميعِها؟</QText>
               <Solution>
                 <Step><BookLabel>قدِّرْ:</BookLabel> <Eq>٨٠٠ × ٣٠ = ٢٤٠٠٠</Eq></Step>
-                <Step hl={['n0']}><BookLabel>الخطوةُ ١:</BookLabel> <Eq>٥ × ٨٠٩ = ٤٠٤٥</Eq></Step>
-                <Step hl={['n1']}><BookLabel>الخطوةُ ٢:</BookLabel> <Eq>٢٠ × ٨٠٩ = ١٦١٨٠</Eq></Step>
-                <Step hl={['n2']}><BookLabel>الخطوةُ ٣:</BookLabel> نجمعُ النواتجَ الجزئيَّةَ.</Step>
+                <MulStep a={809} b={25} line={0}><BookLabel>الخطوةُ ١:</BookLabel> <Eq>٥ × ٨٠٩ = <MulOut>٤٠٤٥</MulOut></Eq></MulStep>
+                <MulStep a={809} b={25} line={1}><BookLabel>الخطوةُ ٢:</BookLabel> <Eq>٢٠ × ٨٠٩ = <MulOut>١٦١٨٠</MulOut></Eq></MulStep>
+                <MulStep a={809} b={25} line={2}><BookLabel>الخطوةُ ٣:</BookLabel> نجمعُ النواتجَ الجزئيَّةَ.</MulStep>
                 <Step kind="ans" label="الثمنُ">٢٠٢٢٥ ريالًا</Step>
               </Solution>
             </QCol>
@@ -112,7 +112,7 @@ export default defineLesson({
     askSlide('elab', 'أضرب وأجمع', [["١٢٣ × ١٢: ناتجُ ضربِ الآحادِ؟", ["٢٤٦", "١٢٣", "١٢٣٠"], "٢٤٦"], ["١٢٣ × ١٢: ناتجُ ضربِ العشراتِ؟", ["١٢٣٠", "١٢٣", "٢٤٦"], "١٢٣٠"], ["١٢٣ × ١٢ = ؟", ["١٤٧٦", "١٣٧٦", "١٣٥"], "١٤٧٦"]], 'نعمل معًا: اختر طالبًا بالعجلة.'),
     {
       sec: 'check', min: 6,
-      notes: 'كل ضغطة سطر.',
+      notes: 'كل ضغطة خانة واحدة: رقم الناتج، ثم العدد المرفوع، ثم الخانة التالية.',
       content: (
         <QuestionGroup source={CHECK} instruction={FIND} cols={4} time={240}>
           <QCard n={1}><VMul2 a={135} b={18} /></QCard>

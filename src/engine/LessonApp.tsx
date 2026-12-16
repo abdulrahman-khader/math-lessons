@@ -4,7 +4,7 @@ import { TimerPill, V2Header, V2Progress } from './components/V2Chrome';
 import { num } from './digits';
 import { SECTION_NAMES, TEAM_COLORS, V2_TEAM_COLORS } from './sections';
 import { sBad, setMuted, sGood, sStar } from './sound';
-import { absentToday, setStarPlace, teamStarCounts, useStars, tally, weekStart } from './stars';
+import { absentToday, setStarPlace, setStarTeam, teamStarCounts, useStars, tally, weekStart } from './stars';
 import { useSaved } from './store';
 import { classesOf, gradeOf, setClass, setGrade, shuffleTeams, useRoster, type Klass } from './classes';
 import { ClassesModal, GroupsModal } from './components/Classes';
@@ -73,6 +73,13 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
   /* نجم الأسبوع: مشترك بين كل الدروس، لطلاب الفصل المختار */
   const { events: starEvents, picks: starPicks, add: addStarEvent, pick: logPick, drop: dropStar, undo: undoStar, remove: removeStar, toggleAbsent } = useStars();
   useEffect(() => setStarPlace(`${lesson.meta.shortTitle} ${lesson.meta.code}`), [lesson.meta.code, lesson.meta.shortTitle]);
+  useEffect(() => {
+    setStarTeam((k, s) => {
+      const t = klass?.id === k ? klass.team[s] : undefined;
+      return t !== undefined && t < st.nTeams ? st.names[t] : undefined;
+    });
+    return () => setStarTeam(() => undefined);
+  }, [klass, st.nTeams, st.names]);
   const [starsOpen, setStarsOpen] = useState(false);
   const [starsReq, setStarsReq] = useState<{ n: number; a: 'podium' | 'next' }>({ n: 0, a: 'next' });
   const [cheer, setCheer] = useState<Cheer | null>(null);

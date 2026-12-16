@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { digits, num } from '../digits';
 import { allClasses, gradeName, useRoster, type Klass } from '../classes';
-import { allRankingText, backup, copyText, rankingText, isThursday, MAX_MISTAKES, lastEvent, pastWeeks, rankRows, restore, starCounts, tally, topRows, weekLabel, weekRows, weekStart, byName, type PickEvent, type StarEvent, type StarRow } from '../stars';
+import { allRankingText, backup, copyText, rankingText, isThursday, MAX_MISTAKES, lastEvent, pastWeeks, rankRows, restore, starCounts, studentDays, studentGroups, tally, topRows, weekLabel, weekRows, weekStart, byName, type PickEvent, type StarEvent, type StarRow } from '../stars';
 import { sPlace } from '../sound';
 import { IconStar } from './icons';
 
@@ -23,7 +23,7 @@ interface Props {
   req?: { n: number; a: 'podium' | 'next' };
 }
 
-type Tab = 'week' | 'now' | 'podium' | 'archive' | 'log';
+type Tab = 'week' | 'now' | 'podium' | 'archive' | 'log' | 'kid';
 
 /** درجات المنصة من اليمين: الرابع، الثاني، الأول، الثالث، الخامس */
 
@@ -39,6 +39,8 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
   const [arch, setArch] = useState(-1);
   /** الأعداد مخفية عند كل فتح، ولا تظهر للطلاب إلا إذا أظهرها المعلم */
   const [shown, setShown] = useState(false);
+  /** الطالب المفتوح في «سجل الطالب»، أو null لقائمة الأسماء */
+  const [kid, setKid] = useState<string | null>(null);
   /** نتيجة النسخ تظهر على زرها لحظة: نسخ الفصل، أو نسخ كل الفصول، أو لا نجوم في أي فصل */
   const [copied, setCopied] = useState<'one' | 'all' | 'none' | null>(null);
   const { roster } = useRoster();
@@ -47,8 +49,11 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
       setTab(isThursday() ? 'podium' : 'week');
       setShown(false);
       setArch(-1);
+      setKid(null);
     }
   }, [open]);
+  // فصل آخر: لا يبقى طالب الفصل السابق مفتوحًا
+  useEffect(() => setKid(null), [klass?.id]);
   /** يزداد مع كل «أظهر التالي» من الجوال، فتكشف المنصة المفتوحة مركزًا */
   const [nextReq, setNextReq] = useState(0);
   const lastReq = useRef(req?.n ?? 0);
@@ -120,11 +125,9 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
               <button className={'btn' + (tab === 'log' ? ' sel' : '')} onClick={() => setTab('log')}>
                 السجل اليومي
               </button>
-              {tab === 'week' && (
-                <button className={'btn sshow' + (shown ? ' sel' : '')} aria-pressed={shown} onClick={() => setShown((x) => !x)}>
-                  {shown ? 'إخفاء النجوم' : 'إظهار النجوم'}
-                </button>
-              )}
+              <button className={'btn' + (tab === 'kid' ? ' sel' : '')} onClick={() => (setTab('kid'), setKid(null))}>
+                سجل الطالب
+              </button>
             </>
           )}
           <button className="btn hide" onClick={onClose}>
@@ -134,6 +137,11 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
 
         {copyWeek != null && (
           <div className="crow">
+            {tab === 'week' && (
+              <button className={'btn sshow' + (shown ? ' sel' : '')} aria-pressed={shown} onClick={() => setShown((x) => !x)}>
+                {shown ? 'إخفاء النجوم' : 'إظهار النجوم'}
+              </button>
+            )}
             <button className="btn" onClick={copyRanking}>
               {copied === 'one' ? 'نُسخ ✓' : 'نسخ أسماء النجوم'}
             </button>
@@ -173,7 +181,9 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
                     <IconStar />
                   </button>
                   <span className="smid">
-                    <b className="sname">{r.name}</b>
+                    <button className="sname" title="سجل الطالب" onClick={() => (setTab('kid'), setKid(r.name))}>
+                      {r.name}
+                    </button>
                     {shown && (
                       <span className="scount">
                         <span className="st">
@@ -205,6 +215,8 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
           <Podium key={`now-${cur}`} rows={rows} label={weekLabel(cur)} next={nextReq} soFar />
         ) : tab === 'podium' ? (
           <Podium key={`last-${cur}`} rows={weekRows(events, klass.id, klass.students, weekStart(cur - 1))} label={weekLabel(weekStart(cur - 1))} next={nextReq} />
+        ) : tab === 'kid' ? (
+          <StudentWeeks key={klass.id} events={events} klass={klass} weeks={[cur, ...weeks]} who={kid} onWho={setKid} />
         ) : tab === 'log' ? (
           <StudentLog events={events} picks={picks} klass={klass} onDrop={onDrop} />
         ) : arch >= 0 && weeks[arch] != null ? (
@@ -586,6 +598,94 @@ const clock = (t: number) => {
   const d = new Date(t);
   return `${num(d.getHours())}:${digits(two(d.getMinutes()))}`;
 };
+
+/** نجوم وأغلاط وغياب، بالشكل نفسه في كل صف من سجل الطالب */
+function Counts({ stars, mistakes, absent }: { stars: number; mistakes: number; absent?: string }) {
+  return (
+    <span className="scount">
+      <span className="st" aria-label={`النجوم ${num(stars)}`}>
+        <IconStar /> {num(stars)}
+      </span>
+      <span className="mi" aria-label={`الأغلاط ${num(mistakes)}`}>
+        ✖ {num(mistakes)}
+      </span>
+      {absent && <span className="ab">{absent}</span>}
+    </span>
+  );
+}
+
+/** سجل الطالب: الأسماء، ثم أسابيع الطالب كل أسبوع وحده، ثم أيام الأسبوع؛ ومع كل منها مجموع النجوم والأغلاط */
+function StudentWeeks({ events, klass, weeks, who, onWho }: { events: StarEvent[]; klass: Klass; weeks: number[]; who: string | null; onWho: (s: string | null) => void }) {
+  const [week, setWeek] = useState<number | null>(null);
+  if (!who)
+    return (
+      <div className="slog">
+        <p className="swk">اختر طالبًا</p>
+        <div className="skids">
+          {[...klass.students].sort(byName).map((s) => (
+            <button key={s} onClick={() => (setWeek(null), onWho(s))}>
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  const list = weeks.map((w) => {
+    const rows = weekRows(events, klass.id, klass.students, w);
+    const r = rows.find((x) => x.name === who) ?? { stars: 0, mistakes: 0, absences: 0, total: 0 };
+    return { w, r, star: w !== weeks[0] && topRows(rows).some((x) => x.name === who) };
+  });
+  const open = list.find((x) => x.w === week);
+  const add = (f: (r: { stars: number; mistakes: number; absences: number }) => number) => list.reduce((n, x) => n + f(x.r), 0);
+  const group = (g: string[]) => (g.length ? `المجموعة: ${g.join('، ')}` : '');
+  const gone = (n: number) => (n ? `غياب ${num(n)}` : undefined);
+  const name = (w: number) => (w === weeks[0] ? 'هذا الأسبوع' : w === weekStart(weeks[0] - 1) ? 'الأسبوع الماضي' : '');
+  return (
+    <div className="slog">
+      <div className="crow slcrumbs">
+        <button className="btn" onClick={() => onWho(null)}>
+          كل الطلاب
+        </button>
+        <span>‹</span>
+        <button className={'btn' + (open ? '' : ' sel')} onClick={() => setWeek(null)}>
+          {who}
+        </button>
+        {open && (
+          <>
+            <span>‹</span>
+            <button className="btn sel">{weekLabel(open.w)}</button>
+          </>
+        )}
+      </div>
+      <div className="sllist skid">
+        {open
+          ? studentDays(events, klass.id, who, open.w).map((d) => (
+              <div key={d.day} className="skrow">
+                <b>{dayLabel(d.day)}</b>
+                <Counts stars={d.stars} mistakes={d.mistakes} absent={d.absent ? 'غائب' : undefined} />
+                <small>{group(d.groups)}</small>
+              </div>
+            ))
+          : list.map(({ w, r, star }) => (
+              <button key={w} className="skrow" onClick={() => setWeek(w)}>
+                <b>{weekLabel(w)}</b>
+                <Counts stars={r.stars} mistakes={r.mistakes} absent={gone(r.absences)} />
+                <small>{[group(studentGroups(events, klass.id, who, w)), star ? 'من نجوم الأسبوع' : name(w)].filter(Boolean).join(' — ')}</small>
+              </button>
+            ))}
+      </div>
+      <div className="skrow sksum">
+        <b>{open ? 'مجموع الأسبوع' : 'مجموع كل الأسابيع'}</b>
+        {open ? (
+          <Counts stars={open.r.stars} mistakes={open.r.mistakes} absent={gone(open.r.absences)} />
+        ) : (
+          <Counts stars={add((r) => r.stars)} mistakes={add((r) => r.mistakes)} absent={gone(add((r) => r.absences))} />
+        )}
+        {open && <small>المجموع {num(open.r.total)}</small>}
+      </div>
+    </div>
+  );
+}
 
 type LogRow = { t: number; k: string; s: string; l?: string; kind: 'pick' | 'star' | 'team' | 'mistake' | 'absent'; e?: StarEvent };
 const KIND: Record<LogRow['kind'], string> = {

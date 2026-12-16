@@ -19,6 +19,8 @@ export interface StarEvent {
   l?: string;
   /** team: من «توزيع نجوم الفرق» آخر الحصة */
   w?: 'team';
+  /** اسم مجموعة الطالب (فريقه) في تلك الحصة؛ لا يوجد إن كان بلا فريق، ولا في الضغطات القديمة */
+  g?: string;
 }
 
 /** خروج اسم طالب في العجلة: يُحفظ منفصلًا عن النجوم فلا يدخل في المجاميع، ويظهر في سجل الطالب */
@@ -135,6 +137,43 @@ export function weekRows(events: StarEvent[], k: string, students: string[], fro
   return tally(events, k, [...names], from, to);
 }
 
+export interface DayCount {
+  /** بداية اليوم */
+  day: number;
+  stars: number;
+  mistakes: number;
+  absent: boolean;
+  /** المجموعات المسجّلة مع ضغطات ذلك اليوم */
+  groups: string[];
+}
+
+/** أسماء المجموعات المسجّلة في ضغطات، دون تكرار */
+const groupsIn = (list: StarEvent[]) => [...new Set(list.flatMap((e) => (e.g ? [e.g] : [])))];
+
+/** مجموعات الطالب المسجّلة في أسبوع */
+export const studentGroups = (events: StarEvent[], k: string, who: string, week: number) =>
+  groupsIn(events.filter((e) => e.k === k && e.s === who && e.t >= week && e.t < nextWeek(week)));
+
+/**
+ * أيام أسبوع لطالب واحد من الخميس إلى الأربعاء، بنجومه وأغلاطه في كل يوم. الأيام التي لم تأتِ بعد لا تُذكر،
+ * والجمعة والسبت لا يُذكران إلا إن سُجّل فيهما شيء.
+ */
+export function studentDays(events: StarEvent[], k: string, who: string, week: number, now = Date.now()): DayCount[] {
+  const mine = events.filter((e) => e.k === k && e.s === who);
+  const out: DayCount[] = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(week);
+    d.setDate(d.getDate() + i);
+    const from = d.getTime();
+    d.setDate(d.getDate() + 1);
+    const list = mine.filter((e) => e.t >= from && e.t < d.getTime());
+    const weekend = [5, 6].includes(new Date(from).getDay());
+    if (!list.length && (weekend || from > now)) continue;
+    out.push({ day: from, stars: list.filter((e) => e.d > 0).length, mistakes: list.filter((e) => e.d < 0).length, absent: list.some((e) => e.d === 0), groups: groupsIn(list) });
+  }
+  return out;
+}
+
 /** كم مرة كان كل طالب من نجوم الأسبوع، في كل الأسابيع السابقة؛ الأكثر أولًا */
 export function starCounts(events: StarEvent[], k: string, students: string[], now = Date.now()): { name: string; n: number }[] {
   const m = new Map<string, number>();
@@ -237,6 +276,12 @@ export const setStarPlace = (l: string) => {
   place = l;
 };
 
+/** مجموعة الطالب في الدرس المفتوح، تُكتب مع كل نجمة وغلطة وغياب */
+let teamName: (k: string, s: string) => string | undefined = () => undefined;
+export const setStarTeam = (f: typeof teamName) => {
+  teamName = f;
+};
+
 /** سجل النجوم، وإضافة نجمة أو غلطة، والتراجع عن آخر ضغطة في فصل */
 /** نجوم كل فريق من نقاطه: الأول بعدد الفرق، ثم أقل بنجمة لكل مرتبة، والمتعادلون يأخذون العدد نفسه */
 export function teamStarCounts(scores: number[]): number[] {
@@ -265,6 +310,8 @@ export function useStars() {
     const e: StarEvent = { t: Date.now(), k, s, d };
     if (place) e.l = place;
     if (w) e.w = w;
+    const g = teamName(k, s);
+    if (g) e.g = g;
     const next = [...load(), e];
     setEvents(next);
     save(next);
@@ -301,7 +348,7 @@ export function useStars() {
     const day = new Date();
     day.setHours(0, 0, 0, 0);
     const i = all.findIndex((e) => e.k === k && e.s === who && e.d === 0 && e.t >= day.getTime());
-    const next = i >= 0 ? all.filter((_, j) => j !== i) : [...all, { t: Date.now(), k, s: who, d: 0 as const, ...(place ? { l: place } : {}) }];
+    const next = i >= 0 ? all.filter((_, j) => j !== i) : [...all, { t: Date.now(), k, s: who, d: 0 as const, ...(place ? { l: place } : {}), ...(teamName(k, who) ? { g: teamName(k, who) } : {}) }];
     setEvents(next);
     save(next);
   }, []);

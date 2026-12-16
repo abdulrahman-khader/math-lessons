@@ -503,3 +503,59 @@ test('نسخ كل الفصول بضغطة: النجوم من اللوحة، وا
   await cls.getByRole('button', { name: 'نسخ أسماء كل الفصول' }).click();
   await expect.poll(copied).toBe('الصف الثاني - فصل ١\nمحمد\nأحمد\n\nالصف الرابع - فصل ١\nسعد\nفهد');
 });
+
+test('سجل الطالب: كل أسبوع وحده، ثم أيام الأسبوع، ومجموع النجوم والأغلاط', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  // الثلاثاء ١٥ ديسمبر ٢٠٢٦
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 10));
+  await page.goto(pathToFileURL(path.join(dist, 'stars.html')).href);
+  await page.evaluate(
+    ([sun, mon, old]) => {
+      localStorage.clear();
+      localStorage.setItem('classes', JSON.stringify({ grades: { g4: { last: 'a', classes: [{ id: 'a', name: 'فصل ١', students: ['سعد', 'فهد'], team: {} }] } } }));
+      const e = (t: number, s: string, d: number) => ({ t, k: 'a', s, d });
+      const events = [e(old, 'سعد', 1), e(old + 1, 'سعد', 1), e(old + 2, 'سعد', -1), e(sun, 'سعد', 1), e(sun + 1, 'سعد', 1), e(sun + 2, 'سعد', 1), { ...e(mon, 'سعد', 1), g: 'الصقور' }, e(mon + 1, 'سعد', -1), e(mon + 2, 'فهد', 1)];
+      localStorage.setItem('stars', JSON.stringify({ events }));
+    },
+    [at(2026, 12, 13), at(2026, 12, 14), at(2026, 12, 8)],
+  );
+  await page.reload();
+  const box = page.locator('.sbox');
+  await box.getByRole('button', { name: 'سجل الطالب' }).last().click();
+  await box.locator('.skids').getByRole('button', { name: 'سعد' }).click();
+  const row = box.locator('.skid .skrow');
+  await expect(row).toHaveCount(2);
+  await expect(row.nth(0).locator('.scount')).toHaveText(/٤\s*✖ ١/);
+  await expect(row.nth(1).locator('.scount')).toHaveText(/٢\s*✖ ١/);
+  await expect(box.locator('.sksum .scount')).toHaveText(/٦\s*✖ ٢/);
+  await expect(row.nth(0)).toContainText('المجموعة: الصقور');
+  await expect(row.nth(1)).not.toContainText('المجموعة');
+  await row.nth(0).click();
+  // الخميس والأحد والاثنين والثلاثاء؛ الأربعاء لم يأتِ، والجمعة والسبت بلا نجوم
+  await expect(row.locator('b')).toHaveText(['الخميس ١٠/١٢', 'الأحد ١٣/١٢', 'الاثنين ١٤/١٢', 'الثلاثاء ١٥/١٢']);
+  await expect(row.nth(1).locator('.scount')).toHaveText(/٣\s*✖ ٠/);
+  await expect(row.nth(2).locator('.scount')).toHaveText(/١\s*✖ ١/);
+  await expect(row.nth(1)).not.toContainText('المجموعة');
+  await expect(row.nth(2)).toContainText('المجموعة: الصقور');
+  await expect(box.locator('.sksum')).toContainText('المجموع ٣');
+  // الضغط على اسم الطالب في اللوحة يفتح سجله
+  await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
+  await box.locator('.scard button.sname', { hasText: 'فهد' }).click();
+  await expect(box.locator('.sksum .scount')).toHaveText(/١\s*✖ ٠/);
+});
+
+test('النجمة في الدرس تُسجَّل ومعها اسم مجموعة الطالب، ومن بلا مجموعة تُسجَّل بدونها', async ({ page }) => {
+  await page.goto(pathToFileURL(path.join(dist, file)).href);
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('classes', JSON.stringify({ grades: { g2: { last: 'a', classes: [{ id: 'a', name: 'فصل ١', students: ['سعد', 'فهد'], team: { سعد: 1 } }] } } }));
+  });
+  await page.reload();
+  await openTool(page, 'نجم الأسبوع');
+  const box = page.locator('.sbox');
+  await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
+  await box.locator('[aria-label="نجمة لـسعد"]').click();
+  await box.locator('[aria-label="نجمة لـفهد"]').click();
+  const groups = await page.evaluate(() => JSON.parse(localStorage.getItem('stars')!).events.map((e: StarEvent) => [e.s, e.g ?? '']));
+  expect(groups).toEqual([['سعد', 'النخيل'], ['فهد', '']]);
+});

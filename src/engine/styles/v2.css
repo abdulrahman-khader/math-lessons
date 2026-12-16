@@ -662,6 +662,20 @@ body.flow .alabel { min-width: 0; }
 #app[data-design="v2"] .pstep:not(.on) .pblock { filter: none; background: #e3e6ec; color: #fff; }
 #app[data-design="v2"] .pstep.on.p1 .pblock { box-shadow: 0 0 0 6px var(--gold-t); }
 
+/* سجل الطالب: الأسماء، ثم صف لكل أسبوع أو يوم بأعمدة ثابتة */
+#app[data-design="v2"] button.sname { padding: 0; border: 0; background: none; color: inherit; font-family: inherit; text-align: start; cursor: pointer; }
+#app[data-design="v2"] button.sname:hover { text-decoration: underline; text-underline-offset: 6px; }
+#app[data-design="v2"] .skids { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+#app[data-design="v2"] .skids button { min-height: 60px; padding: 6px 20px; border: 0; border-radius: 16px; background: #f5f6f8; color: var(--ink); font-family: var(--body); font-size: 26px; font-weight: 700; text-align: start; cursor: pointer; }
+#app[data-design="v2"] .skids button:hover { background: #eceff4; }
+#app[data-design="v2"] .skid { gap: 10px; max-height: 500px; }
+#app[data-design="v2"] .skrow { display: grid; grid-template-columns: 400px 1fr auto; align-items: center; gap: 20px; padding: 12px 20px; border-radius: 16px; background: #f5f6f8; color: var(--ink); font-size: 24px; }
+#app[data-design="v2"] .skrow .scount { display: grid; grid-template-columns: 110px 110px auto; gap: 12px; color: var(--ink); font-size: 28px; font-weight: 700; }
+#app[data-design="v2"] .skrow .scount .ab { color: var(--muted); font-size: 22px; align-self: center; }
+#app[data-design="v2"] .skrow small { font-size: 20px; font-weight: 600; }
+#app[data-design="v2"] .sksum { background: var(--gold-t); }
+@media (max-width: 700px) { #app[data-design="v2"] .skrow { grid-template-columns: 1fr; gap: 4px; } }
+
 /* سجل الأسابيع */
 #app[data-design="v2"] .shcols { grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; }
 #app[data-design="v2"] .sweeks { gap: 10px; max-height: none; }

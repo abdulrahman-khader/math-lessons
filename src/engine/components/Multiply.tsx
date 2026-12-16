@@ -229,16 +229,28 @@ export function AreaModel({ h, parts, grid }: { h: number; parts: number[]; grid
 }
 
 /** سطر أرقام في الضرب الرأسي، محاذى إلى اليمين؛ يمتلئ مع الخطوة التالية، أو مع hl إن أُعطي on */
-function VLine({ v, row, w, on, pad = 0 }: { v: number; row: number; w: number; on?: boolean; pad?: number }) {
+function VLine({ v, row, w, on, pad = 0, k }: { v: number; row: number; w: number; on?: boolean; pad?: number; /** أي ضرب: الآحاد (p0) أم العشرات (p1)؛ به تظهر أعداده المرفوعة */ k?: 'p0' | 'p1' }) {
+  const kc = k ? ` ${k}` : '';
   const digits = String(v).split('').map(Number);
   const cells = digits.map((d, i) => <span key={i}>{num(d)}</span>);
   const style = { gridRow: row, gridColumn: `1 / ${w + 1}` };
-  if (on === undefined) return <Step className="vpart" style={style}>{cells}{Array.from({ length: pad }, (_, i) => <span key={`p${i}`} />)}</Step>;
-  return <div className="vpart vfix" style={{ ...style, visibility: on ? 'visible' : 'hidden' }}>{cells}</div>;
+  if (on === undefined) return <Step className={`vpart${kc}`} style={style}>{cells}{Array.from({ length: pad }, (_, i) => <span key={`p${i}`} />)}</Step>;
+  return <div className={`vpart vfix${kc}${on ? ' shown' : ''}`} style={{ ...style, visibility: on ? 'visible' : 'hidden' }}>{cells}</div>;
+}
+
+/** الأعداد المرفوعة عند ضرب a في رقم واحد: [منزلة الرقم الذي تُكتب فوقه، العدد]. ناتج المنزلة الأخيرة يُكتب كاملًا فلا يُرفع */
+function carriesOf(a: number, d: number): [number, number][] {
+  const top = String(a).split('').reverse().map(Number);
+  let c = 0;
+  return top.flatMap((x, i): [number, number][] => {
+    c = Math.floor((x * d + c) / 10);
+    return c > 0 && i + 1 < top.length ? [[i + 1, c]] : [];
+  });
 }
 
 /**
  * الضرب الرأسي في عدد من رقمين كما في الكتاب: ناتج ضرب الآحاد، ثم ناتج ضرب العشرات، ثم الجمع.
+ * الأعداد المرفوعة تظهر فوق العدد الأول مع سطر ناتجها: مرفوعات الآحاد أقرب إليه، ومرفوعات العشرات فوقها. مكانها محجوز في كل المسائل فلا يكشف الحاجة إليها.
  * إذا كان المضروب فيه من مضاعفات العشرة فالناتج سطر واحد. byHl: تظهر السطور مع الخطوات (hl: n0، n1، n2) في مثال الشرح.
  */
 export function VMul2({ a, b, byHl }: { a: number; b: number; byHl?: boolean }) {
@@ -249,21 +261,29 @@ export function VMul2({ a, b, byHl }: { a: number; b: number; byHl?: boolean }) 
   const w = Math.max(String(a * b).length, String(a).length, String(b).length);
   const on = (k: string) => (byHl ? activeHl.has(k) : undefined);
   const top = (v: number, row: number) => <div className="vpart" style={{ gridRow: row, gridColumn: `1 / ${w + 1}` }}>{String(v).split('').map((d, i) => <span key={i}>{num(Number(d))}</span>)}</div>;
+  const raised = (d: number, k: string, row: number) => (
+    <>
+      <span className="vcar" style={{ gridRow: row, gridColumn: w }} />
+      {carriesOf(a, d).map(([i, c]) => <span key={i} className={`vcar ${k}`} style={{ gridRow: row, gridColumn: w - i }}>{num(c)}</span>)}
+    </>
+  );
   return (
     <div className="vmul2" style={{ '--w': w } as React.CSSProperties} role="img" aria-label={`${num(a)} × ${num(b)}`}>
-      {top(a, 1)}
-      {top(b, 2)}
-      <span className="vo" style={{ gridRow: 2 }}>×</span>
-      <i style={{ gridRow: 3 }} />
+      {raised(Math.floor(b / 10), 'c1', 1)}
+      {ones > 0 && raised(ones, 'c0', 2)}
+      {top(a, 3)}
+      {top(b, 4)}
+      <span className="vo" style={{ gridRow: 4 }}>×</span>
+      <i style={{ gridRow: 5 }} />
       {ones === 0 ? (
-        <VLine v={a * b} row={4} w={w} on={on('n0')} />
+        <VLine v={a * b} row={6} w={w} on={on('n0')} k="p1" />
       ) : (
         <>
-          <VLine v={p1} row={4} w={w} on={on('n0')} />
-          <VLine v={p2} row={5} w={w} on={on('n1')} />
-          <span className="vo" style={{ gridRow: 5 }}>+</span>
-          <i style={{ gridRow: 6 }} />
-          <VLine v={a * b} row={7} w={w} on={on('n2')} />
+          <VLine v={p1} row={6} w={w} on={on('n0')} k="p0" />
+          <VLine v={p2} row={7} w={w} on={on('n1')} k="p1" />
+          <span className="vo" style={{ gridRow: 7 }}>+</span>
+          <i style={{ gridRow: 8 }} />
+          <VLine v={a * b} row={9} w={w} on={on('n2')} />
         </>
       )}
     </div>

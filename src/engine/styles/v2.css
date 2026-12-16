@@ -844,6 +844,10 @@ body.flow .alabel { min-width: 0; }
 #app[data-design="v2"] .qgrid .qcard .vmul2 .step.vpart:not(.bv) { font-size: 38px; }
 #app[data-design="v2"] .qgrid .qcard .vmul2 .step.vpart:not(.bv) span { font-size: 38px !important; color: inherit !important; }
 #app[data-design="v2"] .vmul2 .vpart.vfix { color: var(--ans); }
+/* الأعداد المرفوعة: تظهر مع سطر ناتجها، ومرفوعات الآحاد تبهت حين ننتقل إلى العشرات */
+#app[data-design="v2"] .vmul2 .vcar { visibility: hidden; min-block-size: 32px; text-align: center; font-size: 31px; line-height: 32px; color: var(--bad); }
+#app[data-design="v2"] .vmul2:has(.p0.shown) .c0, #app[data-design="v2"] .vmul2:has(.p1.shown) .c1 { visibility: visible; }
+#app[data-design="v2"] .vmul2:has(.p1.shown) .c0 { color: #5b6475; }
 
 /* ---------- الأعداد حتى ١٠٠ ---------- */
 #app[data-design="v2"] .pv { display: inline-flex; gap: 2px; font-size: 44px; font-weight: 700; line-height: 1.2; }

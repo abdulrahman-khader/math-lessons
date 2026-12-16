@@ -338,6 +338,15 @@ export function rankingText(rows: StarRow[], klassName: string): string {
   return [klassName, ...topRows(rows).map((r) => r.name)].join('\n');
 }
 
+/** نجوم أسبوع لكل الفصول نصًّا واحدًا، بينها سطر فارغ؛ الفصل الذي لا نجوم فيه لا يُكتب */
+export function allRankingText(events: StarEvent[], list: { klass: { id: string; students: string[] }; title: string }[], week: number): string {
+  return list
+    .map(({ klass, title }) => ({ title, rows: weekRows(events, klass.id, klass.students, week) }))
+    .filter((x) => topRows(x.rows).length)
+    .map((x) => rankingText(x.rows, x.title))
+    .join('\n\n');
+}
+
 /** ينسخ نصًّا إلى الحافظة؛ وإن لم تُتح الحافظة (صفحة من ملف مثلًا) يُنسخ بالطريقة القديمة */
 export async function copyText(text: string): Promise<boolean> {
   try {

@@ -466,3 +466,40 @@ test('الصوت: نقرات العجلة وفانفار النجمة تُعزف
   expect((await notes()) - before).toBeGreaterThan(5); // فانفار النجمة
   expect(errors).toEqual([]);
 });
+
+test('نسخ كل الفصول بضغطة: النجوم من اللوحة، والأسماء من تعديل الفصول، ولا يظهر الصف الخامس ولا الثالث المتوسط', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto(pathToFileURL(path.join(dist, 'stars.html')).href);
+  await page.evaluate(() => {
+    localStorage.clear();
+    const k = (id: string, name: string, students: string[]) => ({ id, name, students, team: {} });
+    localStorage.setItem('classes', JSON.stringify({ grades: { g2: { last: 'a', classes: [k('a', 'فصل ١', ['محمد', 'أحمد'])] }, g4: { classes: [k('b', 'فصل ١', ['سعد', 'فهد']), k('c', 'فصل ٢', [])] } } }));
+  });
+  await page.reload();
+  await page.evaluate(() => {
+    const w = window as unknown as { __copied: string };
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => void (w.__copied = t) }, configurable: true });
+  });
+  const copied = () => page.evaluate(() => (window as unknown as { __copied: string }).__copied);
+  await expect(page.locator('.spick').getByText('الصف الخامس')).toHaveCount(0);
+  await expect(page.locator('.spick').getByText('الصف الثالث المتوسط')).toHaveCount(0);
+  const box = page.locator('.sbox');
+  await page.getByRole('button', { name: 'الصف الرابع' }).click();
+  await page.locator('.spick').getByRole('button', { name: 'فصل ١' }).click();
+  await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
+  await box.getByRole('button', { name: 'نسخ نجوم كل الفصول' }).click();
+  await expect(box.getByRole('button', { name: 'لا نجوم بعد' })).toBeVisible();
+  await box.locator('[aria-label="نجمة لـسعد"]').click();
+  await page.getByRole('button', { name: 'الصف الثاني' }).click();
+  await box.locator('[aria-label="نجمة لـأحمد"]').click();
+  await box.getByRole('button', { name: 'نسخ نجوم كل الفصول' }).click();
+  await expect(box.getByRole('button', { name: 'نُسخ ✓' })).toBeVisible();
+  expect(await copied()).toBe('الصف الثاني - فصل ١\nأحمد\n\nالصف الرابع - فصل ١\nسعد');
+  await page.getByRole('button', { name: 'تعديل الفصول' }).click();
+  const cls = page.locator('.cbox');
+  await cls.getByRole('button', { name: 'نسخ أسماء الفصل' }).click();
+  await expect(cls.getByRole('button', { name: 'نُسخ ✓' })).toBeVisible();
+  expect(await copied()).toBe('محمد\nأحمد');
+  await cls.getByRole('button', { name: 'نسخ أسماء كل الفصول' }).click();
+  await expect.poll(copied).toBe('الصف الثاني - فصل ١\nمحمد\nأحمد\n\nالصف الرابع - فصل ١\nسعد\nفهد');
+});

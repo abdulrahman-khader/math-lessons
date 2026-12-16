@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { num } from '../digits';
-import { GRADES, classesOf, gradeName, newClass, parseNames, setClass, setGrade, shuffleTeams, type Klass, type Roster } from '../classes';
+import { GRADES, allClasses, classesOf, gradeName, namesText, newClass, parseNames, setClass, setGrade, shuffleTeams, type Klass, type Roster } from '../classes';
 import { TEAM_COLORS } from '../sections';
+import { copyText } from '../stars';
 
 interface ClassesProps {
   open: boolean;
@@ -20,6 +21,8 @@ export function ClassesModal({ open, onClose, grade, roster, update }: ClassesPr
   const k = classes.find((c) => c.id === sel) ?? classes[0];
   /** نص الأسماء كما يُكتب؛ يُحفظ مفكوكًا إلى أسماء، ويبقى النص نفسه حتى يكتب المعلم سطرًا جديدًا فارغًا */
   const [text, setText] = useState('');
+  /** «نُسخ» تظهر لحظة على الزر الذي ضُغط */
+  const [copied, setCopied] = useState<'one' | 'all' | null>(null);
   useEffect(() => setText(k ? k.students.join('\n') : ''), [k?.id, open]);
   useEffect(() => {
     if (open) setG(grade);
@@ -47,6 +50,13 @@ export function ClassesModal({ open, onClose, grade, roster, update }: ClassesPr
     if (!k) return;
     const students = parseNames(t);
     update((r) => setClass(r, g, k.id, (c) => ({ ...c, students, team: Object.fromEntries(Object.entries(c.team).filter(([s]) => students.includes(s))) })));
+  };
+
+  const all = namesText(allClasses(roster));
+  const copy = async (which: 'one' | 'all', t: string) => {
+    if (!(await copyText(t))) return;
+    setCopied(which);
+    setTimeout(() => setCopied(null), 2000);
   };
 
   return (
@@ -80,10 +90,19 @@ export function ClassesModal({ open, onClose, grade, roster, update }: ClassesPr
                 </button>
               ))}
             </div>
-            <label className="crow">
-              <b>اسم الفصل:</b>
-              <input className="cname" value={k.name} onChange={(e) => update((r) => setClass(r, g, k.id, (c) => ({ ...c, name: e.target.value })))} />
-            </label>
+            <div className="crow">
+              <label htmlFor="cname">
+                <b>اسم الفصل:</b>
+              </label>
+              <input id="cname" className="cname" value={k.name} onChange={(e) => update((r) => setClass(r, g, k.id, (c) => ({ ...c, name: e.target.value })))} />
+              <span className="sp" />
+              <button className="btn" disabled={!k.students.length} onClick={() => copy('one', k.students.join('\n'))}>
+                {copied === 'one' ? 'نُسخ ✓' : 'نسخ أسماء الفصل'}
+              </button>
+              <button className="btn" disabled={!all} onClick={() => copy('all', all)}>
+                {copied === 'all' ? 'نُسخ ✓' : 'نسخ أسماء كل الفصول'}
+              </button>
+            </div>
             <label htmlFor="cnames">
               <b>أسماء الطلاب</b> (اسم في كل سطر، ويمكن لصق القائمة كاملة) · {num(k.students.length)} طالبًا
             </label>

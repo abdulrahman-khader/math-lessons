@@ -25,14 +25,15 @@ const EVENT = 'classes-changed';
 export const GRADES: { k: string; name: string }[] = [
   { k: 'g2', name: 'الصف الثاني' },
   { k: 'g4', name: 'الصف الرابع' },
-  { k: 'g5', name: 'الصف الخامس' },
-  { k: 'g9', name: 'الصف الثالث المتوسط' },
 ];
+
+/** صفوف لها دروس ولا يدرّسها المعلم الآن: لا تظهر في القوائم، ويبقى اسمها لدرسها */
+const OTHER_GRADES: Record<string, string> = { g5: 'الصف الخامس', g9: 'الصف الثالث المتوسط' };
 
 /** g4-3-1-collect-data ← g4 */
 export const gradeOf = (lessonId: string) => lessonId.split('-')[0];
 
-export const gradeName = (k: string) => GRADES.find((g) => g.k === k)?.name ?? k;
+export const gradeName = (k: string) => GRADES.find((g) => g.k === k)?.name ?? OTHER_GRADES[k] ?? k;
 
 /** أسماء الطلاب من نص (اسم في كل سطر)، دون فراغات ودون تكرار */
 export function parseNames(text: string): string[] {
@@ -86,6 +87,13 @@ export function useRoster() {
 
 /** فصول صف واحد */
 export const classesOf = (r: Roster, grade: string) => r.grades[grade]?.classes ?? [];
+
+/** كل فصول المعلم في صفوفه المعروفة، بترتيبها، ومعها اسم الصف */
+export const allClasses = (r: Roster) => GRADES.flatMap((g) => classesOf(r, g.k).map((klass) => ({ klass, title: `${g.name} - ${klass.name}` })));
+
+/** أسماء طلاب الفصول نصًّا للنسخ: عنوان الفصل ثم اسم في كل سطر، وسطر فارغ بين الفصول. الفصل بلا أسماء لا يُكتب */
+export const namesText = (list: { klass: Klass; title: string }[]) =>
+  list.filter((x) => x.klass.students.length).map((x) => [x.title, ...x.klass.students].join('\n')).join('\n\n');
 
 /** يغيّر فصول صف واحد ويُبقي الباقي */
 export function setGrade(r: Roster, grade: string, f: (g: { classes: Klass[]; last?: string }) => { classes: Klass[]; last?: string }): Roster {

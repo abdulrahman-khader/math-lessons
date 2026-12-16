@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { digits, num } from '../digits';
-import { gradeName, useRoster, type Klass } from '../classes';
-import { backup, copyText, rankingText, isThursday, MAX_MISTAKES, lastEvent, pastWeeks, rankRows, restore, starCounts, tally, topRows, weekLabel, weekRows, weekStart, byName, type PickEvent, type StarEvent, type StarRow } from '../stars';
+import { allClasses, gradeName, useRoster, type Klass } from '../classes';
+import { allRankingText, backup, copyText, rankingText, isThursday, MAX_MISTAKES, lastEvent, pastWeeks, rankRows, restore, starCounts, tally, topRows, weekLabel, weekRows, weekStart, byName, type PickEvent, type StarEvent, type StarRow } from '../stars';
 import { sPlace } from '../sound';
 import { IconStar } from './icons';
 
@@ -39,8 +39,9 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
   const [arch, setArch] = useState(-1);
   /** الأعداد مخفية عند كل فتح، ولا تظهر للطلاب إلا إذا أظهرها المعلم */
   const [shown, setShown] = useState(false);
-  /** «نُسخ» يظهر على زر النسخ لحظة */
-  const [copied, setCopied] = useState(false);
+  /** نتيجة النسخ تظهر على زرها لحظة: نسخ الفصل، أو نسخ كل الفصول، أو لا نجوم في أي فصل */
+  const [copied, setCopied] = useState<'one' | 'all' | 'none' | null>(null);
+  const { roster } = useRoster();
   useEffect(() => {
     if (open) {
       setTab(isThursday() ? 'podium' : 'week');
@@ -76,13 +77,22 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
   const give = (name: string, d: 1 | -1) => onStar(name, d);
   /** الأسبوع الذي تعرضه اللوحة الآن، لنسخ ترتيبه */
   const copyWeek = !klass ? null : tab === 'week' || tab === 'now' ? cur : tab === 'podium' ? weekStart(cur - 1) : tab === 'archive' && arch >= 0 && weeks[arch] != null ? weeks[arch] : null;
+  const flashCopied = (v: 'one' | 'all' | 'none') => {
+    setCopied(v);
+    setTimeout(() => setCopied(null), 2000);
+  };
   const copyRanking = async () => {
     if (!klass || copyWeek == null) return;
     const rs = copyWeek === cur ? rows : weekRows(events, klass.id, klass.students, copyWeek);
     if (await copyText(rankingText(rs, klass.name))) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      flashCopied('one');
     }
+  };
+  const copyAll = async () => {
+    if (copyWeek == null) return;
+    const text = allRankingText(events, allClasses(roster), copyWeek);
+    if (!text) flashCopied('none');
+    else if (await copyText(text)) flashCopied('all');
   };
 
   return (
@@ -117,15 +127,21 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
               )}
             </>
           )}
-          {copyWeek != null && (
-            <button className="btn" onClick={copyRanking}>
-              {copied ? 'نُسخ ✓' : 'نسخ أسماء النجوم'}
-            </button>
-          )}
           <button className="btn hide" onClick={onClose}>
             إغلاق
           </button>
         </div>
+
+        {copyWeek != null && (
+          <div className="crow">
+            <button className="btn" onClick={copyRanking}>
+              {copied === 'one' ? 'نُسخ ✓' : 'نسخ أسماء النجوم'}
+            </button>
+            <button className="btn" onClick={copyAll}>
+              {copied === 'all' ? 'نُسخ ✓' : copied === 'none' ? 'لا نجوم بعد' : 'نسخ نجوم كل الفصول'}
+            </button>
+          </div>
+        )}
 
         {!klass ? (
           <div className="sempty">

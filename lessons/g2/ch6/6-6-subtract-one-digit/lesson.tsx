@@ -4,6 +4,7 @@ import {
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
+import { DigitsClip } from './digits';
 
 const CHECK = 'أتأكَّدُ، ص ١٥٠';
 const PRACTICE = 'أتدرَّبُ، ص ١٥١';
@@ -75,6 +76,16 @@ export default defineLesson({
             <PlaceSum nums={[34, 6]} op="−" table carry matHl />
             <SubMat a={34} b={6} />
           </Cols>
+        </>
+      ),
+    },
+    {
+      sec: 'explain', min: 3,
+      notes: 'الأرقام تتكلم: ٧٨ − ٥ بلا إعادة تجميع، ثم ٧٢ − ٥ بإعادة تجميع. أوقفه بعد «لا أكفي» واسأل: من يساعد الرقم ٢؟',
+      content: (
+        <>
+          <SlideHead tag="مَقْطَعٌ كَرْتُونِيٌّ" kind="rule">مَتَى نُعِيدُ التَّجْمِيعَ؟</SlideHead>
+          <DigitsClip />
         </>
       ),
     },

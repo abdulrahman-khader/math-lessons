@@ -169,11 +169,12 @@ if (process.argv.includes('--words')) {
   process.exit(0);
 }
 
-/** مقاطع الدرس: فكرة الدرس (clip.tsx) والقصة التي تفتحه (story.tsx) ومقطع موقف من واقع الحياة إن وُجد (money.tsx) */
+/** مقاطع الدرس: فكرة الدرس (clip.tsx) والقصة التي تفتحه (story.tsx) ومقطع موقف من واقع الحياة إن وُجد (money.tsx) ومقطع الأرقام المتكلمة (digits.tsx) */
 const CLIPS = [
   { file: 'clip.tsx', narr: 'narration.json', out: 'voice' },
   { file: 'story.tsx', narr: 'story-narration.json', out: 'story-voice' },
   { file: 'money.tsx', narr: 'money-narration.json', out: 'money-voice' },
+  { file: 'digits.tsx', narr: 'digits-narration.json', out: 'digits-voice' },
 ];
 
 for (const lesson of lessons) {

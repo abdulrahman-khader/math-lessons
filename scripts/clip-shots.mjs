@@ -28,7 +28,10 @@ for (const lesson of pickLessons(filter)) {
   }
   let at = 0;
   let count = 0;
+  let plain = 0;
   for (const { i: idx, story } of clips) {
+    // مقطع ثانٍ غير القصة (الأرقام المتكلمة مثلًا) يُحفظ باسم clip2-<ث> فلا يكتب فوق صور الأول
+    const name = story ? 'story' : ++plain > 1 ? `clip${plain}` : 'clip';
     for (; at < idx; at++) await page.keyboard.press('PageDown');
     const clip = page.locator('section.slide.active .clip');
     const dur = Number(await clip.locator('.clip-track').getAttribute('aria-valuemax'));
@@ -38,7 +41,7 @@ for (const lesson of pickLessons(filter)) {
       // الشريط يمتلئ من اليمين
       await page.mouse.click(box.x + box.width * (1 - Math.min(s, dur) / dur), box.y + box.height / 2);
       await page.waitForTimeout(450);
-      await page.screenshot({ path: path.join(out, `${story ? 'story' : 'clip'}-${String(s).padStart(2, '0')}.png`) });
+      await page.screenshot({ path: path.join(out, `${name}-${String(s).padStart(2, '0')}.png`) });
       count++;
     }
   }

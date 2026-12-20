@@ -27,6 +27,8 @@ const VOICES = {
   narrator: VOICE,
   boy: env.ELEVENLABS_VOICE_BOY ?? 'R6nda3uM038xEEKi7GFl',
   boy2: env.ELEVENLABS_VOICE_BOY2 ?? 'G1HOkzin3NMwRHSq60UI',
+  // شخصية ثالثة (الرقم المطروح في مقطع الأرقام المتكلمة): صوت متعدد اللغات، يُغيَّر من .env.local
+  boy3: env.ELEVENLABS_VOICE_BOY3 ?? 'TX3LPaxmHKxFdv7VOQHJ',
 };
 const API = 'https://api.elevenlabs.io/v1';
 
@@ -94,7 +96,7 @@ function readCaptions(file) {
   // القصة (story.tsx): lines={[[زمن، 'متكلم'، 'نص'], …]}
   if (src.includes('lines={[')) {
     const block = src.slice(src.indexOf('lines={['));
-    return [...block.matchAll(/\[\s*([\d.]+)\s*,\s*'(n|boy|boy2)'\s*,\s*'((?:[^'\\]|\\.)*)'\s*\]/g)].map((m) => [Number(m[1]), m[3], m[2] === 'n' ? 'narrator' : m[2]]);
+    return [...block.matchAll(/\[\s*([\d.]+)\s*,\s*'(n|boy|boy2|boy3)'\s*,\s*'((?:[^'\\]|\\.)*)'\s*\]/g)].map((m) => [Number(m[1]), m[3], m[2] === 'n' ? 'narrator' : m[2]]);
   }
   const block = src.slice(src.indexOf('captions={['));
   return [...block.matchAll(/\[\s*([\d.]+)\s*,\s*'((?:[^'\\]|\\.)*)'\s*\]/g)].map((m) => [Number(m[1]), m[2]]);

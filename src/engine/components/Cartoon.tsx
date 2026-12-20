@@ -368,7 +368,8 @@ export function STag({ x, y, w = 120, h = 64, op = 1, color = '#534AB7', childre
   );
 }
 
-export type Speaker = 'n' | 'boy' | 'boy2';
+/** n الراوي، boy سالم، boy2 خالد، boy3 شخصية ثالثة (الرقم المطروح في مقطع الأرقام) */
+export type Speaker = 'n' | 'boy' | 'boy2' | 'boy3';
 /** جملة القصة: [بداية بالثواني، من يتكلم، النص الظاهر] */
 export type StoryLine = [number, Speaker, string];
 export interface StoryTalk extends ClipTalk {

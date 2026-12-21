@@ -1,5 +1,5 @@
-# عند كل دفع إلى main: البناء والفحص يبدآن معًا، والنشر لا يكون إلا إذا نجح الاثنان، فلا يصل خطأ إلى الموقع.
-# البناء يبني ما تغيّر من الدروس فقط (scripts/ci-build.mjs)، والفحص يفحص ما تغيّر (scripts/test.mjs).
+# عند كل دفع إلى main: يبني ما تغيّر من الدروس فقط فوق آخر نشر (scripts/ci-build.mjs)، ثم يفحص ما تغيّر
+# على الموقع المبني كاملًا (scripts/test.mjs)، ولا ينشر إلا إذا نجح الفحص، فلا يصل خطأ إلى الموقع.
 name: Publish lessons
 
 on:
@@ -50,8 +50,9 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-  # يفحص ما تغيّر منذ آخر رفع، ويبني ما يحتاجه بنفسه؛ يعمل مع البناء في الوقت نفسه
+  # يفحص ما تغيّر منذ آخر رفع، على نسخة الموقع التي بناها build نفسها
   test:
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +63,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+      - run: mkdir -p dist && tar -xf artifact.tar -C dist && rm artifact.tar
       # الاختبارات تستعمل Google Chrome المثبّت مسبقًا على مشغّلات GitHub
-      - run: node scripts/test.mjs
+      - run: node scripts/test.mjs --no-build
         env:
           TEST_BASE: ${{ github.event.before }}

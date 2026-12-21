@@ -251,13 +251,28 @@ function productCells(a: number, d: number, zeros: number): MulCell[] {
   return out;
 }
 
+/** خانات جمع الناتجين بترتيب كتابتها: كل منزلة، ثم العدد الذي ننقله إلى المنزلة التالية إن زاد مجموعها على ٩ */
+function sumCells(x: number, y: number): MulCell[] {
+  const dx = String(x).split('').reverse().map(Number);
+  const dy = String(y).split('').reverse().map(Number);
+  const n = String(x + y).length;
+  const out: MulCell[] = [];
+  let c = 0;
+  for (let at = 0; at < n; at++) {
+    const s = (dx[at] ?? 0) + (dy[at] ?? 0) + c;
+    out.push({ at, v: String(s % 10) });
+    c = Math.floor(s / 10);
+    if (c > 0 && at + 1 < n) out.push({ at: at + 1, v: String(c), up: true });
+  }
+  return out;
+}
+
 /** سطور الضرب الرأسي: ناتج الآحاد، ثم ناتج العشرات، ثم المجموع؛ وسطر واحد إذا كان b من مضاعفات العشرة */
 function mulLines(a: number, b: number): MulCell[][] {
   const ones = b % 10;
   const tens = productCells(a, Math.floor(b / 10), 1);
   if (!ones) return [tens];
-  const sum = String(a * b).split('').reverse().map((v, at) => ({ at, v }));
-  return [productCells(a, ones, 0), tens, sum];
+  return [productCells(a, ones, 0), tens, sumCells(a * ones, a * (b - ones))];
 }
 
 /** مفتاح الخانة i في السطر line حين تُظهرها خطوات الشرح (byHl) */
@@ -296,7 +311,7 @@ export function PartSum({ parts }: { parts: number[] }) {
 
 /**
  * الضرب الرأسي في عدد من رقمين كما في الكتاب: ناتج ضرب الآحاد، ثم ناتج ضرب العشرات، ثم الجمع.
- * كل ضغطة خانة واحدة: رقم في الناتج، ثم العدد المرفوع فوق المنزلة التالية. مرفوعات الآحاد أقرب إلى العدد، ومرفوعات العشرات فوقها،
+ * كل ضغطة خانة واحدة: رقم في الناتج، ثم العدد المرفوع فوق المنزلة التالية. وفي الجمع كذلك: كل منزلة، ثم ما ننقله فوق ناتج الآحاد. مرفوعات الآحاد أقرب إلى العدد، ومرفوعات العشرات فوقها،
  * ومكانها محجوز في كل المسائل فلا يكشف الحاجة إليها.
  * إذا كان المضروب فيه من مضاعفات العشرة فالناتج سطر واحد. byHl: تظهر الخانات مع خطوات الشرح (MulStep).
  */
@@ -307,12 +322,13 @@ export function VMul2({ a, b, byHl }: { a: number; b: number; byHl?: boolean }) 
   const w = Math.max(String(a * b).length, String(a).length, String(b).length);
   const top = (v: number, row: number) => <div className="vpart" style={{ gridRow: row, gridColumn: `1 / ${w + 1}` }}>{String(v).split('').map((d, i) => <span key={i}>{num(Number(d))}</span>)}</div>;
   /** الصف الذي تُكتب فيه أرقام السطر، والصف الذي تُرفع إليه أعداده */
-  const row = one ? [6] : [6, 7, 9];
-  const upRow = one ? [1] : [2, 1];
+  const row = one ? [6] : [7, 8, 10];
+  /** مرفوعات الآحاد أقرب إلى العدد ومرفوعات العشرات فوقها، ومرفوعات الجمع فوق ناتج الآحاد */
+  const upRow = one ? [1] : [2, 1, 6];
   const cell = (c: MulCell, line: number, i: number) => {
     const end = w - c.at + 1;
     const tens = one || line === 1;
-    const cls = c.up ? `vcar ${tens ? 'c1' : 'c0'}` : `vpart vdig${tens ? ' p1' : ''}`;
+    const cls = c.up ? `vcar ${line === 2 ? 'c2' : tens ? 'c1' : 'c0'}` : `vpart vdig${tens ? ' p1' : ''}${line === 2 ? ' p2' : ''}`;
     const style = { gridRow: c.up ? upRow[line] : row[line], gridColumn: `${end - c.v.length} / ${end}` };
     const body = c.v.split('').map((d, k) => <span key={k}>{num(Number(d))}</span>);
     if (!byHl) return <Step key={`${line}-${i}`} className={cls} style={style}>{body}</Step>;
@@ -323,12 +339,13 @@ export function VMul2({ a, b, byHl }: { a: number; b: number; byHl?: boolean }) 
     <div className="vmul2" style={{ '--w': w } as React.CSSProperties} role="img" aria-label={`${num(a)} × ${num(b)}`}>
       <span className="vcroom" style={{ gridRow: 1, gridColumn: w }} />
       {!one && <span className="vcroom" style={{ gridRow: 2, gridColumn: w }} />}
+      {!one && <span className="vcroom c2room" style={{ gridRow: 6, gridColumn: w }} />}
       {top(a, 3)}
       {top(b, 4)}
       <span className="vo" style={{ gridRow: 4 }}>×</span>
       <i style={{ gridRow: 5 }} />
-      {!one && <span className="vo" style={{ gridRow: 7 }}>+</span>}
-      {!one && <i style={{ gridRow: 8 }} />}
+      {!one && <span className="vo" style={{ gridRow: 8 }}>+</span>}
+      {!one && <i style={{ gridRow: 9 }} />}
       {lines.map((l, k) => l.map((c, i) => cell(c, k, i)))}
     </div>
   );

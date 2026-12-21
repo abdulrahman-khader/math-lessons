@@ -1,7 +1,8 @@
 import {
-  BookLabel, Cols, Eq, PlaceCard, PlaceMat, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SubMat, askSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
+  BookLabel, Cols, Eq, PlaceCard, PlaceMat, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SubMat, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy, QText,
 } from '@engine';
+import { IntroClip } from './clip';
 import { StoryClip } from './story';
 import { DigitsClip } from './digits';
 
@@ -88,6 +89,7 @@ export default defineLesson({
         </>
       ),
     },
+    clipSlide(<IntroClip />, 'المقطع: ٦٢ − ٨ (مثال غير أمثلة الكتاب).'),
     askSlide('elab', 'أين أكتب؟', [["٤٣ − ٧: مَاذَا نَكْتُبُ فَوْقَ الآحَادِ؟", ["١٣", "٣", "٤"], "١٣"], ["٤٣ − ٧: مَاذَا نَكْتُبُ فَوْقَ الْعَشَرَاتِ؟", ["٣", "٤", "٥"], "٣"], ["٤٣ − ٧ = ؟", ["٣٦", "٤٦", "٣٤"], "٣٦"]], 'نعمل معًا: اختر طالبًا بالعجلة.'),
     {
       sec: 'check', min: 6,

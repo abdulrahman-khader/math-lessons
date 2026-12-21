@@ -1,5 +1,5 @@
-# يبني كل الدروس عند كل دفع إلى main، ويختبر ما تغيّر منذ آخر نشر (scripts/test.mjs)، وينشر على GitHub Pages إذا نجح.
-# الاختبار الكامل لكل الدروس يُشغَّل على الجهاز قبل الرفع حين يتغيّر المحرك: npm run test:all
+# عند كل دفع إلى main: البناء والفحص يبدآن معًا، والنشر لا يكون إلا إذا نجح الاثنان، فلا يصل خطأ إلى الموقع.
+# البناء يبني ما تغيّر من الدروس فقط (scripts/ci-build.mjs)، والفحص يفحص ما تغيّر (scripts/test.mjs).
 name: Publish lessons
 
 on:
@@ -22,24 +22,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # لمعرفة ما تغيّر منذ آخر نشر
+          fetch-depth: 0 # لمعرفة ما تغيّر منذ آخر بناء
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
-      # الاختبارات تستعمل Google Chrome المثبّت مسبقًا على مشغّلات GitHub
-      - run: node scripts/test.mjs --no-build
-        env:
-          TEST_BASE: ${{ github.event.before }}
+      # دروس آخر نشر: يُبنى فوقها ما تغيّر فقط
+      - uses: actions/cache@v4
+        with:
+          path: dist
+          key: dist-${{ github.sha }}
+          restore-keys: dist-
+      - run: node scripts/ci-build.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
-    needs: build
+    needs: [build, test]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -47,3 +49,20 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # يفحص ما تغيّر منذ آخر رفع، ويبني ما يحتاجه بنفسه؛ يعمل مع البناء في الوقت نفسه
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # الاختبارات تستعمل Google Chrome المثبّت مسبقًا على مشغّلات GitHub
+      - run: node scripts/test.mjs
+        env:
+          TEST_BASE: ${{ github.event.before }}

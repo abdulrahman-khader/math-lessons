@@ -1,7 +1,6 @@
 import {
-  BookLabel, BookSource, Cols, Ctrls, Eq, Mark, NextButton, QCol, QText, QuestionSlide, RegroupExplorer, SlideHead, Solution, Step, SubMat, SubRegroupTable, TimerButton, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
-  Buy,
-} from '@engine';
+  BookLabel, BookSource, Cols, Ctrls, Eq, Mark, NextButton, QCol, QText, QuestionSlide, SlideHead, Solution, Step, SubMat, SubRegroupTable, TimerButton, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
+  Buy, SubBlocks, TalkingDigits } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
 
@@ -69,11 +68,11 @@ export default defineLesson({
     },
     {
       sec: 'explore', min: 4,
-      notes: 'ادعُ طالبًا يطرح آحادًا. اسأل: هل تكفي؟ عندما لا تكفي، نفك عشرة.',
+      notes: 'اسأل قبل كل ضغطة: هل تكفي الآحاد؟ غيّر أي رقم بزري + و− بجانبه. جرّب مسألة تكفي آحادها أيضًا.',
       content: (
         <>
-          <SlideHead tag="اكتشف بنفسك" kind="ex">أفك عشرة</SlideHead>
-          <RegroupExplorer start={24} open />
+          <SlideHead tag="نُجَرِّبُ بِالْمُكَعَّبَاتِ" kind="ex">نَفُكُّ عَشَرَةً</SlideHead>
+          <SubBlocks a={45} b={9} />
         </>
       ),
     },
@@ -98,6 +97,16 @@ export default defineLesson({
       ),
     },
     clipSlide(<IntroClip />, 'المقطع: ٥٣ − ٧ (مثال غير أمثلة الكتاب).'),
+    {
+      sec: 'explain', min: 3,
+      notes: 'كل ضغطة على «التالي» يتكلم رقم. توقف بعد أن يطلب الرقم الأسفل واسأل: هل يكفي الذي فوقه؟ غيّر الأرقام بزري + و−.',
+      content: (
+        <>
+          <SlideHead tag="الْأَرْقَامُ تَتَكَلَّمُ" kind="rule">تَكْفِي أَمْ لَا تَكْفِي؟</SlideHead>
+          <TalkingDigits a={71} b={3} />
+        </>
+      ),
+    },
     askSlide('elab', 'هل أعيد التجميع؟', [["٣٢ − ٧: هَلْ نُعِيدُ التَّجْمِيعَ؟", ["نَعَمْ", "لَا", "لَا نَعْرِفُ"], "نَعَمْ"], ["٣٨ − ٧: هَلْ نُعِيدُ التَّجْمِيعَ؟", ["نَعَمْ", "لَا", "لَا نَعْرِفُ"], "لَا"], ["٣٢ − ٧ = ؟", ["٢٥", "٣٥", "٢٤"], "٢٥"]], 'نعمل معًا: اختر طالبًا بالعجلة، واطلب السبب.'),
     {
       sec: 'check', min: 3,

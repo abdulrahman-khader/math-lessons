@@ -1177,3 +1177,15 @@ body.flow .alabel { min-width: 0; }
 #app[data-design="v2"] .bnote[data-v="100"] { --nc: #a83232; --nb: #f8e1e1; }
 #app[data-design="v2"] .bnote[data-v="500"] { --nc: #1554b8; --nb: #e3ecfa; }
 @media (prefers-reduced-motion: reduce) { #app[data-design="v2"] :is(.shopit, .wallet) { transition: none; } }
+
+/* أداتا الطرح بإعادة التجميع: المكعبات، والأرقام المتكلمة */
+#app[data-design="v2"] .subtool { gap: 10px; }
+#app[data-design="v2"] .stsvg { inline-size: min(100%, 1340px); block-size: auto; direction: ltr; }
+#app[data-design="v2"] .subtool .fcap.bad b { color: #C62A1C; }
+#app[data-design="v2"] .subtool .hopx-ctrl { justify-content: center; }
+.stpm { cursor: pointer; touch-action: manipulation; }
+.stpm[aria-disabled="true"] { cursor: default; }
+.stcube { transform-origin: 0 0; transition: transform .7s cubic-bezier(.3, .8, .4, 1); }
+.stpop { animation: stpop .35s ease-out; }
+@keyframes stpop { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .stcube { transition: none; } .stpop { animation: none; } }

@@ -1,7 +1,6 @@
 import {
   BookLabel, Cols, Eq, HBars, PlaceCard, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SubMat, SumCard, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
-  Buy, QText,
-} from '@engine';
+  Buy, QText, SubBlocks, TalkingDigits } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
 
@@ -62,6 +61,16 @@ export default defineLesson({
       ),
     },
     {
+      sec: 'explore', min: 4,
+      notes: 'اسأل قبل كل ضغطة: هل تكفي الآحاد؟ غيّر أي رقم بزري + و− بجانبه. جرّب مسألة تكفي آحادها أيضًا.',
+      content: (
+        <>
+          <SlideHead tag="نُجَرِّبُ بِالْمُكَعَّبَاتِ" kind="ex">نَفُكُّ عَشَرَةً</SlideHead>
+          <SubBlocks a={43} b={15} />
+        </>
+      ),
+    },
+    {
       sec: 'explain', min: 5,
       notes: 'أنا أعمل: نعيد التجميع، ثم نطرح الآحاد، ثم العشرات.',
       content: (
@@ -81,6 +90,16 @@ export default defineLesson({
       ),
     },
     clipSlide(<IntroClip />, 'المقطع: ٧٣ − ٤٨ (مثال غير أمثلة الكتاب).'),
+    {
+      sec: 'explain', min: 3,
+      notes: 'كل ضغطة على «التالي» يتكلم رقم. توقف بعد أن يطلب الرقم الأسفل واسأل: هل يكفي الذي فوقه؟ غيّر الأرقام بزري + و−.',
+      content: (
+        <>
+          <SlideHead tag="الْأَرْقَامُ تَتَكَلَّمُ" kind="rule">تَكْفِي أَمْ لَا تَكْفِي؟</SlideHead>
+          <TalkingDigits a={65} b={28} />
+        </>
+      ),
+    },
     askSlide('elab', 'أطرح وأعيد التجميع', [["٤٢ − ١٨: مَاذَا نَكْتُبُ فَوْقَ الآحَادِ؟", ["١٢", "٢", "١٨"], "١٢"], ["٤٢ − ١٨: نَاتِجُ الآحَادِ؟", ["٤", "٦", "٨"], "٤"], ["٤٢ − ١٨ = ؟", ["٢٤", "٣٤", "٣٦"], "٢٤"]], 'نعمل معًا: اختر طالبًا بالعجلة.'),
     {
       sec: 'check', min: 6,

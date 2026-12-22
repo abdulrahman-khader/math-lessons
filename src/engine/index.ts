@@ -27,6 +27,8 @@ export { Kid, Bubble, StoryBackdrop, Table, Item, SBag, Crate, STag, Story, Stor
 export { speak, hush, type ClipTalk } from './components/Clip';
 export { Fingers, tensText } from './components/Fingers';
 export { TrapChain, trapSlide, type TrapItem } from './components/Trap';
+export { Character, Digit } from './components/DigitPeople';
+export { SubBlocks, TalkingDigits } from './components/SubTools';
 export { CountOnChart, RoundExplorer, BetweenTens, HillExplorer, ArrayExplorer, ZerosExplorer, SplitArray, MakeTen, Rewind, GuessTable, ReasonCheck, AreaExplorer } from './components/Explorers5';
 export { Clip, ClipCard, ClipTitle, Cube, Person, SvgEq, SvgFrac, CLIP_W, CLIP_H, tw, lerp, fade, ease, sector, type EqPart, type VoiceLine } from './components/Clip';
 export { useSlide } from './context';

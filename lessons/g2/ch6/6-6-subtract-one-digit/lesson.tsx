@@ -1,9 +1,8 @@
 import {
   BookLabel, Cols, Eq, PlaceCard, PlaceMat, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SubMat, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
-  Buy, QText, SubBlocks, TalkingDigits } from '@engine';
+  Buy, QText, SubBlocks, DigitsClip } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
-import { DigitsClip } from './digits';
 
 const CHECK = 'أتأكَّدُ، ص ١٥٠';
 const PRACTICE = 'أتدرَّبُ، ص ١٥١';
@@ -16,6 +15,9 @@ const SHOP = Buy.shop([
   Buy.change(Buy.it.pen(7), 50),
   Buy.diff(Buy.it.car(34), Buy.it.cookie(6)),
 ]);
+
+/** مسائل مقطع الأرقام المتكلمة: اثنتان بلا إعادة تجميع واثنتان بإعادة تجميع */
+const DIGITS: [number, number][] = [[78, 5], [96, 4], [72, 5], [83, 6]];
 
 export default defineLesson({
   shop: SHOP,
@@ -90,25 +92,15 @@ export default defineLesson({
     },
     {
       sec: 'explain', min: 3,
-      notes: 'الأرقام تتكلم: ٧٨ − ٥ بلا إعادة تجميع، ثم ٧٢ − ٥ بإعادة تجميع. أوقفه بعد «لا أكفي» واسأل: من يساعد الرقم ٢؟',
+      notes: 'الأرقام تتكلم في أربعة أمثلة: اثنان بلا إعادة تجميع، ثم اثنان بإعادة تجميع. أوقفه بعد سؤال «هل تكفي الآحاد؟» في كل مثال واسأل الطلاب.',
       content: (
         <>
           <SlideHead tag="مَقْطَعٌ كَرْتُونِيٌّ" kind="rule">مَتَى نُعِيدُ التَّجْمِيعَ؟</SlideHead>
-          <DigitsClip />
+          <DigitsClip examples={DIGITS} />
         </>
       ),
     },
     clipSlide(<IntroClip />, 'المقطع: ٦٢ − ٨ (مثال غير أمثلة الكتاب).'),
-    {
-      sec: 'explain', min: 3,
-      notes: 'كل ضغطة على «التالي» يتكلم رقم. توقف بعد أن يطلب الرقم الأسفل واسأل: هل يكفي الذي فوقه؟ غيّر الأرقام بزري + و−.',
-      content: (
-        <>
-          <SlideHead tag="الْأَرْقَامُ تَتَكَلَّمُ" kind="rule">تَكْفِي أَمْ لَا تَكْفِي؟</SlideHead>
-          <TalkingDigits a={64} b={7} />
-        </>
-      ),
-    },
     askSlide('elab', 'أين أكتب؟', [["٤٣ − ٧: مَاذَا نَكْتُبُ فَوْقَ الآحَادِ؟", ["١٣", "٣", "٤"], "١٣"], ["٤٣ − ٧: مَاذَا نَكْتُبُ فَوْقَ الْعَشَرَاتِ؟", ["٣", "٤", "٥"], "٣"], ["٤٣ − ٧ = ؟", ["٣٦", "٤٦", "٣٤"], "٣٦"]], 'نعمل معًا: اختر طالبًا بالعجلة.'),
     {
       sec: 'check', min: 6,

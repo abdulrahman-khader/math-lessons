@@ -1,6 +1,6 @@
 import {
   BookLabel, BookSource, Cols, Ctrls, Eq, Mark, NextButton, QCol, QText, QuestionSlide, SlideHead, Solution, Step, SubMat, SubRegroupTable, TimerButton, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
-  Buy, SubBlocks, TalkingDigits } from '@engine';
+  Buy, SubBlocks, DigitsClip } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
 
@@ -23,6 +23,9 @@ const SHOP = Buy.shop([
   Buy.change(Buy.it.cap(38), 50),
   Buy.diff(Buy.it.bag(62), Buy.it.shirt(45)),
 ]);
+
+/** مسائل مقطع الأرقام المتكلمة: اثنتان بلا إعادة تجميع واثنتان بإعادة تجميع */
+const DIGITS: [number, number][] = [[67, 3], [89, 4], [62, 5], [83, 9]];
 
 export default defineLesson({
   shop: SHOP,
@@ -96,17 +99,17 @@ export default defineLesson({
         </>
       ),
     },
-    clipSlide(<IntroClip />, 'المقطع: ٥٣ − ٧ (مثال غير أمثلة الكتاب).'),
     {
       sec: 'explain', min: 3,
-      notes: 'كل ضغطة على «التالي» يتكلم رقم. توقف بعد أن يطلب الرقم الأسفل واسأل: هل يكفي الذي فوقه؟ غيّر الأرقام بزري + و−.',
+      notes: 'الأرقام تتكلم في أربعة أمثلة: اثنان بلا إعادة تجميع، ثم اثنان بإعادة تجميع. أوقفه بعد سؤال «هل تكفي الآحاد؟» في كل مثال واسأل الطلاب.',
       content: (
         <>
-          <SlideHead tag="الْأَرْقَامُ تَتَكَلَّمُ" kind="rule">تَكْفِي أَمْ لَا تَكْفِي؟</SlideHead>
-          <TalkingDigits a={71} b={3} />
+          <SlideHead tag="مَقْطَعٌ كَرْتُونِيٌّ" kind="rule">مَتَى نُعِيدُ التَّجْمِيعَ؟</SlideHead>
+          <DigitsClip examples={DIGITS} />
         </>
       ),
     },
+    clipSlide(<IntroClip />, 'المقطع: ٥٣ − ٧ (مثال غير أمثلة الكتاب).'),
     askSlide('elab', 'هل أعيد التجميع؟', [["٣٢ − ٧: هَلْ نُعِيدُ التَّجْمِيعَ؟", ["نَعَمْ", "لَا", "لَا نَعْرِفُ"], "نَعَمْ"], ["٣٨ − ٧: هَلْ نُعِيدُ التَّجْمِيعَ؟", ["نَعَمْ", "لَا", "لَا نَعْرِفُ"], "لَا"], ["٣٢ − ٧ = ؟", ["٢٥", "٣٥", "٢٤"], "٢٥"]], 'نعمل معًا: اختر طالبًا بالعجلة، واطلب السبب.'),
     {
       sec: 'check', min: 3,

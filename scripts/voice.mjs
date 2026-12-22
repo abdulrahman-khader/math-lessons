@@ -171,7 +171,7 @@ if (process.argv.includes('--words')) {
   process.exit(0);
 }
 
-// جمل أداة الأرقام المتكلمة (TalkingDigits): كل جملة بكل رقم ممكن. الترتيب هنا هو ترتيب GROUPS في SubTools.tsx
+// جمل مقطع الأرقام المتكلمة (DigitsClip): كل جملة بكل رقم ممكن. الترتيب هنا هو ترتيب GROUPS في SubTools.tsx
 if (process.argv.includes('--digits')) {
   const NOM = ['صِفْرٌ', 'وَاحِدٌ', 'اثْنَانِ', 'ثَلَاثَةٌ', 'أَرْبَعَةٌ', 'خَمْسَةٌ', 'سِتَّةٌ', 'سَبْعَةٌ', 'ثَمَانِيَةٌ', 'تِسْعَةٌ'];
   const ACC = ['صِفْرًا', 'وَاحِدًا', 'اثْنَيْنِ', 'ثَلَاثَةً', 'أَرْبَعَةً', 'خَمْسَةً', 'سِتَّةً', 'سَبْعَةً', 'ثَمَانِيَةً', 'تِسْعَةً'];
@@ -189,18 +189,19 @@ if (process.argv.includes('--digits')) {
     ...to(1, 9, 'boy3', (n) => `أُرِيدُ أَنْ آخُذَ ${T_ACC[n]}.`),
     ...to(0, 9, 'boy2', (n) => (n ? `بَقِيَتْ مِنِّي ${T_NOM[n]}.` : 'لَمْ يَبْقَ مِنِّي شَيْءٌ.')),
     ...to(1, 9, 'boy2', (n) => `لَا يُطْرَحُ مِنِّي شَيْءٌ، فَأَبْقَى ${ACC[n]}.`),
+    { say: 'هَلْ تَكْفِي الْآحَادُ؟' },
+    { say: 'إِذَا كَفَتِ الْآحَادُ نَطْرَحُ مُبَاشَرَةً، وَإِذَا لَمْ تَكْفِ نَأْخُذُ عَشَرَةً مِنَ الْعَشَرَاتِ.' },
   ];
   await generate(items, path.join(root, 'src/engine/voice/digits'), 'الأرقام المتكلمة');
   console.log(`✓ الأرقام المتكلمة · جديدة: ${made} · محفوظة: ${reused}`);
   process.exit(0);
 }
 
-/** مقاطع الدرس: فكرة الدرس (clip.tsx) والقصة التي تفتحه (story.tsx) ومقطع موقف من واقع الحياة إن وُجد (money.tsx) ومقطع الأرقام المتكلمة (digits.tsx) */
+/** مقاطع الدرس: فكرة الدرس (clip.tsx) والقصة التي تفتحه (story.tsx) ومقطع موقف من واقع الحياة إن وُجد (money.tsx) */
 const CLIPS = [
   { file: 'clip.tsx', narr: 'narration.json', out: 'voice' },
   { file: 'story.tsx', narr: 'story-narration.json', out: 'story-voice' },
   { file: 'money.tsx', narr: 'money-narration.json', out: 'money-voice' },
-  { file: 'digits.tsx', narr: 'digits-narration.json', out: 'digits-voice' },
 ];
 
 for (const lesson of lessons) {

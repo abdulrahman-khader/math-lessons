@@ -84,6 +84,8 @@ import a80 from './80-2c8ff654513b.mp3';
 import a81 from './81-d697a6fd2a08.mp3';
 import a82 from './82-e3e68dca82c1.mp3';
 import a83 from './83-b15d7036c854.mp3';
+import a84 from './84-873c77489dd5.mp3';
+import a85 from './85-a42df4f9d007.mp3';
 
 const voice: VoiceLine[] = [
   { src: a0, d: 2.94 },
@@ -170,5 +172,7 @@ const voice: VoiceLine[] = [
   { src: a81, d: 3.54 },
   { src: a82, d: 3.73 },
   { src: a83, d: 3.59 },
+  { src: a84, d: 1.7799999999999998 },
+  { src: a85, d: 7.260000000000001 },
 ];
 export default voice;

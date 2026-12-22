@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { num } from '../digits';
 import { sAns, sBad } from '../sound';
 import VOICE from '../voice/digits';
-import { ease, hush, lerp, preloadVoices, rich, speak } from './Clip';
+import { Story, type Speaker, type StoryLine, type StoryTalk } from './Cartoon';
+import { SvgEq, ease, lerp, rich, tw, type VoiceLine } from './Clip';
 import { Character, Digit } from './DigitPeople';
 import { tensText } from './Fingers';
 import { useRemoteWidget } from './Primary';
 
 /*
- * أداتان للطرح بإعادة التجميع، يغيّر المعلم أرقامهما من السبورة أو الجوال:
- * SubBlocks: المكعبات والمسألة المكتوبة معًا، فكّ العشرة ينقل مكعباتها إلى الآحاد ويغيّر الأرقام المكتوبة في اللحظة نفسها.
- * TalkingDigits: الأرقام نفسها تتكلم: المطروح يطلب، والآحاد تقول أكفي أو لا أكفي، والعشرات تعطي وتقول كم صارت.
+ * الطرح بإعادة التجميع:
+ * SubBlocks: أداة يغيّر المعلم أرقامها من السبورة أو الجوال: المكعبات والمسألة المكتوبة معًا، فكّ العشرة ينقل مكعباتها إلى الآحاد ويغيّر الأرقام المكتوبة في اللحظة نفسها.
+ * DigitsClip: مقطع من عدة مسائل، الأرقام نفسها تتكلم فيه: المطروح يطلب، والآحاد تقول أكفي أو لا أكفي، والعشرات تعطي وتقول كم صارت.
  */
 
 const TENS = '#8E44AD';
@@ -23,7 +24,6 @@ const T = (n: number) => Math.floor(n / 10);
 const O = (n: number) => n % 10;
 const tensT = (n: number) => (n === 0 ? 'لَا عَشَرَاتِ' : tensText(n));
 const onesT = (n: number) => (n === 0 ? 'لَا آحَادَ' : n === 1 ? 'وَاحِدٌ' : n === 2 ? 'اثْنَانِ' : `${num(n)} ${n > 10 ? 'آحَادًا' : 'آحَادٍ'}`);
-const still = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- العددان ---------- */
 
@@ -125,6 +125,7 @@ export function SubBlocks({ a: a0, b: b0 }: { a: number; b: number }) {
       setBroke(false);
       return setMsg([`رَجَعَتِ الْعَشَرَةُ: ${num(a)} = ${tensT(T(a))} وَ${onesT(O(a))}`]);
     }
+    if (!need) return setMsg([`${onesT(O(a))}، وَنَطْرَحُ ${num(bo)}: **تَكْفِي!** لَا نَحْتَاجُ أَنْ نَفُكَّ عَشَرَةً`]);
     setBroke(true);
     setMsg([`مَا زَالَ مَعَنَا **${num(a)}**: ${tensT(T(a) - 1)} وَ${onesT(O(a) + 10)}`]);
   };
@@ -134,7 +135,6 @@ export function SubBlocks({ a: a0, b: b0 }: { a: number; b: number }) {
       sBad();
       return setMsg([`${onesT(o)}، وَنَطْرَحُ ${num(bo)}: **لَا تَكْفِي!**`, true]);
     }
-    if (broke && !need) return setMsg(['كَانَتِ الْآحَادُ تَكْفِي، نُعِيدُ الْعَشَرَةَ أَوَّلًا', true]);
     setOnesDone(true);
     if (t === 0 && bt === 0) sAns();
     setMsg([`الْآحَادُ: ${num(o)} − ${num(bo)} = **${num(o - bo)}**`]);
@@ -255,15 +255,16 @@ export function SubBlocks({ a: a0, b: b0 }: { a: number; b: number }) {
 
 /* ---------- الأرقام المتكلمة ---------- */
 
-/** جمل الصوت بترتيب scripts/voice.mjs --digits: [أول رقم، آخر رقم] لكل مجموعة */
+/** جمل الصوت بترتيب scripts/voice.mjs --digits (وبعدها جملتا الراوي): [أول رقم، آخر رقم] لكل مجموعة */
 const GROUPS = { ask: [0, 9], enough: [1, 9], short: [0, 8], give: [1, 9], got: [0, 8], take: [0, 9], askT: [1, 9], takeT: [0, 9], stay: [1, 9] } as const;
 type Say = keyof typeof GROUPS;
-function voiceOf(g: Say, n: number) {
+function voiceOf(g: Say, n: number): VoiceLine | null {
   let at = 0;
   for (const k of Object.keys(GROUPS) as Say[]) {
     if (k === g) return VOICE[at + n - GROUPS[k][0]];
     at += GROUPS[k][1] - GROUPS[k][0] + 1;
   }
+  return null;
 }
 
 type Who = 'at' | 'ao' | 'bt' | 'bo';
@@ -275,7 +276,7 @@ interface Line {
   text: string;
 }
 
-/** ما تقوله الأرقام في a − b بالترتيب، كل جملة بضغطة */
+/** ما تقوله الأرقام في a − b بالترتيب، جملة جملة */
 function script(a: number, b: number): Line[] {
   const [at, ao, bt, bo] = [T(a), O(a), T(b), O(b)];
   const need = ao < bo;
@@ -297,102 +298,20 @@ function script(a: number, b: number): Line[] {
   return L;
 }
 
-const DUR = 1500;
+/** حركة كل جملة بالثواني */
+const DUR = 1.5;
 
-/** أرقام المسألة شخصيات تتكلم؛ «التالي» تشغّل جملة، وأي رقم يتغير بزرّي + و− */
-export function TalkingDigits({ a: a0, b: b0 }: { a: number; b: number }) {
-  const root = useRef<HTMLDivElement>(null);
-  const run = useRef(0);
-  const [step, setStep] = useState(-1);
-  const [talking, setTalking] = useState(false);
-  const [now, setNow] = useState(0);
-  const t0 = useRef(0);
-  const stop = () => {
-    run.current++;
-    hush();
-    setTalking(false);
-  };
-  const reset = () => {
-    stop();
-    setStep(-1);
-  };
-  const pair = usePair(a0, b0, reset);
-  const { a, b } = pair;
-  const lines = script(a, b);
+/** مسألة واحدة: الأرقام شخصيات. step الجملة الحالية، p تقدّم حركتها، s الساعة */
+function DigitScene({ a, b, lines, step, p, s, talking }: { a: number; b: number; lines: Line[]; step: number; p: number; s: number; talking: boolean }) {
   const cur = lines[step];
-
-  useEffect(() => preloadVoices(VOICE), []);
-  // يسكت إذا غادر المعلم الشريحة
-  useEffect(() => {
-    const sec = root.current?.closest('section.slide');
-    if (!sec) return;
-    const mo = new MutationObserver(() => !sec.classList.contains('active') && run.current && stop());
-    mo.observe(sec, { attributes: true, attributeFilter: ['class'] });
-    return () => mo.disconnect();
-  }, []);
-
-  // الساعة تعمل ما دام رقم يتكلم أو يتحرك فقط
-  useEffect(() => {
-    if (step < 0 || still()) return;
-    let raf = requestAnimationFrame(function frame(x) {
-      setNow(x);
-      if (talking || x - t0.current < DUR + 100) raf = requestAnimationFrame(frame);
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [step, talking]);
-
-  const play = async (i: number) => {
-    const line = lines[i];
-    if (!line) return;
-    const id = ++run.current;
-    hush();
-    t0.current = performance.now();
-    setNow(t0.current);
-    setStep(i);
-    if (line.kind === 'done') {
-      setTalking(false);
-      return sAns();
-    }
-    const v = voiceOf(line.kind, line.n);
-    if (!v) return;
-    setTalking(true);
-    await speak(v.src, v.d);
-    if (id === run.current) setTalking(false);
-  };
-  const next = () => play(step + 1);
-  const again = () => play(step);
-  const last = step >= lines.length - 1;
-
-  useRemoteWidget(
-    () => ({
-      title: 'الأرقام المتكلمة',
-      info: `${num(a)} − ${num(b)}`,
-      steppers: pair.steppers,
-      buttons: [
-        { key: 'next', label: 'التالي', disabled: last },
-        { key: 'again', label: 'أعد الجملة', disabled: step < 0 },
-        { key: 'reset', label: 'من البداية' },
-      ],
-    }),
-    (k, v) => {
-      if (v !== undefined && k in NAMES) pair.set(k as Key, v);
-      else if (k === 'next') void next();
-      else if (k === 'again') void again();
-      else if (k === 'reset') reset();
-    },
-    [a, b, step],
-  );
-
-  const p = still() ? 1 : Math.max(0, Math.min(1, (now - t0.current) / DUR));
   /** تقدّم حركة الجملة kind: ٠ لم تأتِ، ١ انتهت؛ [من، إلى] جزء منها */
   const at = (kind: Line['kind'], from = 0, to = 1) => {
     const i = lines.findIndex((l) => l.kind === kind);
     if (i < 0 || step < i) return 0;
     return step > i ? 1 : ease(Math.max(0, Math.min(1, (p - from) / (to - from))));
   };
-  const s = now / 1000;
   const says = (w: Who) => talking && cur?.who === w;
-  const hop = (w: Who) => (says(w) && !still() ? -Math.abs(Math.sin(s * 6)) * 10 : 0);
+  const hop = (w: Who) => (says(w) ? -Math.abs(Math.sin(s * 6)) * 10 : 0);
 
   const TX = 540;
   const OX = 860;
@@ -450,39 +369,113 @@ export function TalkingDigits({ a: a0, b: b0 }: { a: number; b: number }) {
   // العشرات صفرًا لا تُكتب في الجواب
   const hideT = done && tv === 0;
   return (
-    <div className="x5 subtool" ref={root}>
-      <svg viewBox="0 0 1400 540" className="stsvg" role="img" aria-label={`${num(a)} − ${num(b)}`}>
-        <rect x={TX - 150} y={6} width={300} height={528} rx={24} fill={TENS} opacity={0.08} />
-        <rect x={OX - 150} y={6} width={300} height={528} rx={24} fill={ONES} opacity={0.1} />
-        <Txt x={TX} y={522} size={30} color={TENS}>عَشَرَاتٌ</Txt>
-        <Txt x={OX} y={522} size={30} color={ONES}>آحَادٌ</Txt>
-        {gave && !done && old(TX - 112, T(a), TENS)}
-        {joined && !done && old(OX + 118, O(a), ONES)}
-        {!hideT && (
-          <Character x={TX} y={ty} half={50} size={S} lift={58} now={s} talk={says('at')} give={at('give', 0, 0.4) * (1 - at('got', 0, 0.4))} look={1} seed={1.3}>
-            {digits(TX, ty, tv, done ? GOOD : TENS, S)}
-          </Character>
-        )}
-        <Character x={OX} y={oy} half={wide ? 88 : 50} size={S} lift={58} now={s} talk={says('ao')} sad={sad} look={-1} seed={0.4}>
-          {digits(OX, oy, ov, done ? GOOD : ONES, S)}
+    <>
+      <rect x={TX - 150} y={6} width={300} height={528} rx={24} fill={TENS} opacity={0.08} />
+      <rect x={OX - 150} y={6} width={300} height={528} rx={24} fill={ONES} opacity={0.1} />
+      <Txt x={TX} y={522} size={30} color={TENS}>عَشَرَاتٌ</Txt>
+      <Txt x={OX} y={522} size={30} color={ONES}>آحَادٌ</Txt>
+      {gave && !done && old(TX - 112, T(a), TENS)}
+      {joined && !done && old(OX + 118, O(a), ONES)}
+      {!hideT && (
+        <Character x={TX} y={ty} half={50} size={S} lift={58} now={s} talk={says('at')} give={at('give', 0, 0.4) * (1 - at('got', 0, 0.4))} look={1} seed={1.3}>
+          {digits(TX, ty, tv, done ? GOOD : TENS, S)}
         </Character>
-        {bt > 0 && under('bt', TX, bt, 'takeT')}
-        {under('bo', OX, bo, bo ? 'take' : 'done')}
-        {split > 0.01 && !joined && <g opacity={split}>{digits(pieceX, lerp(138, Y, fly), 10, TENS, pieceS)}</g>}
-        {!done && <path d="M1032 440 h44" stroke={SUB} strokeWidth={10} strokeLinecap="round" />}
-        <PlusMinus x={330} y={200} k="at" pair={pair} />
-        <PlusMinus x={1130} y={200} k="ao" pair={pair} />
-        <PlusMinus x={330} y={440} k="bt" pair={pair} />
-        <PlusMinus x={1130} y={440} k="bo" pair={pair} />
-      </svg>
-      <div className="fcap" aria-live="polite">
-        <span>{rich(cur ? cur.text : `**${num(a)}** − **${num(b)}**: مَاذَا سَتَقُولُ الْأَرْقَامُ؟`)}</span>
-      </div>
-      <div className="hopx-ctrl">
-        <Btn primary on={() => void next()} off={last}>التَّالِي</Btn>
-        <Btn on={() => void again()} off={step < 0}>نُعِيدُ الْجُمْلَةَ</Btn>
-        <Btn on={reset}>مِنَ الْبِدَايَةِ</Btn>
-      </div>
-    </div>
+      )}
+      <Character x={OX} y={oy} half={wide ? 88 : 50} size={S} lift={58} now={s} talk={says('ao')} sad={sad} look={-1} seed={0.4}>
+        {digits(OX, oy, ov, done ? GOOD : ONES, S)}
+      </Character>
+      {bt > 0 && under('bt', TX, bt, 'takeT')}
+      {under('bo', OX, bo, bo ? 'take' : 'done')}
+      {split > 0.01 && !joined && <g opacity={split}>{digits(pieceX, lerp(138, Y, fly), 10, TENS, pieceS)}</g>}
+      {!done && <path d="M1032 440 h44" stroke={SUB} strokeWidth={10} strokeLinecap="round" />}
+    </>
   );
+}
+
+/** البطاقة الأخيرة: متى نعيد التجميع ومتى لا، بمثال من كل نوع */
+function Rule({ op, easy, hard }: { op: number; easy?: [number, number]; hard?: [number, number] }) {
+  if (op <= 0.01) return null;
+  const card = (y: number, color: string, title: string, text: string, ex?: [number, number]) => (
+    <g>
+      <rect x={120} y={y} width={1160} height={170} rx={26} fill="#fff" stroke={color} strokeWidth={5} />
+      <Txt x={880} y={y + 70} size={46} color={color}>{title}</Txt>
+      <Txt x={880} y={y + 135} size={40}>{text}</Txt>
+      {ex && <SvgEq x={360} y={y + 110} size={54} parts={[ex[0], '−', ex[1], '=', ex[0] - ex[1]]} />}
+    </g>
+  );
+  return (
+    <g opacity={op}>
+      <rect x={-300} y={0} width={2000} height={520} fill="#FFF8EC" />
+      {card(60, GOOD, 'الْآحَادُ تَكْفِي', 'نَطْرَحُ مُبَاشَرَةً', easy)}
+      {card(280, SUB, 'الْآحَادُ لَا تَكْفِي', 'نَأْخُذُ عَشَرَةً مِنَ الْعَشَرَاتِ', hard)}
+    </g>
+  );
+}
+
+/** جملتا الراوي بعد جمل الأرقام في ملف الأصوات */
+const VOICE_ASK = VOICE[84];
+const VOICE_RULE = VOICE[85];
+/** سكتة بين الجمل بالثواني */
+const GAP = 0.4;
+
+/**
+ * مقطع الأرقام المتكلمة: كل مسألة [المطروح منه، المطروح] تشرحها أرقامها، ثم بطاقة القاعدة.
+ * الجمل والأوقات والأصوات تُحسب من المسائل نفسها، فيكفي تغيير الأعداد في examples.
+ */
+export function DigitsClip({ examples }: { examples: [number, number][] }) {
+  const clip = useMemo(() => {
+    const lines: StoryLine[] = [];
+    const voice: (VoiceLine | null)[] = [];
+    /** لكل جملة: رقم مسألتها، ورقمها فيها (−١ سؤال الراوي) */
+    const where: [ex: number, step: number][] = [];
+    let t = 0;
+    const add = (who: Speaker, text: string, v: VoiceLine | null, ex: number, step: number) => {
+      lines.push([t, who, text]);
+      voice.push(v);
+      where.push([ex, step]);
+      t += (v?.d ?? 2.2) + GAP;
+    };
+    const scripts = examples.map(([a, b]) => script(a, b));
+    scripts.forEach((ls, ex) => {
+      const [a, b] = examples[ex];
+      add('n', `**${num(a)}** − **${num(b)}**: هَلْ تَكْفِي الْآحَادُ؟`, VOICE_ASK, ex, -1);
+      ls.forEach((l, i) => add(l.kind === 'done' ? 'n' : l.who === 'ao' ? 'boy' : l.who === 'at' ? 'boy2' : 'boy3', l.text, l.kind === 'done' ? null : voiceOf(l.kind, l.n), ex, i));
+    });
+    const rule = t;
+    add('n', 'تَكْفِي الْآحَادُ: نَطْرَحُ مُبَاشَرَةً، لَا تَكْفِي: نَأْخُذُ عَشَرَةً', VOICE_RULE, -1, 0);
+    return { lines, voice, where, scripts, rule, duration: Math.ceil(t + 0.5) };
+  }, [examples]);
+  const needs = ([a, b]: [number, number]) => O(a) < O(b);
+  const scene = (t: number, k: StoryTalk) => {
+    const [ex, step] = clip.where[k.line];
+    const from = clip.lines[k.line][0];
+    const e = examples[ex];
+    const isDone = !!e && clip.scripts[ex][step]?.kind === 'done';
+    return (
+      <>
+        <rect x={-300} y={0} width={2000} height={520} fill="#FFF8EC" />
+        {e && (
+          <>
+            <g transform="translate(26 0) scale(.963)" opacity={step < 0 ? tw(t, from, from + 0.6) : 1}>
+              <DigitScene a={e[0]} b={e[1]} lines={clip.scripts[ex]} step={step} p={Math.max(0, Math.min(1, (t - from) / DUR))} s={k.now} talking={k.talking && k.who !== 'n'} />
+            </g>
+            <Txt x={190} y={90} size={40}>{`الْمِثَالُ ${num(ex + 1)}`}</Txt>
+            <g>
+              {examples.map((_, i) => (
+                <circle key={i} cx={190 + ((examples.length - 1) / 2 - i) * 40} cy={130} r={11} fill={i <= ex ? ONES : '#E3D8C6'} />
+              ))}
+            </g>
+            {isDone && (
+              <g opacity={tw(t, from, from + 0.6)}>
+                <SvgEq x={1215} y={230} size={50} parts={[e[0], '−', e[1], '=', { v: e[0] - e[1], color: GOOD }]} />
+                <Txt x={1215} y={310} size={38} color={needs(e) ? SUB : GOOD}>{needs(e) ? 'أَعَدْنَا التَّجْمِيعَ' : 'بِلَا إِعَادَةِ تَجْمِيعٍ'}</Txt>
+              </g>
+            )}
+          </>
+        )}
+        <Rule op={tw(t, clip.rule, clip.rule + 1)} easy={examples.find((x) => !needs(x))} hard={examples.find(needs)} />
+      </>
+    );
+  };
+  return <Story voice={clip.voice} duration={clip.duration} lines={clip.lines} scene={scene} />;
 }

@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 /** رقم البناء: يقارن به الجوال والآيباد نسختيهما في التحكم من الجوال */
@@ -18,6 +20,31 @@ const woff2Only = {
 };
 
 /**
+ * الأصوات ملفات مستقلة في dist/audio/ لا داخل الدرس، فيفتح الدرس بلا انتظارها وتُنزَّل بعده (preloadVoices في Clip.tsx).
+ * اسم الملف من محتواه: الصوت المتغيّر اسمه جديد، والمشترك بين الدروس ملف واحد.
+ */
+const voiceFiles = {
+  name: 'voice-files',
+  enforce: 'pre',
+  apply: 'build',
+  load(id) {
+    if (!id.endsWith('.mp3')) return;
+    const data = readFileSync(id);
+    const name = `${createHash('sha1').update(data).digest('hex').slice(0, 16)}.mp3`;
+    const dir = path.join(root, 'dist', 'audio');
+    const file = path.join(dir, name);
+    if (!existsSync(file)) {
+      // عدة عمليات بناء تكتب معًا: يُكتب جانبًا ثم يُسمّى، فلا يُرى ملف ناقص
+      mkdirSync(dir, { recursive: true });
+      const tmp = `${file}.${process.pid}`;
+      writeFileSync(tmp, data);
+      renameSync(tmp, file);
+    }
+    return `export default ${JSON.stringify(`audio/${name}`)};`;
+  },
+};
+
+/**
  * إعداد بناء درس واحد.
  * @param {string} lessonDir مسار الدرس داخل lessons/، مثل g4/ch3/3-4-line-graphs
  * @param {string} [outDir]
@@ -27,7 +54,7 @@ export function lessonConfig(lessonDir, outDir) {
   return {
     root,
     configFile: false,
-    plugins: [woff2Only, react(), viteSingleFile()],
+    plugins: [woff2Only, voiceFiles, react(), viteSingleFile()],
     define: { __BUILD__: JSON.stringify(BUILD) },
     resolve: {
       alias: {

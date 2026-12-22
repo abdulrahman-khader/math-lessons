@@ -16,7 +16,7 @@ test('أول تشغيل للمقطع يقرأ الجملة الأولى حتى �
       const el = this as HTMLMediaElement & { __hooked?: boolean };
       if (!el.__hooked) {
         el.__hooked = true;
-        for (const e of ['playing', 'pause', 'ended']) el.addEventListener(e, () => String(el.src).startsWith('data:audio/mpeg') && w.__voice.push(e));
+        for (const e of ['playing', 'pause', 'ended']) el.addEventListener(e, () => /^(blob:|.*\.mp3$)/.test(el.src) && w.__voice.push(e));
       }
       return orig.call(this);
     };

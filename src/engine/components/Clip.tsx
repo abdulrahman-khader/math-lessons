@@ -184,6 +184,47 @@ function voiceAudio() {
   return shared;
 }
 
+/* ---------- تنزيل الأصوات في الخلفية ---------- */
+
+/** أصوات نزلت: مسار الملف ← عنوانه في الذاكرة، فتُقرأ بلا انتظار */
+const ready = new Map<string, string>();
+const asked = new Set<string>();
+const queue: string[] = [];
+let busy = 0;
+const voiceSrc = (src: string) => ready.get(src) ?? src;
+
+function pump() {
+  while (busy < 4 && queue.length) {
+    const src = queue.shift()!;
+    busy++;
+    fetch(src)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => void ready.set(src, URL.createObjectURL(b)))
+      // لم ينزل: يُطلب من مكانه حين يُقرأ
+      .catch(() => {})
+      .finally(() => {
+        busy--;
+        pump();
+      });
+  }
+}
+
+/** ينزّل أصوات الدرس بعد أن يفتح، بترتيب الشرائح */
+export function preloadVoices(lines: (VoiceLine | null)[]) {
+  // المفتوح من ملف على الجهاز لا يحتاج تنزيلًا (والمتصفح يمنع fetch فيه)
+  if (typeof window === 'undefined' || !location.protocol.startsWith('http')) return;
+  for (const l of lines) {
+    if (!l || l.src.startsWith('data:') || asked.has(l.src)) continue;
+    asked.add(l.src);
+    queue.push(l.src);
+  }
+  if (document.readyState === 'complete') setTimeout(pump, 300);
+  else window.addEventListener('load', () => setTimeout(pump, 300), { once: true });
+}
+
+/** أطول انتظار لصوت لم ينزل بعد (بالملّي ثانية)، ثم يكمل العرض بالنص */
+const LOAD_WAIT = 5000;
+
 export interface ClipTalk {
   line: number;
   talking: boolean;
@@ -208,9 +249,16 @@ export function speak(src: string, d = 0.8): Promise<void> {
       r();
     };
     a.addEventListener('ended', fin);
-    setTimeout(fin, d * 1000 + 600);
-    a.src = src;
-    a.play().catch(() => wait().then(fin));
+    let started = false;
+    a.src = voiceSrc(src);
+    // المدة تُحسب من بدء الصوت، فلا يسكت فم المتكلم قبل صوته إن تأخر التنزيل
+    a.play()
+      .then(() => {
+        started = true;
+        setTimeout(fin, d * 1000 + 600);
+      })
+      .catch(() => wait().then(fin));
+    setTimeout(() => !started && fin(), d * 1000 + LOAD_WAIT);
   });
 }
 /** يوقف أي صوت قصير يُقرأ */
@@ -243,9 +291,14 @@ export function Clip({ duration, captions, scene, voice }: ClipProps) {
   tRef.current = t;
   /** الجملة المحمَّلة في عنصر الصوت الآن (-١ = لا شيء) */
   const spoken = useRef(-1);
+  const askedAt = useRef(0);
   const audio = voice?.length ? voiceAudio() : null;
   /** ما دام صوت جملة يُقرأ، لا يتقدم المقطع إلى الجملة التالية حتى ينتهي */
-  const speaking = () => !!audio && spoken.current >= 0 && !audio.paused && !audio.ended;
+  const speaking = () =>
+    !!audio && spoken.current >= 0 && !audio.paused && !audio.ended && !audio.error && (audio.readyState > 2 || performance.now() - askedAt.current < LOAD_WAIT);
+  useEffect(() => {
+    if (voice) preloadVoices(voice);
+  }, [voice]);
 
   // لا يبدأ إلا بضغطة من المعلم، ويتوقف إذا غادر الشريحة
   useEffect(() => {
@@ -286,7 +339,8 @@ export function Clip({ duration, captions, scene, voice }: ClipProps) {
     const offset = tRef.current - captions[ci][0];
     if (spoken.current !== ci) {
       spoken.current = ci;
-      audio.src = line.src;
+      askedAt.current = performance.now();
+      audio.src = voiceSrc(line.src);
       if (offset > 0.3 && offset < line.d) audio.currentTime = offset;
       if (offset >= line.d) return;
     }

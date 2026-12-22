@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { num } from '../digits';
 import { sAns, sBad } from '../sound';
 import VOICE from '../voice/digits';
-import { ease, hush, lerp, rich, speak } from './Clip';
+import { ease, hush, lerp, preloadVoices, rich, speak } from './Clip';
 import { Character, Digit } from './DigitPeople';
 import { tensText } from './Fingers';
 import { useRemoteWidget } from './Primary';
@@ -321,6 +321,7 @@ export function TalkingDigits({ a: a0, b: b0 }: { a: number; b: number }) {
   const lines = script(a, b);
   const cur = lines[step];
 
+  useEffect(() => preloadVoices(VOICE), []);
   // يسكت إذا غادر المعلم الشريحة
   useEffect(() => {
     const sec = root.current?.closest('section.slide');

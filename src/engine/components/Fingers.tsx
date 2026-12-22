@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { num } from '../digits';
 import TENS from '../voice/tens';
-import { hush, rich, speak } from './Clip';
+import { hush, preloadVoices, rich, speak } from './Clip';
 import { useRemoteWidget } from './Primary';
 
 /*
@@ -175,6 +175,7 @@ export function Fingers({ a: a0, b: b0 }: { a: number; b: number }) {
   const root = useRef<HTMLDivElement>(null);
   const gid = 'sk' + useId().replace(/:/g, '');
 
+  useEffect(() => preloadVoices(TENS), []);
   // يتوقف العدّ إذا غادر المعلم الشريحة
   useEffect(() => {
     const sec = root.current?.closest('section.slide');

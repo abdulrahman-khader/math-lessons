@@ -1,11 +1,11 @@
-// يبني كل درس (أو الدروس المطابقة لوسيط سطر الأوامر) إلى ملف HTML واحد يعمل دون اتصال في dist/،
+// يبني كل درس (أو الدروس المطابقة لوسيط سطر الأوامر) إلى ملف HTML واحد في dist/، وأصواته في dist/audio/،
 // ثم يكتب dist/index.html: فهرس الدروس الذي تنشره GitHub Pages.
 // الاستعمال: npm run build                 ← كل الدروس
 //            npm run build -- 3-4 6-2      ← الدروس التي يحتوي مسارها على أحد هذه
 //            npm run build -- =g4/ch3/3-4-line-graphs   ← هذا الدرس بالضبط
 // تُبنى عدة دروس في الوقت نفسه (BUILD_JOBS، الافتراضي نصف أنوية الجهاز).
 import { build } from 'vite';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { availableParallelism } from 'node:os';
 import { spawn } from 'node:child_process';
@@ -60,6 +60,14 @@ if (part) process.exit(0);
   console.log('✓ dist/stars.html (نجم الأسبوع)');
 }
 rmSync(path.join(root, '.lesson-build'), { recursive: true, force: true });
+
+// أصوات لم يعد أي درس يستعملها
+{
+  const dir = path.join(dist, 'audio');
+  const used = new Set();
+  for (const f of readdirSync(dist)) if (f.endsWith('.html')) for (const m of readFileSync(path.join(dist, f), 'utf8').matchAll(/audio\/([0-9a-f]{16}\.mp3)/g)) used.add(m[1]);
+  if (existsSync(dir)) for (const f of readdirSync(dir)) if (!used.has(f)) rmSync(path.join(dir, f));
+}
 
 // PeerJS للتحكم من الجوال: ملف مستقل يُحمَّل عند الحاجة فقط (انظر src/engine/remote.ts)
 copyFileSync(path.join(root, 'node_modules', 'peerjs', 'dist', 'peerjs.min.js'), path.join(dist, 'peerjs.min.js'));

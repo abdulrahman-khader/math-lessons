@@ -121,6 +121,7 @@ export type RemoteCmd =
   | { c: 'teamsShuffle' }
   | { c: 'teamMove'; s: string; team: number }
   | { c: 'teamsShow'; open: boolean }
+  | { c: 'board'; open: boolean }
   /** منصة النجوم للتقديم: تفتحها على الأسبوع الماضي، أو تُظهر المركز التالي */
   | { c: 'podium'; a: 'open' | 'next' }
   | { c: 'chart'; i: number; v: number }
@@ -235,6 +236,8 @@ export interface RemoteState {
   v2?: boolean;
   /** الفرق ظاهرة على الشاشة */
   teamsShown?: boolean;
+  /** الصفحة البيضاء للكتابة بقلم السبورة ظاهرة على الشاشة */
+  board?: boolean;
   /** وُزّعت نجوم الفرق في هذه الحصة */
   teamStarsDone?: boolean;
   /** ترتيب الفرق ظاهر على الشاشة */

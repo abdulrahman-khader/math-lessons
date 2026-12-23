@@ -10,7 +10,7 @@ import { clock, duration, num } from './digits';
 import { PRESETS, SCALE_MAX, SCALE_MIN, SCALE_STEP } from './components/Timer';
 import { copyText, MAX_MISTAKES, rankingText, rankRows, teamStarCounts, topRows } from './stars';
 import { BUILD, remoteLink, type LinkStatus, type RemoteCmd, type RemoteState, type WheelMode } from './remote';
-import { IconNextRtl, IconPrevRtl, IconReset, IconStar, IconTimer } from './components/icons';
+import { IconBoard, IconNextRtl, IconPrevRtl, IconReset, IconStar, IconTimer } from './components/icons';
 import { RemoteChartCard } from './components/RemoteChartCard';
 import { RemoteFamilyCard } from './components/RemoteFamilyCard';
 import { RemoteWidgetCard } from './components/RemoteWidgetCard';
@@ -1146,6 +1146,10 @@ export function RemoteApp({ channel }: { channel: string }) {
           <button className={st.timer.show ? 'on' : ''} onClick={() => setSheet('timer')}>
             <IconTimer />
             المؤقت
+          </button>
+          <button className={st.board ? 'on' : ''} aria-pressed={!!st.board} onClick={() => send({ c: 'board', open: !st.board })}>
+            <IconBoard />
+            {st.board ? 'إغلاق' : 'الكتابة'}
           </button>
           <button onClick={() => setSheet('slides')}>
             <IconList />

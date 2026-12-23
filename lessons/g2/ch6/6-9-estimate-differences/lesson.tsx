@@ -1,14 +1,22 @@
 import {
-  BookLabel, Cols, DataTable, Eq, LineBox, Mark, NumberLine, QText, QuestionGroup, QuestionSlide, RoundCard, RoundSum, SlideHead, Solution, Step, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
-  Buy, QCol,
+  BookCloud, BookFill, BookLabel, BookLine, BookReady, BookRoundSum, BookRow, BookTab, BookTable, BookText, Buy, Cols, Eq, Mark, QCol, QText, SlideHead, Solution, Step,
+  RoundHill, WritePage, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
 
-const CHECK = 'أتأكَّدُ، ص ١٥٦';
-const PRACTICE = 'أتدرَّبُ، ص ١٥٧';
 const FIND = 'أُقَرِّبُ إِلَى أَقْرَبِ عَشَرَةٍ، ثُمَّ أُقَدِّرُ نَاتِجَ الطَّرْحِ:';
-const HOT = 'مسائلُ مهاراتِ التفكيرِ العُليا، ص ١٥٧';
+
+/** أعلى صفحة ١٥٧: وسم «أتدرب» والتعليمة، وسحابة «أتذكّر» */
+const PracticeTop = () => (
+  <div className="bktop">
+    <div>
+      <BookTab kind="practice" page="ص ١٥٧" />
+      <p className="bkinst">{FIND}</p>
+    </div>
+    <BookCloud lines={['١، ٢، ٣، ٤، تُقَرَّبُ إِلَى أَدْنَى لِأَقْرَبِ عَشَرَةٍ', 'وَ٥، ٦، ٧، ٨، ٩ تُقَرَّبُ إِلَى أَعْلَى لِأَقْرَبِ عَشَرَةٍ']} />
+  </div>
+);
 
 /** نشتري بالنقود: يمثّلها الطلاب بالنقود الورقية */
 const SHOP = Buy.shop([
@@ -22,6 +30,7 @@ export default defineLesson({
   meta: {
     id: 'g2-6-9-estimate-differences',
     design: 'v2',
+    look: 'book',
     code: '٦-٩',
     title: 'تَقْدِيرُ نَاتِجِ الطَّرْحِ',
     shortTitle: 'تقدير ناتج الطرح',
@@ -60,90 +69,121 @@ export default defineLesson({
     },
     {
       sec: 'explain', min: 6,
-      notes: 'أنا أعمل: نقرب كل عدد، ثم نطرح العشرات.',
+      notes: 'الصفحة كما في الكتاب. أنا أعمل: نقرب كل عدد ونتابع القوس على خط الأعداد، ثم نطرح العشرات.',
       content: (
         <>
-          <SlideHead tag="أستعدُّ، ص ١٥٦" kind="rule">أقدّر ناتج الطرح ٣٩ − ٣١</SlideHead>
-          <QText>إِذَا لَمْ أَكُنْ بِحَاجَةٍ إِلَى إِجَابَةٍ دَقِيقَةٍ فَإِنَّنِي أُقَدِّرُ الإِجَابَةَ.</QText>
-          <LineBox small><NumberLine min={30} max={40} /></LineBox>
-          <Cols even>
-            <Solution>
-              <Step><BookLabel>الْخُطْوَةُ ١:</BookLabel> ٣٩ أَقْرَبُ إِلَى ٤٠، وَ٣١ أَقْرَبُ إِلَى ٣٠.</Step>
-              <Step><BookLabel>الْخُطْوَةُ ٢:</BookLabel> نَطْرَحُ الْعَشَرَاتِ.</Step>
-            </Solution>
-            <RoundSum a={39} b={31} op="−" />
-          </Cols>
+          <BookTab kind="ready" page="ص ١٥٦" />
+          <BookReady idea="أُقَدِّرُ نَاتِجَ الطَّرْحِ." words={['التَّقْرِيبُ']}>
+            <p>إِذَا لَمْ أَكُنْ بِحَاجَةٍ إِلَى إِجَابَةٍ دَقِيقَةٍ فَإِنَّنِي أُقَدِّرُ الإِجَابَةَ. أُقَدِّرُ نَاتِجَ الطَّرْحِ: <Eq>٣٩ − ٣١</Eq></p>
+            <div className="bkstep">
+              <p><b>الْخُطْوَةُ ١:</b> أُقَرِّبُ كُلَّ عَدَدٍ إِلَى أَقْرَبِ ١٠</p>
+              <div className="bknear">
+                <BookFill className="near0">٣٩ أَقْرَبُ إِلَى ٤٠</BookFill>
+                <BookFill className="near1">٣١ أَقْرَبُ إِلَى ٣٠</BookFill>
+              </div>
+            </div>
+            <BookLine min={30} max={40} color="#1a1a1a" hops={[[39, 40], [31, 30]]} />
+            <div className="bkstep">
+              <p><b>الْخُطْوَةُ ٢:</b> أَطْرَحُ الْعَشَرَاتِ لأُقَدِّرَ نَاتِجَ الطَّرْحِ.</p>
+              <BookRoundSum a={39} b={31} arrows />
+            </div>
+          </BookReady>
         </>
       ),
     },
-    clipSlide(<IntroClip />, 'المقطع: ٦٨ − ٢٢ (مثال غير أمثلة الكتاب).'),
+    {
+      sec: 'explain', min: 3,
+      notes: 'قاعدة «أتذكّر» في الكتاب. قبل كل كشف اسأل: لو وقف العدد هنا، إلى أي جهة ينزل؟ ثم اكشف. الأسهل خطأً هو ٨٥.',
+      content: (
+        <>
+          <SlideHead tag="أتذكَّرُ، ص ١٥٧" kind="rule">إِلَى أَيِّ عَشَرَةٍ نُقَرِّبُ؟</SlideHead>
+          <RoundHill from={80} low={83} high={87} />
+        </>
+      ),
+    },
+    clipSlide(<IntroClip />, 'المقطع: ٦٨ − ٢٢ (مثال غير أمثلة الكتاب). أوقفه بعد سؤال العدد ٦٨ واسأل الطلاب: إلى أي عشرة يذهب؟'),
+    {
+      sec: 'elab', min: 2,
+      notes: 'شريحة بيضاء لك: اكتب عددين واطلب من طالب أن يقرّبهما ويقدّر ناتج الطرح. امسح قبل الشريحة التالية.',
+      content: <WritePage />,
+    },
     askSlide('elab', 'أقرّب وأقدّر', [["٤٦ أَقْرَبُ إِلَى:", ["٤٠", "٥٠", "٦٠"], "٥٠"], ["١٣ أَقْرَبُ إِلَى:", ["١٠", "٢٠", "٣٠"], "١٠"], ["٤٦ − ١٣ يُسَاوِي تَقْرِيبًا:", ["٣٠", "٤٠", "٥٠"], "٤٠"]], 'نعمل معًا: اختر طالبًا بالعجلة.'),
     {
       sec: 'check', min: 5,
-      notes: 'اطلب من طالب أن يشير إلى العدد على خط الأعداد.',
+      notes: 'طالب لكل مسألة يكتب بالقلم في الخانات الفارغة، ثم اكشف الإجابة خانة خانة. امسح قبل الشريحة التالية.',
       content: (
-        <QuestionGroup source={CHECK} instruction={FIND} cols={3} time={120} above={<LineBox small><NumberLine min={10} max={30} /></LineBox>}>
-          <RoundCard n={1} a={31} b={18} op="−" />
-          <RoundCard n={2} a={22} b={14} op="−" />
-          <RoundCard n={3} a={25} b={11} op="−" />
-        </QuestionGroup>
+        <>
+          <BookTab kind="check" page="ص ١٥٦" />
+          <p className="bkinst">{FIND}</p>
+          <BookLine min={10} max={30} color="#0a72b8" />
+          <BookRow time={120} items={[{ n: 1, a: 31, b: 18 }, { n: 2, a: 22, b: 14 }, { n: 3, a: 25, b: 11 }]} />
+        </>
       ),
     },
     {
       sec: 'check', min: 2,
-      notes: 'اطلب من طالبين أن يشرحا بكلماتهما.',
+      notes: 'اطلب من طالبين أن يشرحا بكلماتهما. اسأل: إلى أي عشرة يقرب كل عدد؟ الإجابة الظاهرة مقترحة، وليست الصيغة الوحيدة.',
       content: (
-        <QuestionSlide
-          source={CHECK} n={4} tags={[{ kind: 'warn', text: 'أتحدَّثُ' }]} chart={null}
-          question="كَيْفَ أُقَدِّرُ نَاتِجَ طَرْحِ ٢١ مِنْ ٣٩؟"
-          hint="إِلَى أَيِّ عَشَرَةٍ يَقْرُبُ كُلُّ عَدَدٍ؟"
-          steps={[
-            { text: '٣٩ أَقْرَبُ إِلَى ٤٠، وَ٢١ أَقْرَبُ إِلَى ٢٠.' },
-            { text: <Eq>٤٠ − ٢٠ = ٢٠</Eq>, kind: 'ans', label: 'إِجَابَةٌ مُقْتَرَحَةٌ' },
-          ]}
-        />
+        <>
+          <BookTab kind="check" page="ص ١٥٦" />
+          <BookText
+            n={4} talk time={60} question="كَيْفَ أُقَدِّرُ نَاتِجَ طَرْحِ ٢١ مِنْ ٣٩؟" blank={1}
+            lines={['٣٩ أَقْرَبُ إِلَى ٤٠', '٢١ أَقْرَبُ إِلَى ٢٠', <Eq>٤٠ − ٢٠ = ٢٠</Eq>]}
+          />
+        </>
       ),
     },
     {
-      sec: 'practice', min: 6,
-      notes: 'أتذكر من الكتاب: ١، ٢، ٣، ٤ تقرّب إلى أدنى، و٥ وما بعدها إلى أعلى.',
+      sec: 'practice', min: 4,
+      notes: 'طالب لكل مسألة يكتب بالقلم، ثم اكشف الإجابة خانة خانة. المسائل ٥ إلى ١٣ في ثلاث شرائح، صف من الكتاب في كل شريحة.',
       content: (
-        <QuestionGroup source={PRACTICE} instruction={FIND} cols={3} time={180}>
-          <RoundCard n={5} a={38} b={27} op="−" />
-          <RoundCard n={6} a={29} b={23} op="−" />
-          <RoundCard n={7} a={36} b={28} op="−" />
-          <RoundCard n={8} a={43} b={22} op="−" />
-          <RoundCard n={9} a={58} b={37} op="−" />
-          <RoundCard n={10} a={45} b={37} op="−" />
-        </QuestionGroup>
+        <>
+          <PracticeTop />
+          <BookLine min={20} max={60} step={5} color="#e4231f" />
+          <BookRow time={120} items={[{ n: 5, a: 38, b: 27 }, { n: 6, a: 29, b: 23 }, { n: 7, a: 36, b: 28 }]} />
+        </>
       ),
     },
     {
       sec: 'practice', min: 3,
-      notes: 'كل ضغطة خانة.',
+      notes: 'انتبه إلى ٤٥: الآحاد ٥ فتقرب إلى ٥٠.',
       content: (
-        <QuestionGroup source={PRACTICE} instruction={FIND} cols={3} time={90}>
-          <RoundCard n={11} a={51} b={39} op="−" />
-          <RoundCard n={12} a={55} b={26} op="−" />
-          <RoundCard n={13} a={42} b={23} op="−" />
-        </QuestionGroup>
+        <>
+          <PracticeTop />
+          <BookLine min={20} max={60} step={5} color="#e4231f" />
+          <BookRow time={120} items={[{ n: 8, a: 43, b: 22 }, { n: 9, a: 58, b: 37 }, { n: 10, a: 45, b: 37 }]} />
+        </>
       ),
     },
     {
-      sec: 'hot', min: 3,
-      notes: 'نقرأ المسألة معًا، ثم نحلها خطوة خطوة.',
+      sec: 'practice', min: 3,
+      notes: 'انتبه إلى ٥٥: تقرب إلى ٦٠.',
       content: (
-        <QuestionSlide
-          source={HOT} n={14} chart={<DataTable rows={[['صَالِحٌ', 13], ['ثَامِرٌ', 15], ['مَازِنٌ', 10], ['بَدْرٌ', 11]]} />} time={120}
-          question={<><BookLabel>التَّفْسِيرُ الرِّيَاضِيُّ:</BookLabel> أَنْظُرُ إِلَى الْجَدْوَلِ؛ لِأَتَعَرَّفَ إِلَى أَكْبَرِ هَؤُلَاءِ الإِخْوَةِ عُمْرًا، وَأَصْغَرِهِمْ عُمْرًا، وَالْفَرْقِ بَيْنَ عُمْرِ أَكْبَرِهِمْ وَأَصْغَرِهِمْ.</>}
-          hint="أَيُّ عَدَدٍ هُوَ الأَكْبَرُ؟ وَأَيُّهَا الأَصْغَرُ؟"
-          steps={[
-            { text: 'ثَامِرٌ', kind: 'ans', label: 'الأَكْبَرُ' },
-            { text: 'مَازِنٌ', kind: 'ans', label: 'الأَصْغَرُ' },
-            { text: <Eq>١٥ − ١٠ = ٥</Eq> },
-            { text: '٥ سَنَوَاتٍ', kind: 'ans', label: 'الْفَرْقُ' },
-          ]}
-        />
+        <>
+          <PracticeTop />
+          <BookLine min={20} max={60} step={5} color="#e4231f" />
+          <BookRow time={120} items={[{ n: 11, a: 51, b: 39 }, { n: 12, a: 55, b: 26 }, { n: 13, a: 42, b: 23 }]} />
+        </>
+      ),
+    },
+    {
+      sec: 'practice', min: 2,
+      notes: 'شريحة بيضاء لك: أعد مسألة أخطأ فيها الطلاب، أو أعط مسألة جديدة. امسح قبل الشريحة التالية.',
+      content: <WritePage />,
+    },
+    {
+      sec: 'hot', min: 3,
+      notes: 'نقرأ المسألة معًا، ثم نحلها على السطور. اسأل: أي عدد هو الأكبر؟ وأيها الأصغر؟',
+      content: (
+        <>
+          <h2 className="bkhot">مسائلُ مهاراتِ التفكيرِ العُليا</h2>
+          <BookText
+            n={14} time={120}
+            question={<><BookLabel>التَّفْسِيرُ الرِّيَاضِيُّ:</BookLabel> أَنْظُرُ إِلَى الْجَدْوَلِ؛ لِأَتَعَرَّفَ إِلَى أَكْبَرِ هَؤُلَاءِ الإِخْوَةِ عُمْرًا، وَأَصْغَرِهِمْ عُمْرًا، وَالْفَرْقِ بَيْنَ عُمْرِ أَكْبَرِهِمْ وَأَصْغَرِهِمْ.</>}
+            lines={['الأَكْبَرُ: ثَامِرٌ', 'الأَصْغَرُ: مَازِنٌ', <>الْفَرْقُ: <Eq>١٥ − ١٠ = ٥</Eq> سَنَوَاتٍ</>]}
+            side={<BookTable title="أَعْمَارُ الإِخْوَةِ بِالسَّنَوَاتِ" rows={[['صَالِحٌ', 13], ['ثَامِرٌ', 15], ['مَازِنٌ', 10], ['بَدْرٌ', 11]]} />}
+          />
+        </>
       ),
     },
     mindSlide(<>تَقْدِيرُ<br />نَاتِجِ الطَّرْحِ</>, [{"cap": "أُقَرِّبُ", "text": "كُلَّ عَدَدٍ إِلَى أَقْرَبِ عَشَرَةٍ"}, {"cap": "أَطْرَحُ", "text": "الْعَشَرَاتِ"}, {"cap": "مِثَالٌ", "text": "٣٩ − ٣١ يُسَاوِي ١٠ تَقْرِيبًا"}, {"cap": "أَتَذَكَّرُ", "text": "٥ وَمَا بَعْدَهَا إِلَى الْعَشَرَةِ الأَعْلَى"}]),

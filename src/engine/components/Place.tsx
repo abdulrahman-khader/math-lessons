@@ -461,7 +461,7 @@ export function RegroupExplorer({ start = 17, tensOnly, open, add, addOnes }: { 
   );
 }
 
-const near = (x: number) => Math.round(x / 10) * 10;
+export const near = (x: number) => Math.round(x / 10) * 10;
 
 /** تقدير الناتج كما في الكتاب: العددان، وبجانب كل واحد أقرب عشرة له، ثم ناتج التقريب */
 export function RoundSum({ a, b, op = '+' }: { a: number; b: number; op?: '+' | '−' }) {

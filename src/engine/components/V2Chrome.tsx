@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 import { Menu } from '@base-ui/react/menu';
-import { IconFull, IconHome, IconPen, IconPhone, IconReset, IconSound, IconStar, IconTimer, IconWheel } from './icons';
+import { IconFull, IconHome, IconBoard, IconPen, IconPhone, IconReset, IconSound, IconStar, IconTimer, IconWheel } from './icons';
 import { clock, num } from '../digits';
 import { SECTION_NAMES } from '../sections';
 import { sEnd, sTick } from '../sound';
@@ -62,6 +62,7 @@ export interface ToolsMenuProps {
   fullscreen: () => void;
   pen: boolean;
   togglePen: () => void;
+  openBoard: () => void;
   timer: boolean;
   toggleTimer: () => void;
   wheel: () => void;
@@ -103,6 +104,7 @@ function ToolsMenu(p: ToolsMenuProps) {
               <Tool icon={<IconHome />} label="الرئيسية" onClick={p.home} />
               <Tool icon={<IconFull />} label="ملء الشاشة" hint="F" onClick={p.fullscreen} />
               <Menu.Separator className="v2msep" />
+              <Tool icon={<IconBoard />} label="صفحة الكتابة" hint="W" onClick={p.openBoard} />
               <Tool icon={<IconPen />} label="قلم الرسم" on={p.pen} onClick={p.togglePen} />
               <Tool icon={<IconTimer />} label="المؤقت" on={p.timer} onClick={p.toggleTimer} />
               <Tool icon={<IconWheel />} label="عجلة الأسماء" onClick={p.wheel} />

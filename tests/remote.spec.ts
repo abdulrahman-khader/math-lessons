@@ -356,6 +356,33 @@ test.describe('إعادة الاتصال', () => {
   });
 });
 
+test('صفحة الكتابة: تُفتح من الجوال بيضاء، وتُغلق على الشريحة نفسها بخطواتها', async ({ browser }) => {
+  const { ipad, phone, errors } = await pair(browser);
+  await phone.locator('.rnav .next').click();
+  await expect.poll(() => activeIndex(ipad)).not.toBe('0');
+  await ipad.waitForTimeout(300);
+  const at = await activeIndex(ipad);
+  const steps = () => ipad.locator('section.slide.active .step.shown').count();
+  const before = await steps();
+  const tool = phone.locator('.r2tools button', { hasText: 'الكتابة' });
+  await tool.click();
+  await expect(ipad.locator('.whiteboard')).toBeVisible();
+  await expect(phone.locator('.r2tools button.on', { hasText: 'إغلاق' })).toBeVisible();
+  // «التالي» يغلق الصفحة فقط
+  await phone.locator('.rnav .next').click();
+  await expect(ipad.locator('.whiteboard')).toHaveCount(0);
+  expect(await activeIndex(ipad)).toBe(at);
+  expect(await steps()).toBe(before);
+  await expect(tool).toBeVisible();
+  // ومن لوحة المفاتيح
+  await ipad.keyboard.press('w');
+  await expect(ipad.locator('.whiteboard')).toBeVisible();
+  await ipad.keyboard.press('ArrowLeft');
+  await expect(ipad.locator('.whiteboard')).toHaveCount(0);
+  expect(await activeIndex(ipad)).toBe(at);
+  expect(errors).toEqual([]);
+});
+
 test('زرّا الشرائح في الجوال يتجاوزان الخطوات', async ({ browser }) => {
   const { ipad, phone, errors } = await pair(browser);
   // أول شريحة فيها خطوات، ثم خطوة واحدة فقط منها

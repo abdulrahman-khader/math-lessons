@@ -61,6 +61,8 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
   const [wheelRemove, setWheelRemove] = useState(true);
   /** الفرق وطلابها ظاهرة على الشاشة (من صفحة إعداد الحصة في الجوال) */
   const [teamsShown, setTeamsShown] = useState(false);
+  /** صفحة بيضاء فوق الشريحة للكتابة بقلم السبورة */
+  const [board, setBoard] = useState(false);
   const [classesOpen, setClassesOpen] = useState(false);
   const [groupsOpen, setGroupsOpen] = useState(false);
   const chooseKlass = (id: string) => {
@@ -259,6 +261,11 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
   onCmdRef.current = (c: RemoteCmd) => {
     setPhoneSeen(true);
     const api = slideApis.current[cur];
+    // الصفحة البيضاء مفتوحة: أي زر تنقل يغلقها أولًا ويبقي الشريحة وخطواتها كما كانت
+    if (board && (c.c === 'next' || c.c === 'prev' || c.c === 'back' || c.c === 'slide')) {
+      setBoard(false);
+      return;
+    }
     switch (c.c) {
       case 'hello':
         setSlideTick((t) => t + 1);
@@ -277,6 +284,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         goto(cur + (c.d > 0 ? 1 : -1));
         break;
       case 'goto':
+        setBoard(false);
         goto(c.i);
         break;
       case 'hint':
@@ -358,6 +366,9 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         break;
       case 'teamMove':
         if (klass?.students.includes(c.s) && c.team >= 0 && c.team < st.nTeams) updateRoster((r) => setClass(r, grade, klass.id, (k) => ({ ...k, team: { ...k.team, [c.s]: c.team } })));
+        break;
+      case 'board':
+        setBoard(!!c.open);
         break;
       case 'teamsShow':
         setTeamsShown(!!c.open);
@@ -467,6 +478,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         wheelTeamTurns: teamTurns,
         v2,
         teamsShown,
+        board,
         teamStarsDone,
         teamPodium,
       };
@@ -480,7 +492,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
       // عبر الخادم (بلا اتصال مباشر) تُجمَّع التحديثات أكثر حفاظًا على حصة الرسائل
     }, direct ? 40 : 1500);
     return () => clearTimeout(t);
-  }, [remoteOn, phoneSeen, direct, cur, slideTick, timer.show, timer.run, timer.gen, timer.left, st.scores, st.names, st.nTeams, st.timerView, plan, wheelOpen, wheelResult, slides, sections, lesson, classes, klass, picked, round, wheelMode, teamTurns, starsOpen, starEvents, wheelRemove, teamFilter, teamsShown, teamStarsDone, teamPodium]);
+  }, [remoteOn, phoneSeen, direct, cur, slideTick, timer.show, timer.run, timer.gen, timer.left, st.scores, st.names, st.nTeams, st.timerView, plan, wheelOpen, wheelResult, slides, sections, lesson, classes, klass, picked, round, wheelMode, teamTurns, starsOpen, starEvents, wheelRemove, teamFilter, teamsShown, board, teamStarsDone, teamPodium]);
 
   const enableRemote = (on: boolean) => {
     setRemoteEnabled(on);
@@ -517,6 +529,18 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         if (e.key === 'Escape') setStarsOpen(false);
         return;
       }
+      if (e.code === 'KeyW' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        setBoard((b) => !b);
+        return;
+      }
+      if (board) {
+        if (['Escape', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp'].includes(e.key) || e.code === 'Space') {
+          e.preventDefault();
+          setBoard(false);
+        }
+        return;
+      }
       // التصميم الجديد: السهمان يمشيان في الخطوات ثم ينتقلان إلى الشريحة المجاورة (كزر «التالي» في الجوال وجهاز العرض)،
       // و⌘ أو Ctrl مع السهم (أو Page Up/Down) ينقل شريحة كاملة
       const whole = !v2 || e.metaKey || e.ctrlKey;
@@ -545,7 +569,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [cur, wheelOpen, starsOpen, classesOpen, groupsOpen, resetMenu, remotePanel, goto, resetSlide, v2]);
+  }, [cur, board, wheelOpen, starsOpen, classesOpen, groupsOpen, resetMenu, remotePanel, goto, resetSlide, v2]);
 
   const s = slides[cur];
   const m = lesson.meta;
@@ -642,7 +666,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
     <EngineCtx.Provider value={engine}>
       <V2Ctx.Provider value={v2}>
       <BookCtx.Provider value={m.id.startsWith('g2-')}>
-      <div id="app" ref={appRef} data-lesson={m.id} data-design={m.design} data-book-questions={m.bookQuestions}>
+      <div id="app" ref={appRef} data-lesson={m.id} data-design={m.design} data-look={m.look} data-book-questions={m.bookQuestions}>
         <div id="stage" ref={stageRef} style={layout.flow ? undefined : { transform: `translate(-50%, -50%) scale(${layout.scale})` }}>
           <header id="hdr" className={v2 ? 'v2' : undefined}>
             {v2 ? (
@@ -658,6 +682,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
                   fullscreen,
                   pen,
                   togglePen: () => setPen(!pen),
+                  openBoard: () => setBoard(true),
                   timer: timer.show,
                   toggleTimer: () => setTimer((x) => (x.show ? { ...x, show: false, run: false } : { ...x, show: true, run: false, left: 60 })),
                   wheel: () => setWheelOpen(true),
@@ -793,6 +818,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
             autoClose={2500}
             absent={klass ? klass.students.filter((n) => absentToday(starEvents, klass.id, n)) : []}
           />
+          {board && <div className="whiteboard" role="dialog" aria-label="صفحة الكتابة" onClick={() => setBoard(false)} />}
           {teamsShown && klass && st.nTeams > 0 && <TeamsBoard klass={klass} names={st.names.slice(0, st.nTeams)} colors={v2 ? V2_TEAM_COLORS : TEAM_COLORS} onClose={() => setTeamsShown(false)} />}
           <StarsModal
             open={starsOpen}

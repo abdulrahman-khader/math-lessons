@@ -24,6 +24,8 @@ export interface LessonMeta {
   bookQuestions: number;
   /** v2: التصميم الجديد (رأس بلا أزرار، شريط تقدّم، صناديق إجابة). يُجرَّب على درس واحد قبل تعميمه. */
   design?: 'v2';
+  /** book: شرائح بشكل صفحة الكتاب، برأس أهدأ وخانات فارغة لقلم السبورة. تجربة على درس واحد. */
+  look?: 'book';
 }
 
 export interface SlideDef {

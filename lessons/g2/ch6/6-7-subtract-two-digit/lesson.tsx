@@ -1,5 +1,5 @@
 import {
-  BookLabel, Cols, Eq, HBars, PlaceCard, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SubMat, SumCard, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
+  BookLabel, Cols, Eq, HBars, PlaceCard, PlaceSum, QCol, QuestionGroup, QuestionSlide, SlideHead, Solution, Step, SubMat, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
   Buy, QText, SubBlocks, DigitsClip } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -154,13 +154,13 @@ export default defineLesson({
       ),
     },
     {
-      sec: 'practice', min: 3,
-      notes: 'بلا مربعات، كما في الكتاب.',
+      sec: 'practice', min: 4,
+      notes: 'كل ضغطة خانة. اسأل قبل كل سؤال: هل تكفي الآحاد؟ السؤال ١٢ وحده يحتاج إعادة تجميع.',
       content: (
         <QuestionGroup source={PRACTICE} instruction={FIND2} cols={3} time={90}>
-          <SumCard n={11} sums={[{ a: 87, op: '−', b: 72, v: 15 }]} />
-          <SumCard n={12} sums={[{ a: 34, op: '−', b: 26, v: 8 }]} />
-          <SumCard n={13} sums={[{ a: 47, op: '−', b: 36, v: 11 }]} />
+          <PlaceCard n={11} nums={[87, 72]} op="−" carry />
+          <PlaceCard n={12} nums={[34, 26]} op="−" carry />
+          <PlaceCard n={13} nums={[47, 36]} op="−" carry />
         </QuestionGroup>
       ),
     },

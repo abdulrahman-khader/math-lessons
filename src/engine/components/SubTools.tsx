@@ -234,7 +234,7 @@ export function SubBlocks({ a: a0, b: b0 }: { a: number; b: number }) {
         <path d="M1273 316 h34" stroke={INK} strokeWidth={8} strokeLinecap="round" />
         <path d="M1030 384 H1310" stroke={INK} strokeWidth={6} strokeLinecap="round" />
         {onesDone && <g className="stpop">{n(OX, 490, o - bo, GOOD)}</g>}
-        {finished && tensLeft > 0 && <g className="stpop">{n(TX, 490, tensLeft, GOOD)}</g>}
+        {finished && <g className="stpop">{n(TX, 490, tensLeft, GOOD)}</g>}
         <PlusMinus x={960} y={180} k="at" pair={pair} />
         <PlusMinus x={1360} y={180} k="ao" pair={pair} />
         <PlusMinus x={960} y={316} k="bt" pair={pair} />
@@ -366,8 +366,6 @@ function DigitScene({ a, b, lines, step, p, s, talking }: { a: number; b: number
   };
   const ty = Y + hop('at');
   const oy = Y + hop('ao');
-  // العشرات صفرًا لا تُكتب في الجواب
-  const hideT = done && tv === 0;
   return (
     <>
       <rect x={TX - 150} y={6} width={300} height={528} rx={24} fill={TENS} opacity={0.08} />
@@ -376,11 +374,9 @@ function DigitScene({ a, b, lines, step, p, s, talking }: { a: number; b: number
       <Txt x={OX} y={522} size={30} color={ONES}>آحَادٌ</Txt>
       {gave && !done && old(TX - 112, T(a), TENS)}
       {joined && !done && old(OX + 118, O(a), ONES)}
-      {!hideT && (
-        <Character x={TX} y={ty} half={50} size={S} lift={58} now={s} talk={says('at')} give={at('give', 0, 0.4) * (1 - at('got', 0, 0.4))} look={1} seed={1.3}>
-          {digits(TX, ty, tv, done ? GOOD : TENS, S)}
-        </Character>
-      )}
+      <Character x={TX} y={ty} half={50} size={S} lift={58} now={s} talk={says('at')} give={at('give', 0, 0.4) * (1 - at('got', 0, 0.4))} look={1} seed={1.3}>
+        {digits(TX, ty, tv, done ? GOOD : TENS, S)}
+      </Character>
       <Character x={OX} y={oy} half={wide ? 88 : 50} size={S} lift={58} now={s} talk={says('ao')} sad={sad} look={-1} seed={0.4}>
         {digits(OX, oy, ov, done ? GOOD : ONES, S)}
       </Character>

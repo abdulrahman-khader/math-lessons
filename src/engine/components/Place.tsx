@@ -218,7 +218,7 @@ export function PlaceSum({ nums, op = '+', table, carry, rings, wrong, matHl, sy
               {fly && <CarryArrow />}
             </span>
           )}
-          <span className="pd ptens" style={cell(last + 2, 2)}>{total >= 10 && (synced ? <HlBlank v={T(total)} on={activeHl.has('n2')} /> : <Blank v={T(total)} box hl={matHl && op === '−' ? ['n2'] : undefined} />)}</span>
+          <span className="pd ptens" style={cell(last + 2, 2)}>{/* في الطرح يُكتب صفر العشرات أيضًا (٢٦ − ١٩ = ٠٧): لا تبقى خانة بلا جواب */ (total >= 10 || (op === '−' && nums[0] >= 10)) && (synced ? <HlBlank v={T(total)} on={activeHl.has('n2')} /> : <Blank v={T(total)} box hl={matHl && op === '−' ? ['n2'] : undefined} />)}</span>
           {total > 99 && <span className="pd" style={cell(last + 2, 1)}><Blank v={Math.floor(total / 100)} box /></span>}
         </>
       )}

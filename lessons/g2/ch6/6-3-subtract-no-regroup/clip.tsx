@@ -1,4 +1,4 @@
-import { Clip, ClipCard, ClipTitle, SvgVertical, fade } from '@engine';
+import { Clip, ClipCard, ClipTitle, SvgVertical, fade, SvgLine } from '@engine';
 import voice from './voice';
 
 /* مقطع فكرة الدرس: ٩٦ − ٤٢ = ٥٤ (مثال غير أمثلة الكتاب) */
@@ -11,10 +11,10 @@ function scene(t: number) {
       <g opacity={fade(t, 4.5, 99)}>
         <SvgVertical x={940} y={140} nums={[96, 42]} op="−" ones={t > 12 ? 4 : undefined} tens={t > 21 ? 5 : undefined} />
         <ClipCard x={160} y={130} w={560} h={110} op={fade(t, 12, 99)} color="var(--good)">
-          <text x={440} y={200} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>الآحاد: ٦ − ٢ = ٤</text>
+          <SvgLine x={440} y={200}>الآحاد: ٦ − ٢ = ٤</SvgLine>
         </ClipCard>
         <ClipCard x={160} y={270} w={560} h={110} op={fade(t, 21, 99)} color="var(--good)">
-          <text x={440} y={340} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>العشرات: ٩ − ٤ = ٥</text>
+          <SvgLine x={440} y={340}>العشرات: ٩ − ٤ = ٥</SvgLine>
         </ClipCard>
       </g>
     </>

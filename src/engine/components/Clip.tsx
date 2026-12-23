@@ -129,6 +129,59 @@ export function SvgEq({ x, y, parts, size = 64, show = Infinity, color = 'var(--
   );
 }
 
+const widths = new Map<string, number>();
+let ruler: CanvasRenderingContext2D | null = null;
+/** عرض النص بخط المقطع، بمقاس ١٠٠ */
+function textWidth(s: string) {
+  const family = getComputedStyle(document.querySelector('.clip-scene') ?? document.body).getPropertyValue('--body').trim() || 'sans-serif';
+  const key = `${document.fonts.status}|${family}|${s}`;
+  let w = widths.get(key);
+  if (w === undefined) {
+    ruler ??= document.createElement('canvas').getContext('2d')!;
+    ruler.font = `800 100px ${family}`;
+    ruler.direction = 'rtl';
+    w = ruler.measureText(s).width;
+    widths.set(key, w);
+  }
+  return w;
+}
+
+/**
+ * سطر فيه كلام وأعداد وإشارات: «نجمع: ٨١ + ٢٧٠ = ٣٥١»، متوسط عند x.
+ * كل عدد وكل إشارة في نص مستقل من اليمين، لأن سفاري يراكب الأعداد إذا كانت المعادلة نصًّا واحدًا داخل SVG.
+ */
+export function SvgLine({ x, y, size = 40, fill, op, children }: { x: number; y: number; size?: number; fill?: string; op?: number; children: string }) {
+  const parts: { s: string; word: boolean; tight?: boolean }[] = [];
+  for (const s of children.trim().split(/\s+/)) {
+    const word = !/[٠-٩+−×÷=<>≤≥△؟✓]/.test(s);
+    const last = parts[parts.length - 1];
+    if (word && last?.word) last.s += ` ${s}`; // الكلمات المتتالية تبقى نصًّا واحدًا
+    else {
+      // علامة الترقيم بعد العدد في نص مستقل ملاصق له، للسبب نفسه
+      const m = /^(.*[٠-٩])([:،؛؟])$/.exec(s);
+      parts.push({ s: m ? m[1] : s, word });
+      if (m) parts.push({ s: m[2], word: false, tight: true });
+    }
+  }
+  const gaps = parts.map((p, i) => (i === 0 ? 0 : size * (p.tight ? 0.04 : 0.28)));
+  const ws = parts.map((p) => (textWidth(p.s) * size) / 100);
+  let edge = x + ([...ws, ...gaps].reduce((a, b) => a + b, 0)) / 2;
+  return (
+    <g opacity={op}>
+      {parts.map((p, i) => {
+        edge -= gaps[i];
+        const cx = edge - ws[i] / 2;
+        edge -= ws[i];
+        return (
+          <text key={i} x={cx} y={y} fontSize={size} textAnchor="middle" direction="rtl" fill={fill}>
+            {p.s}
+          </text>
+        );
+      })}
+    </g>
+  );
+}
+
 /** مكعب مربع؛ crossed يشطبه بخط مائل */
 export function Cube({ x, y, s = 44, color, op = 1, crossed = 0 }: { x: number; y: number; s?: number; color: string; op?: number; crossed?: number }) {
   if (op <= 0.01) return null;

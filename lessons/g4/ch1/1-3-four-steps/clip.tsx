@@ -1,4 +1,4 @@
-import { Clip, ClipCard, ClipTitle, fade } from '@engine';
+import { Clip, ClipCard, ClipTitle, fade, SvgLine } from '@engine';
 import voice from './voice';
 
 /* مقطع فكرة الدرس: أكياس التمر (مثال غير مثال الكتاب) */
@@ -16,10 +16,10 @@ function scene(t: number) {
           <text x={700} y={214} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>خطط: نجمع ٦ سبع مرات</text>
         </ClipCard>
         <ClipCard x={230} y={266} w={940} h={100} op={fade(t, 20, 99)} color="var(--ink)">
-          <text x={700} y={332} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>حل: ٧ × ٦ = ٤٢</text>
+          <SvgLine x={700} y={332}>حل: ٧ × ٦ = ٤٢</SvgLine>
         </ClipCard>
         <ClipCard x={230} y={384} w={940} h={100} op={fade(t, 27, 99)} color="var(--good)">
-          <text x={700} y={450} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>تحقق: ٦ + ٦ + ٦ + ٦ + ٦ + ٦ + ٦ = ٤٢</text>
+          <SvgLine x={700} y={450}>تحقق: ٦ + ٦ + ٦ + ٦ + ٦ + ٦ + ٦ = ٤٢</SvgLine>
         </ClipCard>
       </g>
     </>

@@ -1,4 +1,4 @@
-import { Clip, ClipCard, ClipTitle, SvgEq, fade, tw } from '@engine';
+import { Clip, ClipCard, ClipTitle, SvgEq, fade, tw, SvgLine } from '@engine';
 import voice from './voice';
 
 /*
@@ -46,7 +46,7 @@ const Badge = ({ x, y, s, color, op }: { x: number; y: number; s: string; color:
 /** ملاحظة الخطوة الحالية عن يمين القسمة */
 const Note = ({ t, a, b, text, color = BLUE }: { t: number; a: number; b: number; text: string; color?: string }) => (
   <ClipCard x={780} y={190} w={540} h={110} op={fade(t, a, b)} color={color}>
-    <text x={1050} y={262} fontSize={46} textAnchor="middle" direction="rtl" fill={color} style={{ fontWeight: 800 }}>{text}</text>
+    <SvgLine x={1050} y={262} size={46} fill={color}>{text}</SvgLine>
   </ClipCard>
 );
 
@@ -141,7 +141,7 @@ function scene(t: number) {
       <Note t={t} a={25} b={28.5} text="نضرب ٤ × ٢٣ = ٩٢" color={ORANGE} />
       <ClipCard x={780} y={150} w={540} h={190} op={done} color="var(--good)">
         <text x={1050} y={225} fontSize={50} textAnchor="middle" direction="rtl" fill="var(--good)" style={{ fontWeight: 800 }}>الناتج ٢٤</text>
-        <text x={1050} y={300} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 700 }}>نتحقق: ٢٤ × ٢٣ = ٥٥٢</text>
+        <SvgLine x={1050} y={300}>نتحقق: ٢٤ × ٢٣ = ٥٥٢</SvgLine>
       </ClipCard>
     </>
   );

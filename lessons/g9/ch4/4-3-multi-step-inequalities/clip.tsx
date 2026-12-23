@@ -1,4 +1,4 @@
-import { Clip, ClipCard, ClipTitle, fade, lerp, SvgSigned, tw } from '@engine';
+import { Clip, ClipCard, ClipTitle, fade, lerp, SvgSigned, tw, SvgLine } from '@engine';
 import voice from './voice';
 
 /*
@@ -118,9 +118,7 @@ function scene(t: number) {
       <NumLine t={t} />
       <g opacity={fade(t, 32, 99)}>
         <ClipCard x={760} y={100} w={560} h={110} op={1} color={GREEN}>
-          <text x={1040} y={170} fontSize={40} textAnchor="middle" direction="rtl" fill={GREEN} style={{ fontWeight: 800 }}>
-            س = ٣: ١٠ − ٩ = ١، و١ ≤ ٤ ✓
-          </text>
+          <SvgLine x={1040} y={170} fill={GREEN}>س = ٣: ١٠ − ٩ = ١، و١ ≤ ٤ ✓</SvgLine>
         </ClipCard>
       </g>
     </>

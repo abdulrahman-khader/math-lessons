@@ -1,4 +1,4 @@
-import { Clip, ClipCard, ClipTitle, SvgBlocks, SvgEq, fade, tw } from '@engine';
+import { Clip, ClipCard, ClipTitle, SvgBlocks, SvgEq, fade, tw, SvgLine } from '@engine';
 import voice from './voice';
 
 /* مقطع فكرة الدرس: علب أقلام (مثال غير مثال الكتاب): ٢٠ + ٦٠ = ٨٠ */
@@ -13,7 +13,7 @@ function scene(t: number) {
         <g opacity={tw(t, 16, 16.5)}><SvgEq x={700} y={360} size={62} parts={[2, '+', 6, '=', { v: 8, color: 'var(--good)' }]} /></g>
         <g opacity={tw(t, 23, 23.5)}><SvgEq x={700} y={450} size={62} parts={[20, '+', 60, '=', { v: 80, color: 'var(--good)' }]} /></g>
         <ClipCard x={160} y={300} w={330} h={100} op={fade(t, 30, 99)} color="var(--good)">
-          <text x={325} y={364} fontSize={32} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>٨ عشرات = ٨٠</text>
+          <SvgLine x={325} y={364} size={32}>٨ عشرات = ٨٠</SvgLine>
         </ClipCard>
       </g>
     </>

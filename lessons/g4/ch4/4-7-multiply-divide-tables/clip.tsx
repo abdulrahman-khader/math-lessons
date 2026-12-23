@@ -1,4 +1,4 @@
-import { Clip, ClipCard, ClipTitle, SvgEq, fade, tw } from '@engine';
+import { Clip, ClipCard, ClipTitle, SvgEq, fade, tw, SvgLine } from '@engine';
 import voice from './voice';
 
 /* مقطع فكرة الدرس: علب البيض (مثال غير أمثلة الكتاب): في كل علبة ٦ بيضات ← △ × ٦، ثم العكس ٣٠ بيضة ← ٣٠ ÷ ٦ = ٥ علب */
@@ -34,9 +34,7 @@ function scene(t: number) {
           <Carton key={k} x={150 + k * 180} y={180} op={tw(t, ROWS[k][2], ROWS[k][2] + 0.5)} />
         ))}
         <rect x={900} y={40} width={420} height={64} fill="#f6b26b" stroke="var(--ink)" strokeWidth={3} />
-        <text x={1110} y={84} fontSize={32} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>
-          {t < 17 ? 'القاعدةُ: ؟' : 'القاعدةُ: △ × ٦'}
-        </text>
+        <SvgLine x={1110} y={84} size={32}>{t < 17 ? 'القاعدةُ: ؟' : 'القاعدةُ: △ × ٦'}</SvgLine>
         {['العلب △', 'البيض □'].map((h, i) => (
           <g key={h}>
             <rect x={1110 - i * 210} y={104} width={210} height={56} fill="var(--paper)" stroke="var(--ink)" strokeWidth={3} />

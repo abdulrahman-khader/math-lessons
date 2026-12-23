@@ -1,4 +1,4 @@
-import { Clip, ClipCard, ClipTitle, SvgBlocks, SvgEq, fade, tw } from '@engine';
+import { Clip, ClipCard, ClipTitle, SvgBlocks, SvgEq, fade, tw, SvgLine } from '@engine';
 import voice from './voice';
 
 /* مقطع فكرة الدرس: ٤٦ + ٧ = ٥٣ (مثال غير أمثلة الكتاب): عشرة آحاد تصير عشرة واحدة */
@@ -16,7 +16,7 @@ function scene(t: number) {
         <rect x={926} y={40} width={180} height={220} rx={16} fill="none" stroke="var(--bad)" strokeWidth={5} strokeDasharray="12 8" opacity={fade(t, 15, 22)} />
         <g opacity={tw(t, 28, 28.5)}><SvgEq x={250} y={190} size={60} parts={[46, '+', 7, '=', { v: 53, color: 'var(--good)' }]} /></g>
         <ClipCard x={230} y={400} w={940} h={84} op={fade(t, 33, 99)} color="var(--good)">
-          <text x={700} y={455} fontSize={36} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>١٠ آحاد = عشرة واحدة</text>
+          <SvgLine x={700} y={455} size={36}>١٠ آحاد = عشرة واحدة</SvgLine>
         </ClipCard>
       </g>
     </>

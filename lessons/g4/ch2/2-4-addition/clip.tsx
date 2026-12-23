@@ -1,4 +1,4 @@
-import { Clip, ClipCard, ClipTitle, fade } from '@engine';
+import { Clip, ClipCard, ClipTitle, fade, SvgLine } from '@engine';
 import voice from './voice';
 
 /* مقطع فكرة الدرس: مثال غير أمثلة الكتاب */
@@ -10,16 +10,16 @@ function scene(t: number) {
       <ClipTitle t={t} title="الْجَمْعُ" q="٣٥٨ + ٢٧٤" />
       <g opacity={fade(t, 4.5, 99)}>
         <ClipCard x={230} y={30} w={940} h={100} op={fade(t, 6, 99)} color="var(--ink)">
-          <text x={700} y={96} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>الآحاد: ٨ + ٤ = ١٢</text>
+          <SvgLine x={700} y={96}>الآحاد: ٨ + ٤ = ١٢</SvgLine>
         </ClipCard>
         <ClipCard x={230} y={148} w={940} h={100} op={fade(t, 13, 99)} color="var(--ink)">
-          <text x={700} y={214} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>العشرات: ١ + ٥ + ٧ = ١٣</text>
+          <SvgLine x={700} y={214}>العشرات: ١ + ٥ + ٧ = ١٣</SvgLine>
         </ClipCard>
         <ClipCard x={230} y={266} w={940} h={100} op={fade(t, 20, 99)} color="var(--ink)">
-          <text x={700} y={332} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>المئات: ١ + ٣ + ٢ = ٦</text>
+          <SvgLine x={700} y={332}>المئات: ١ + ٣ + ٢ = ٦</SvgLine>
         </ClipCard>
         <ClipCard x={230} y={384} w={940} h={100} op={fade(t, 27, 99)} color="var(--good)">
-          <text x={700} y={450} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>٣٥٨ + ٢٧٤ = ٦٣٢</text>
+          <SvgLine x={700} y={450}>٣٥٨ + ٢٧٤ = ٦٣٢</SvgLine>
         </ClipCard>
       </g>
     </>

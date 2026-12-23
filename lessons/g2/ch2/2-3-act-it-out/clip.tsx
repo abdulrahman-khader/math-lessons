@@ -1,4 +1,4 @@
-import { Clip, ClipCard, ClipTitle, fade } from '@engine';
+import { Clip, ClipCard, ClipTitle, fade, SvgLine } from '@engine';
 import voice from './voice';
 
 /* مقطع فكرة الدرس: أقلام سعد ٥ + ٣ (مثال غير مثال الكتاب) */
@@ -16,7 +16,7 @@ function scene(t: number) {
           <text x={700} y={214} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>نضيف ٣ نماذج</text>
         </ClipCard>
         <ClipCard x={230} y={266} w={940} h={100} op={fade(t, 21, 99)} color="var(--good)">
-          <text x={700} y={332} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>٥ + ٣ = ٨ أقلام</text>
+          <SvgLine x={700} y={332}>٥ + ٣ = ٨ أقلام</SvgLine>
         </ClipCard>
       </g>
     </>

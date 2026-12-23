@@ -1,4 +1,4 @@
-import { Clip, ClipCard, ClipTitle, SvgEq, fade, tw } from '@engine';
+import { Clip, ClipCard, ClipTitle, SvgEq, fade, tw, SvgLine } from '@engine';
 import voice from './voice';
 
 /* مقطع فكرة الدرس: عجلات السيارات (مثال غير أمثلة الكتاب): ١ ← ٤، ٢ ← ٨، ٣ ← ١٢ ⇐ القاعدة △ × ٤ ⇐ ٥ سيارات = ٢٠ عجلة */
@@ -31,9 +31,7 @@ function scene(t: number) {
       {/* الجدول يمينًا */}
       <g opacity={tbl}>
         <rect x={860} y={40} width={460} height={70} fill="#a8d5ba" stroke="var(--ink)" strokeWidth={3} />
-        <text x={1090} y={88} fontSize={34} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>
-          {t < 20 ? 'القاعدةُ: ؟' : 'القاعدةُ: △ × ٤'}
-        </text>
+        <SvgLine x={1090} y={88} size={34}>{t < 20 ? 'القاعدةُ: ؟' : 'القاعدةُ: △ × ٤'}</SvgLine>
         <rect x={860} y={110} width={230} height={60} fill="var(--paper)" stroke="var(--ink)" strokeWidth={3} />
         <rect x={1090} y={110} width={230} height={60} fill="var(--paper)" stroke="var(--ink)" strokeWidth={3} />
         <text x={1205} y={150} fontSize={28} textAnchor="middle" style={{ fontWeight: 800 }}>السيارات</text>

@@ -1,4 +1,4 @@
-import { Clip, ClipCard, ClipTitle, SvgEq, fade, tw } from '@engine';
+import { Clip, ClipCard, ClipTitle, SvgEq, fade, tw, SvgLine } from '@engine';
 import voice from './voice';
 
 /* مقطع فكرة الدرس: صناديق أقلام في كل منها ٧ أقلام حمراء والباقي زرقاء (مثال غير أمثلة الكتاب): الزرقاء = △ − ٧ */
@@ -36,9 +36,7 @@ function scene(t: number) {
       {row >= 0 && <Box key={row} n={ROWS[row][0]} t={t} a={ROWS[row][2]} />}
       <g opacity={fade(t, 5, 99)}>
         <rect x={900} y={30} width={420} height={64} fill="#f4a582" stroke="var(--ink)" strokeWidth={3} />
-        <text x={1110} y={74} fontSize={32} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>
-          {t < 15 ? 'القاعدةُ: ؟' : 'القاعدةُ: △ − ٧'}
-        </text>
+        <SvgLine x={1110} y={74} size={32}>{t < 15 ? 'القاعدةُ: ؟' : 'القاعدةُ: △ − ٧'}</SvgLine>
         {['كل الأقلام △', 'الزرقاء □'].map((h, i) => (
           <g key={h}>
             <rect x={1110 - i * 210} y={94} width={210} height={56} fill="var(--paper)" stroke="var(--ink)" strokeWidth={3} />

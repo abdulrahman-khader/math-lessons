@@ -1,4 +1,4 @@
-import { Clip, ClipCard, ClipTitle, fade } from '@engine';
+import { Clip, ClipCard, ClipTitle, fade, SvgLine } from '@engine';
 import voice from './voice';
 
 /* مقطع فكرة الدرس: علب العصير (مثال غير مثال الكتاب) */
@@ -13,7 +13,7 @@ function scene(t: number) {
           <text x={700} y={96} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>جدول: ٩، ١٨، ٢٧، ٣٦، ٤٥، ٥٤</text>
         </ClipCard>
         <ClipCard x={230} y={148} w={940} h={100} op={fade(t, 14, 99)} color="var(--ink)">
-          <text x={700} y={214} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>جملة عددية: ٦ × ٩ = ٥٤</text>
+          <SvgLine x={700} y={214}>جملة عددية: ٦ × ٩ = ٥٤</SvgLine>
         </ClipCard>
         <ClipCard x={230} y={266} w={940} h={100} op={fade(t, 22, 99)} color="var(--good)">
           <text x={700} y={332} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>الخطتان تعطيان ٥٤ ريالًا</text>

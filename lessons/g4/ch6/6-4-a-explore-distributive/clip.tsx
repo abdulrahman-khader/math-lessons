@@ -1,4 +1,4 @@
-import { Clip, ClipCard, ClipTitle, fade } from '@engine';
+import { Clip, ClipCard, ClipTitle, fade, SvgLine } from '@engine';
 import voice from './voice';
 
 /* مقطع فكرة الدرس: ١٣ × ١٤ = ١٨٢ (مثال غير أمثلة الكتاب) */
@@ -10,13 +10,13 @@ function scene(t: number) {
       <ClipTitle t={t} title="خَاصِيَّةُ التَّوْزِيعِ" q="١٣ × ١٤" />
       <g opacity={fade(t, 4.5, 99)}>
         <ClipCard x={230} y={30} w={940} h={100} op={fade(t, 6, 99)} color="var(--ink)">
-          <text x={700} y={96} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>١٠ × ١٠ = ١٠٠ ، ١٠ × ٤ = ٤٠</text>
+          <SvgLine x={700} y={96}>١٠ × ١٠ = ١٠٠ ، ١٠ × ٤ = ٤٠</SvgLine>
         </ClipCard>
         <ClipCard x={230} y={148} w={940} h={100} op={fade(t, 15, 99)} color="var(--ink)">
-          <text x={700} y={214} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>٣ × ١٠ = ٣٠ ، ٣ × ٤ = ١٢</text>
+          <SvgLine x={700} y={214}>٣ × ١٠ = ٣٠ ، ٣ × ٤ = ١٢</SvgLine>
         </ClipCard>
         <ClipCard x={230} y={266} w={940} h={100} op={fade(t, 24, 99)} color="var(--good)">
-          <text x={700} y={332} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>١٠٠ + ٤٠ + ٣٠ + ١٢ = ١٨٢</text>
+          <SvgLine x={700} y={332}>١٠٠ + ٤٠ + ٣٠ + ١٢ = ١٨٢</SvgLine>
         </ClipCard>
       </g>
     </>

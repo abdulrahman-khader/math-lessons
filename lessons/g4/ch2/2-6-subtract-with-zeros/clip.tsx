@@ -1,4 +1,4 @@
-import { Clip, ClipCard, ClipTitle, fade } from '@engine';
+import { Clip, ClipCard, ClipTitle, fade, SvgLine } from '@engine';
 import voice from './voice';
 
 /* مقطع فكرة الدرس: مثال غير أمثلة الكتاب */
@@ -16,10 +16,10 @@ function scene(t: number) {
           <text x={700} y={214} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>نفك من الألوف: ٤ و٩ و٩ و١٣</text>
         </ClipCard>
         <ClipCard x={230} y={266} w={940} h={100} op={fade(t, 20, 99)} color="var(--ink)">
-          <text x={700} y={332} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>١٣ − ٧ = ٦ ، و٩ − ٤ = ٥ ، و٩ − ٦ = ٣</text>
+          <SvgLine x={700} y={332}>١٣ − ٧ = ٦ ، و٩ − ٤ = ٥ ، و٩ − ٦ = ٣</SvgLine>
         </ClipCard>
         <ClipCard x={230} y={384} w={940} h={100} op={fade(t, 27, 99)} color="var(--good)">
-          <text x={700} y={450} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>٤ − ٢ = ٢ : الناتج ٢٣٥٦</text>
+          <SvgLine x={700} y={450}>٤ − ٢ = ٢ : الناتج ٢٣٥٦</SvgLine>
         </ClipCard>
       </g>
     </>

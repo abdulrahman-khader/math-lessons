@@ -1,4 +1,4 @@
-import { CLIP_W, Clip, ClipCard, ClipTitle, fade, tw } from '@engine';
+import { CLIP_W, Clip, ClipCard, ClipTitle, fade, tw, SvgLine } from '@engine';
 import voice from './voice';
 
 /* مقطع فكرة الدرس: الألعاب المفضلة (مثال غير مثال الكتاب): الكرة ٦، الدراجة ٤. صورة = ١، ثم صورة = ٢ */
@@ -43,9 +43,7 @@ function scene(t: number) {
         </ClipCard>
       </g>
       <g opacity={fade(t, 33, 99)}>
-        <text x={CLIP_W / 2} y={475} fontSize={40} textAnchor="middle" direction="rtl" fill="var(--good)" style={{ fontWeight: 800 }}>
-          ٣ صور × ٢ = ٦ طلاب للكرة ✓
-        </text>
+        <SvgLine x={CLIP_W / 2} y={475} fill="var(--good)">٣ صور × ٢ = ٦ طلاب للكرة ✓</SvgLine>
       </g>
     </>
   );

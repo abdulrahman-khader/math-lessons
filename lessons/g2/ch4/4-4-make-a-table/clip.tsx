@@ -1,4 +1,4 @@
-import { CLIP_W, Clip, ClipCard, ClipTitle, SvgEq, fade, tw } from '@engine';
+import { CLIP_W, Clip, ClipCard, ClipTitle, SvgEq, fade, tw, SvgLine } from '@engine';
 import voice from './voice';
 
 /* مقطع فكرة الدرس: عجلات الدراجات (مثال غير مثال الكتاب): لكل دراجة عجلتان، كم عجلة لـ ٦ دراجات؟ */
@@ -40,9 +40,7 @@ function scene(t: number) {
         ))}
       </g>
       <ClipCard x={CLIP_W / 2 - 420} y={410} w={840} h={90} op={fade(t, 26, 99)} color="var(--good)">
-        <text x={CLIP_W / 2} y={468} fontSize={40} textAnchor="middle" direction="rtl" style={{ fontWeight: 800 }}>
-          {t < 32 ? '٦ دراجات لها ١٢ عجلة' : 'نتحقق: ٢ + ٢ + ٢ + ٢ + ٢ + ٢ = ١٢ ✓'}
-        </text>
+        <SvgLine x={CLIP_W / 2} y={468}>{t < 32 ? '٦ دراجات لها ١٢ عجلة' : 'نتحقق: ٢ + ٢ + ٢ + ٢ + ٢ + ٢ = ١٢ ✓'}</SvgLine>
       </ClipCard>
     </>
   );

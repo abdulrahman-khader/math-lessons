@@ -504,6 +504,29 @@ test('نسخ كل الفصول بضغطة: النجوم من اللوحة، وا
   await expect.poll(copied).toBe('الصف الثاني - فصل ١\nمحمد\nأحمد\n\nالصف الرابع - فصل ١\nسعد\nفهد');
 });
 
+test('لوحة النجوم: ضغطة تعطي من نجمة إلى أربع، والتراجع يلغيها كلها', async ({ page }) => {
+  await openWithClass(page, []);
+  await openTool(page, 'نجم الأسبوع');
+  const box = page.locator('.sbox');
+  await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
+  await box.getByRole('button', { name: 'إظهار النجوم' }).click();
+  await box.locator('[aria-label="نجمة لـمحمد"]').click();
+  await expect(page.locator('.cheer .cheer-svg')).toHaveCount(1);
+  await expect(page.locator('.cheer')).toHaveCount(0, { timeout: 6000 });
+  await box.locator('.skedit .btn', { hasText: '٣' }).click();
+  await box.locator('[aria-label="٣ نجوم لـمحمد"]').click();
+  await expect(page.locator('.cheer .cheer-svg')).toHaveCount(3);
+  await expect(page.locator('.cheer')).toHaveCount(0, { timeout: 6000 });
+  await expect(card(page, 'محمد').locator('.stot')).toHaveText('٤');
+  // الغلطة تبقى واحدة مهما كان عدد النجوم
+  await box.locator('[aria-label="غلطة على أحمد"]').click();
+  await expect(card(page, 'أحمد').locator('.scount')).toContainText('✖ ١');
+  await box.locator('.sundo').click();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await box.getByRole('button', { name: 'تراجع عن آخر ضغطة: ٣ نجوم لـمحمد' }).click();
+  await expect(card(page, 'محمد').locator('.stot')).toHaveText('١');
+});
+
 test('سجل الطالب: كل أسبوع وحده، ثم أيام الأسبوع، ومجموع النجوم والأغلاط', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   // الثلاثاء ١٥ ديسمبر ٢٠٢٦

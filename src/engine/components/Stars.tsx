@@ -18,7 +18,7 @@ interface Props {
   onEdit?: (put: StarEvent[], out: StarEvent[]) => void;
   /** إعلان النجوم المضافة من سجل الطالب على الشاشة */
   onCheer?: (name: string, stars: number) => void;
-  onStar: (name: string, d: 1 | -1) => void;
+  onStar: (name: string, d: 1 | -1, stars?: number) => void;
   onUndo: () => void;
   onManage: () => void;
   /** ما يُقال حين لم يُختر فصل */
@@ -43,6 +43,8 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
   const [arch, setArch] = useState(-1);
   /** الأعداد مخفية عند كل فتح، ولا تظهر للطلاب إلا إذا أظهرها المعلم */
   const [shown, setShown] = useState(false);
+  /** كم نجمة تعطي ضغطة زر النجمة في اللوحة؛ يعود واحدة عند كل فتح */
+  const [per, setPer] = useState(1);
   /** الطالب المفتوح في «سجل الطالب»، أو null لقائمة الأسماء */
   const [kid, setKid] = useState<string | null>(null);
   /** نتيجة النسخ تظهر على زرها لحظة: نسخ الفصل، أو نسخ كل الفصول، أو لا نجوم في أي فصل */
@@ -52,6 +54,7 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
     if (open) {
       setTab(isThursday() ? 'podium' : 'week');
       setShown(false);
+      setPer(1);
       setArch(-1);
       setKid(null);
     }
@@ -83,7 +86,9 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
   const weeks = klass ? pastWeeks(events, klass.id, now) : [];
   const rows = klass ? tally(events, klass.id, klass.students, cur) : [];
 
-  const give = (name: string, d: 1 | -1) => onStar(name, d);
+  const give = (name: string, d: 1 | -1) => onStar(name, d, d > 0 ? per : 1);
+  /** نجوم آخر ضغطة، يلغيها «تراجع» كلها */
+  const lastN = last?.b === undefined ? 1 : events.filter((e) => e.k === last.k && e.s === last.s && e.b === last.b).length;
   /** الأسبوع الذي تعرضه اللوحة الآن، لنسخ ترتيبه */
   const copyWeek = !klass ? null : tab === 'week' || tab === 'now' ? cur : tab === 'podium' ? weekStart(cur - 1) : tab === 'archive' && arch >= 0 && weeks[arch] != null ? weeks[arch] : null;
   const flashCopied = (v: 'one' | 'all' | 'none') => {
@@ -152,6 +157,14 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
             <button className="btn" onClick={copyAll}>
               {copied === 'all' ? 'نُسخ ✓' : copied === 'none' ? 'لا نجوم بعد' : 'نسخ نجوم كل الفصول'}
             </button>
+            {tab === 'week' && !!klass?.students.length && (
+              <>
+                <span className="sp" />
+                <span className="skedit">
+                  <StarCount label="نجوم كل ضغطة" n={per} onPick={setPer} />
+                </span>
+              </>
+            )}
           </div>
         )}
 
@@ -181,8 +194,8 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
                   key={flash?.name === r.name ? `${r.name}-${flash.n}` : r.name}
                   className={'scard' + (flash?.name === r.name ? (flash.d > 0 ? ' up' : ' down') : '') + (shown && r.barred ? ' barred' : '')}
                 >
-                  <button className="sb up" aria-label={`نجمة لـ${r.name}`} onClick={() => give(r.name, 1)}>
-                    <IconStar />
+                  <button className="sb up" aria-label={`${counted(per, 'نجمة', 'نجمتان', 'نجوم')} لـ${r.name}`} onClick={() => give(r.name, 1)}>
+                    {per > 1 ? <bdi dir="ltr">+{num(per)}</bdi> : <IconStar />}
                   </button>
                   <span className="smid">
                     <button className="sname" title="سجل الطالب" onClick={() => (setTab('kid'), setKid(r.name))}>
@@ -210,7 +223,7 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
             </div>
             {last && (
               <button className="btn sundo" onClick={onUndo}>
-                تراجع عن آخر ضغطة: {last.d > 0 ? 'نجمة لـ' : last.d < 0 ? 'غلطة على ' : 'غياب '}
+                تراجع عن آخر ضغطة: {last.d > 0 ? `${counted(lastN, 'نجمة', 'نجمتان', 'نجوم')} لـ` : last.d < 0 ? 'غلطة على ' : 'غياب '}
                 {last.s}
               </button>
             )}
@@ -610,6 +623,20 @@ const clock = (t: number) => {
   return `${num(d.getHours())}:${digits(two(d.getMinutes()))}`;
 };
 
+/** اختيار عدد النجوم من ١ إلى ٤ */
+function StarCount({ label, n, onPick }: { label: string; n: number; onPick: (n: number) => void }) {
+  return (
+    <>
+      <span>{label}</span>
+      {[1, 2, 3, 4].map((x) => (
+        <button key={x} className={'btn' + (x === n ? ' sel' : '')} aria-pressed={x === n} onClick={() => onPick(x)}>
+          {num(x)}
+        </button>
+      ))}
+    </>
+  );
+}
+
 /** نجوم وأغلاط وغياب، بالشكل نفسه في كل صف من سجل الطالب */
 function Counts({ stars, mistakes, absent }: { stars: number; mistakes: number; absent?: string }) {
   return (
@@ -679,12 +706,7 @@ function StudentWeeks({ events, klass, weeks, who, onWho, onEdit, onCheer }: { e
       </div>
       {open && onEdit && (
         <div className="crow skedit">
-          <span>عدد النجوم</span>
-          {[1, 2, 3, 4].map((n) => (
-            <button key={n} className={'btn' + (n === count ? ' sel' : '')} aria-pressed={n === count} onClick={() => setCount(n)}>
-              {num(n)}
-            </button>
-          ))}
+          <StarCount label="عدد النجوم" n={count} onPick={setCount} />
           {last && last.who === who && last.week === open.w && (
             <span className="skdone" role="status">
               {last.text}

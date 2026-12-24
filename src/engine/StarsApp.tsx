@@ -68,10 +68,10 @@ export function StarsApp() {
     setCheer((c) => ({ name, d: 1, stars, n: (c?.n ?? 0) + 1 }));
     sStar();
   };
-  const giveStar = (name: string, d: 1 | -1) => {
+  const giveStar = (name: string, d: 1 | -1, stars = 1) => {
     if (!klass?.students.includes(name)) return;
-    add(klass.id, name, d);
-    setCheer((c) => ({ name, d, n: (c?.n ?? 0) + 1 }));
+    add(klass.id, name, d, undefined, stars);
+    setCheer((c) => ({ name, d, stars, n: (c?.n ?? 0) + 1 }));
     if (d > 0) sStar();
     else sBad();
   };

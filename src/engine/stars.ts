@@ -21,6 +21,8 @@ export interface StarEvent {
   w?: 'team' | 'log';
   /** اسم مجموعة الطالب (فريقه) في تلك الحصة؛ لا يوجد إن كان بلا فريق، ولا في الضغطات القديمة */
   g?: string;
+  /** ضغطة واحدة أعطت أكثر من نجمة: نجومها كلها تحمل الرقم نفسه، فيلغيها «تراجع» معًا */
+  b?: number;
 }
 
 /** خروج اسم طالب في العجلة: يُحفظ منفصلًا عن النجوم فلا يدخل في المجاميع، ويظهر في سجل الطالب */
@@ -326,14 +328,16 @@ export function useStars() {
       window.removeEventListener('storage', onStorage);
     };
   }, []);
-  const add = useCallback((k: string, s: string, d: 1 | -1 | 0, w?: 'team') => {
+  const add = useCallback((k: string, s: string, d: 1 | -1 | 0, w?: 'team', n = 1) => {
     // السجل كله يبقى: كل أسبوع ونجومه محفوظة، ولا يُحذف شيء مع الوقت
     const e: StarEvent = { t: Date.now(), k, s, d };
     if (place) e.l = place;
     if (w) e.w = w;
     const g = teamName(k, s);
     if (g) e.g = g;
-    const next = [...load(), e];
+    // عدة نجوم بضغطة واحدة: ضغطات متتالية بفارق ملّي ثانية، يجمعها b
+    const list = n > 1 ? Array.from({ length: n }, (_, i): StarEvent => ({ ...e, t: e.t + i, b: e.t })) : [e];
+    const next = [...load(), ...list];
     setEvents(next);
     save(next);
   }, []);
@@ -367,7 +371,8 @@ export function useStars() {
     let i = all.length - 1;
     while (i >= 0 && all[i].k !== k) i--;
     if (i < 0) return;
-    const next = all.filter((_, j) => j !== i);
+    const x = all[i];
+    const next = all.filter((e, j) => j !== i && !(x.b !== undefined && e.b === x.b && e.k === x.k && e.s === x.s));
     setEvents(next);
     save(next);
   }, []);

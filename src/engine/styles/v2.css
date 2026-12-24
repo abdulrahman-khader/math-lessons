@@ -678,8 +678,9 @@ body.flow .alabel { min-width: 0; }
 #app[data-design="v2"] .skacts .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-inline-size: 170px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: #fff; color: var(--ink); font-family: var(--body); font-size: 20px; font-weight: 700; }
 #app[data-design="v2"] .skacts .btn:disabled { opacity: .4; }
 #app[data-design="v2"] .skacts svg { color: var(--gold); }
-#app[data-design="v2"] .skedit { align-items: center; font-size: 22px; font-weight: 700; }
+#app[data-design="v2"] .skedit { display: inline-flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 22px; font-weight: 700; }
 #app[data-design="v2"] .skedit .btn:not(.skdone .btn) { min-inline-size: 60px; font-size: 26px; }
+#app[data-design="v2"] .sb.up bdi { font-size: 28px; font-weight: 700; line-height: 1; }
 #app[data-design="v2"] .skdone { display: inline-flex; align-items: center; gap: 12px; margin-inline-start: 24px; }
 #app[data-design="v2"] .sksum { background: var(--gold-t); }
 @media (max-width: 700px) { #app[data-design="v2"] .skrow, #app[data-design="v2"] .skday { grid-template-columns: 1fr; gap: 4px; } }

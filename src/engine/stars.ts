@@ -17,8 +17,8 @@ export interface StarEvent {
   d: 1 | -1 | 0;
   /** الدرس الذي سُجّلت فيه (للسجل فقط)؛ لا يوجد في الضغطات القديمة */
   l?: string;
-  /** team: من «توزيع نجوم الفرق» آخر الحصة */
-  w?: 'team';
+  /** team: من «توزيع نجوم الفرق» آخر الحصة؛ log: أضافها المعلم من سجل الطالب */
+  w?: 'team' | 'log';
   /** اسم مجموعة الطالب (فريقه) في تلك الحصة؛ لا يوجد إن كان بلا فريق، ولا في الضغطات القديمة */
   g?: string;
 }
@@ -172,6 +172,27 @@ export function studentDays(events: StarEvent[], k: string, who: string, week: n
     out.push({ day: from, stars: list.filter((e) => e.d > 0).length, mistakes: list.filter((e) => e.d < 0).length, absent: list.some((e) => e.d === 0), groups: groupsIn(list) });
   }
   return out;
+}
+
+/** ضغطات طالب في يوم واحد */
+export function dayEvents(events: StarEvent[], k: string, who: string, day: number): StarEvent[] {
+  const end = new Date(day);
+  end.setDate(end.getDate() + 1);
+  return events.filter((e) => e.k === k && e.s === who && e.t >= day && e.t < end.getTime());
+}
+
+/** نجوم يضيفها المعلم من سجل الطالب ليوم معيّن: اليوم بوقتها الآن، واليوم السابق في منتصفه، ولكل نجمة وقت لا يتكرر */
+export function dayStars(events: StarEvent[], k: string, who: string, day: number, n: number, now = Date.now()): StarEvent[] {
+  const list = dayEvents(events, k, who, day);
+  const used = new Set(list.map((e) => e.t));
+  const today = new Date(now).setHours(0, 0, 0, 0) === day;
+  const g = (today && teamName(k, who)) || groupsIn(list)[0];
+  let t = today ? now : new Date(day).setHours(12, 0, 0, 0);
+  return Array.from({ length: n }, () => {
+    while (used.has(t)) t++;
+    used.add(t);
+    return { t, k, s: who, d: 1 as const, w: 'log' as const, ...(g ? { g } : {}) };
+  });
 }
 
 /** كم مرة كان كل طالب من نجوم الأسبوع، في كل الأسابيع السابقة؛ الأكثر أولًا */
@@ -333,6 +354,14 @@ export function useStars() {
     setEvents(next);
     save(next);
   }, []);
+  /** تعديل من سجل الطالب: يضيف ضغطات ويحذف أخرى دفعة واحدة، ويبقى السجل مرتبًا بالوقت */
+  const edit = useCallback((put: StarEvent[], out: StarEvent[]) => {
+    const id = (e: StarEvent) => `${e.t}|${e.k}|${e.s}|${e.d}`;
+    const gone = new Set(out.map(id));
+    const next = [...load().filter((e) => !gone.has(id(e))), ...put].sort((a, b) => a.t - b.t);
+    setEvents(next);
+    save(next);
+  }, []);
   const undo = useCallback((k: string) => {
     const all = load();
     let i = all.length - 1;
@@ -363,7 +392,7 @@ export function useStars() {
     setEvents(next);
     save(next);
   }, []);
-  return { events, picks, add, pick, drop, undo, remove, toggleAbsent };
+  return { events, picks, add, pick, drop, edit, undo, remove, toggleAbsent };
 }
 
 /** هل سُجّل الطالب غائبًا اليوم؟ */

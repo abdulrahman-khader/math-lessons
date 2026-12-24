@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { digits, num } from '../digits';
 import { allClasses, gradeName, useRoster, type Klass } from '../classes';
-import { allRankingText, backup, copyText, rankingText, isThursday, MAX_MISTAKES, lastEvent, pastWeeks, rankRows, restore, starCounts, studentDays, studentGroups, tally, topRows, weekLabel, weekRows, weekStart, byName, type PickEvent, type StarEvent, type StarRow } from '../stars';
+import { allRankingText, backup, copyText, rankingText, isThursday, MAX_MISTAKES, lastEvent, pastWeeks, rankRows, restore, starCounts, dayEvents, dayStars, studentDays, studentGroups, tally, topRows, weekLabel, weekRows, weekStart, byName, type PickEvent, type StarEvent, type StarRow } from '../stars';
 import { sPlace } from '../sound';
 import { IconStar } from './icons';
 
@@ -14,6 +14,10 @@ interface Props {
   picks?: PickEvent[];
   /** حذف ضغطة بعينها من السجل */
   onDrop?: (e: StarEvent) => void;
+  /** تعديل من سجل الطالب: ضغطات تُضاف وأخرى تُحذف */
+  onEdit?: (put: StarEvent[], out: StarEvent[]) => void;
+  /** إعلان النجوم المضافة من سجل الطالب على الشاشة */
+  onCheer?: (name: string, stars: number) => void;
   onStar: (name: string, d: 1 | -1) => void;
   onUndo: () => void;
   onManage: () => void;
@@ -31,7 +35,7 @@ type Tab = 'week' | 'now' | 'podium' | 'archive' | 'log' | 'kid';
  * نجم الأسبوع: بطاقة لكل طالب بنجومه وأغلاطه ومجموعه أمام الطلاب، وزرّا ⭐ و✖.
  * يوم الخميس تُفتح على منصة نجوم الأسبوع الذي انتهى أمس.
  */
-export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, onStar, onUndo, onManage, noKlass = 'اختر فصلًا في الصفحة الأولى من الدرس، فتظهر بطاقات طلابه هنا.', req }: Props) {
+export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, onEdit, onCheer, onStar, onUndo, onManage, noKlass = 'اختر فصلًا في الصفحة الأولى من الدرس، فتظهر بطاقات طلابه هنا.', req }: Props) {
   const [tab, setTab] = useState<Tab>('week');
   /** آخر بطاقة تغيّرت، لوميضها: ذهبي للنجمة وأحمر للغلطة */
   const [flash, setFlash] = useState<{ name: string; d: 1 | -1; n: number } | null>(null);
@@ -216,7 +220,7 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
         ) : tab === 'podium' ? (
           <Podium key={`last-${cur}`} rows={weekRows(events, klass.id, klass.students, weekStart(cur - 1))} label={weekLabel(weekStart(cur - 1))} next={nextReq} />
         ) : tab === 'kid' ? (
-          <StudentWeeks key={klass.id} events={events} klass={klass} weeks={[cur, ...weeks]} who={kid} onWho={setKid} />
+          <StudentWeeks key={klass.id} events={events} klass={klass} weeks={[cur, ...weeks]} who={kid} onWho={setKid} onEdit={onEdit} onCheer={onCheer} />
         ) : tab === 'log' ? (
           <StudentLog events={events} picks={picks} klass={klass} onDrop={onDrop} />
         ) : arch >= 0 && weeks[arch] != null ? (
@@ -360,6 +364,8 @@ export function TeamPodium({ teams, onClose }: { teams: { name: string; score: n
 
 /** إعلان على الشاشة: d = ١ نجمة، و−١ غلطة */
 export interface Cheer {
+  /** عدد النجوم المرسومة (١ إلى ٤)؛ من غيره نجمة واحدة */
+  stars?: number;
   name: string;
   d: 1 | -1;
   /** يزداد مع كل ضغطة فيُعاد الإعلان حتى للطالب نفسه */
@@ -434,6 +440,7 @@ function Confetti() {
 /** إعلان نجمة (احتفال بقصاصات) أو غلطة (هادئ) على الشاشة كلها، باسم الطالب */
 export function StarCheer({ cheer, klass, onDone }: { cheer: Cheer | null; klass: Klass | undefined; onDone: () => void }) {
   const bad = !!cheer && cheer.d < 0;
+  const stars = cheer?.stars ?? 1;
   useEffect(() => {
     if (!cheer) return;
     const t = setTimeout(onDone, bad ? 2400 : 4000);
@@ -457,12 +464,16 @@ export function StarCheer({ cheer, klass, onDone }: { cheer: Cheer | null; klass
               <bdi dir="ltr">+١</bdi>
             </span>
           ) : (
-            <svg viewBox="0 0 24 24" className="cheer-svg">
-              <path d="M12 2.2l2.95 6.2 6.8.86-5 4.7 1.28 6.74L12 17.4l-6.03 3.3 1.28-6.74-5-4.7 6.8-.86z" />
-            </svg>
+            <span className="cheer-stars" data-n={stars}>
+              {Array.from({ length: stars }, (_, i) => (
+                <svg key={i} viewBox="0 0 24 24" className="cheer-svg">
+                  <path d="M12 2.2l2.95 6.2 6.8.86-5 4.7 1.28 6.74L12 17.4l-6.03 3.3 1.28-6.74-5-4.7 6.8-.86z" />
+                </svg>
+              ))}
+            </span>
           )}
         </div>
-        {!bad && <div className="cheer-msg">{cheer.msg ?? 'نجمة جديدة'}</div>}
+        {!bad && <div className="cheer-msg">{cheer.msg ?? (stars === 1 ? 'نجمة جديدة' : stars === 2 ? 'نجمتان جديدتان' : `${num(stars)} نجوم جديدة`)}</div>}
         <div className="cheer-name">{cheer.name}</div>
       </div>
     </div>
@@ -615,8 +626,17 @@ function Counts({ stars, mistakes, absent }: { stars: number; mistakes: number; 
 }
 
 /** سجل الطالب: الأسماء، ثم أسابيع الطالب كل أسبوع وحده، ثم أيام الأسبوع؛ ومع كل منها مجموع النجوم والأغلاط */
-function StudentWeeks({ events, klass, weeks, who, onWho }: { events: StarEvent[]; klass: Klass; weeks: number[]; who: string | null; onWho: (s: string | null) => void }) {
+function StudentWeeks({ events, klass, weeks, who, onWho, onEdit, onCheer }: { events: StarEvent[]; klass: Klass; weeks: number[]; who: string | null; onWho: (s: string | null) => void; onEdit?: Props['onEdit']; onCheer?: Props['onCheer'] }) {
   const [week, setWeek] = useState<number | null>(null);
+  /** عدد النجوم التي يضيفها الزر: من ١ إلى ٤ */
+  const [count, setCount] = useState(1);
+  /** آخر تعديل، لزر «تراجع» */
+  const [last, setLast] = useState<{ who: string; week: number; put: StarEvent[]; out: StarEvent[]; text: string } | null>(null);
+  const change = (put: StarEvent[], out: StarEvent[], text: string) => {
+    if (!who || week == null) return;
+    onEdit?.(put, out);
+    setLast({ who, week, put, out, text });
+  };
   if (!who)
     return (
       <div className="slog">
@@ -657,13 +677,51 @@ function StudentWeeks({ events, klass, weeks, who, onWho }: { events: StarEvent[
           </>
         )}
       </div>
+      {open && onEdit && (
+        <div className="crow skedit">
+          <span>عدد النجوم</span>
+          {[1, 2, 3, 4].map((n) => (
+            <button key={n} className={'btn' + (n === count ? ' sel' : '')} aria-pressed={n === count} onClick={() => setCount(n)}>
+              {num(n)}
+            </button>
+          ))}
+          {last && last.who === who && last.week === open.w && (
+            <span className="skdone" role="status">
+              {last.text}
+              <button className="btn" onClick={() => (onEdit(last.out, last.put), setLast(null))}>
+                تراجع
+              </button>
+            </span>
+          )}
+        </div>
+      )}
       <div className="sllist skid">
         {open
           ? studentDays(events, klass.id, who, open.w).map((d) => (
-              <div key={d.day} className="skrow">
+              <div key={d.day} className={'skrow' + (onEdit ? ' skday' : '')}>
                 <b>{dayLabel(d.day)}</b>
                 <Counts stars={d.stars} mistakes={d.mistakes} absent={d.absent ? 'غائب' : undefined} />
                 <small>{group(d.groups)}</small>
+                {onEdit && (
+                  <span className="skacts">
+                    <button
+                      className="btn"
+                      onClick={() => {
+                        change(dayStars(events, klass.id, who, d.day, count), [], `أُضيفت ${counted(count, 'نجمة', 'نجمتان', 'نجوم')}`);
+                        onCheer?.(who, count);
+                      }}
+                    >
+                      <IconStar /> أضف {counted(count, 'نجمة', 'نجمتين', 'نجوم')}
+                    </button>
+                    <button
+                      className="btn"
+                      disabled={!d.mistakes}
+                      onClick={() => change([], dayEvents(events, klass.id, who, d.day).filter((e) => e.d < 0).slice(-1), 'مُسحت غلطة')}
+                    >
+                      ✖ امسح غلطة
+                    </button>
+                  </span>
+                )}
               </div>
             ))
           : list.map(({ w, r, star }) => (
@@ -687,11 +745,12 @@ function StudentWeeks({ events, klass, weeks, who, onWho }: { events: StarEvent[
   );
 }
 
-type LogRow = { t: number; k: string; s: string; l?: string; kind: 'pick' | 'star' | 'team' | 'mistake' | 'absent'; e?: StarEvent };
+type LogRow = { t: number; k: string; s: string; l?: string; kind: 'pick' | 'star' | 'team' | 'hand' | 'mistake' | 'absent'; e?: StarEvent };
 const KIND: Record<LogRow['kind'], string> = {
   pick: 'خرج اسمه في العجلة',
   star: 'نجمة',
   team: 'نجمة من توزيع الفرق',
+  hand: 'نجمة من سجل الطالب',
   mistake: 'غلطة',
   absent: 'غائب',
 };
@@ -710,7 +769,7 @@ function StudentLog({ events, picks, onDrop }: { events: StarEvent[]; picks: Pic
   const [ask, setAsk] = useState<StarEvent | null>(null);
   const classes = Object.entries(roster.grades).flatMap(([g, v]) => v.classes.map((c) => ({ ...c, grade: gradeName(g) })));
   const rows: LogRow[] = [
-    ...events.map((e): LogRow => ({ t: e.t, k: e.k, s: e.s, l: e.l, e, kind: e.d === 0 ? 'absent' : e.d < 0 ? 'mistake' : e.w === 'team' ? 'team' : 'star' })),
+    ...events.map((e): LogRow => ({ t: e.t, k: e.k, s: e.s, l: e.l, e, kind: e.d === 0 ? 'absent' : e.d < 0 ? 'mistake' : e.w === 'team' ? 'team' : e.w === 'log' ? 'hand' : 'star' })),
     ...picks.map((p): LogRow => ({ t: p.t, k: p.k, s: p.s, l: p.l, kind: 'pick' })),
   ].sort((a, b) => a.t - b.t);
   const days = [...new Set(rows.map((r) => dayStart(r.t)))].sort((a, b) => b - a);
@@ -723,7 +782,7 @@ function StudentLog({ events, picks, onDrop }: { events: StarEvent[]; picks: Pic
   const sum = (list: LogRow[]) => {
     const n = (k: LogRow['kind'][]) => list.filter((r) => k.includes(r.kind)).length;
     const out: string[] = [];
-    const st = n(['star', 'team']);
+    const st = n(['star', 'team', 'hand']);
     if (st) out.push(counted(st, 'نجمة', 'نجمتان', 'نجوم'));
     const mi = n(['mistake']);
     if (mi) out.push(counted(mi, 'غلطة', 'غلطتان', 'أغلاط'));
@@ -828,7 +887,7 @@ function StudentLog({ events, picks, onDrop }: { events: StarEvent[]; picks: Pic
                     ) : (
                       acts.map((r, i) => (
                         <span key={i} className={'slact k-' + r.kind}>
-                          <small>{clock(r.t)}</small> {r.kind === 'star' || r.kind === 'team' ? <IconStar /> : r.kind === 'mistake' ? '✖' : '◎'} {KIND[r.kind]}
+                          {r.kind !== 'hand' && <small>{clock(r.t)}</small>} {r.kind === 'star' || r.kind === 'team' || r.kind === 'hand' ? <IconStar /> : r.kind === 'mistake' ? '✖' : '◎'} {KIND[r.kind]}
                           {r.e && onDrop &&
                             (ask === r.e ? (
                               <>

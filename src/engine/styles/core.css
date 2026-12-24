@@ -234,6 +234,12 @@ body.flow #timerw { position: fixed; }
 @keyframes starin { 0% { transform: scale(0) rotate(-220deg); } 100% { transform: none; } }
 @keyframes starbeat { 50% { transform: scale(1.07); } }
 /* موجة تتسع من النجمة لحظة وصولها */
+.cheer-stars { position: absolute; inset-block: 0; inset-inline: -150%; display: flex; align-items: center; justify-content: center; gap: 1cqmin; }
+.cheer-stars .cheer-svg { flex: none; inline-size: 40cqmin; block-size: 40cqmin; }
+.cheer-stars[data-n="2"] .cheer-svg { inline-size: 34cqmin; block-size: 34cqmin; }
+.cheer-stars[data-n="3"] .cheer-svg { inline-size: 28cqmin; block-size: 28cqmin; }
+.cheer-stars[data-n="4"] .cheer-svg { inline-size: 22cqmin; block-size: 22cqmin; }
+.cheer-stars:not([data-n="1"]) ~ .cheer-ring, .cheer-ring:has(~ .cheer-stars:not([data-n="1"])) { display: none; }
 .cheer-ring { position: absolute; inset: 15%; border-radius: 50%; border: 1.4cqmin solid var(--cc, #f5b400); opacity: 0; animation: ring .9s ease-out .35s; }
 @keyframes ring { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
 .cheer-msg { margin-block-start: 1cqb; font-size: 6cqb; font-weight: 700; line-height: 1.4; color: var(--cc, #b07800); animation: up .5s ease-out .45s both; }

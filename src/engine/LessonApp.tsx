@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { EngineCtx, SlideScope, V2Ctx, type EngineApi, type SlideApi } from './context';
 import { TimerPill, V2Header, V2Progress } from './components/V2Chrome';
 import { num } from './digits';
@@ -73,7 +74,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
     updateRoster((r) => setGrade(r, grade, (g) => ({ ...g, last: id })));
   };
   /* نجم الأسبوع: مشترك بين كل الدروس، لطلاب الفصل المختار */
-  const { events: starEvents, picks: starPicks, add: addStarEvent, pick: logPick, drop: dropStar, undo: undoStar, remove: removeStar, toggleAbsent } = useStars();
+  const { events: starEvents, picks: starPicks, add: addStarEvent, pick: logPick, drop: dropStar, edit: editStars, undo: undoStar, remove: removeStar, toggleAbsent } = useStars();
   useEffect(() => setStarPlace(`${lesson.meta.shortTitle} ${lesson.meta.code}`), [lesson.meta.code, lesson.meta.shortTitle]);
   useEffect(() => {
     setStarTeam((k, s) => {
@@ -99,6 +100,11 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
     setTeamPodium(true);
   };
   const closeTeamPodium = useCallback(() => setTeamPodium(false), []);
+  /** نجوم أُضيفت من سجل الطالب: إعلان واحد بعددها */
+  const cheerStars = (name: string, stars: number) => {
+    setCheer((c) => ({ name, d: 1, stars, n: (c?.n ?? 0) + 1 }));
+    sStar();
+  };
   const giveStar = (name: string, d: 1 | -1) => {
     if (!klass?.students.includes(name)) return;
     addStarEvent(klass.id, name, d);
@@ -414,7 +420,8 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
     if (!remoteOn) return;
     const link = hostLink(
       channel,
-      (c) => onCmdRef.current(c),
+      // كل أمر يكتمل رسمه قبل الأمر التالي: ضغطتان سريعتان وصلتا معًا كانتا تُحسبان من الشريحة نفسها فتضيع إحداهما
+      (c) => flushSync(() => onCmdRef.current(c)),
       (s) => {
         setOnline(s.relay || s.direct);
         setDirect(s.direct);
@@ -827,6 +834,8 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
             events={starEvents}
             picks={starPicks}
             onDrop={dropStar}
+            onEdit={editStars}
+            onCheer={cheerStars}
             onStar={giveStar}
             onUndo={() => klass && undoStar(klass.id)}
             req={starsReq}

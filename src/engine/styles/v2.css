@@ -673,8 +673,16 @@ body.flow .alabel { min-width: 0; }
 #app[data-design="v2"] .skrow .scount { display: grid; grid-template-columns: 110px 110px auto; gap: 12px; color: var(--ink); font-size: 28px; font-weight: 700; }
 #app[data-design="v2"] .skrow .scount .ab { color: var(--muted); font-size: 22px; align-self: center; }
 #app[data-design="v2"] .skrow small { font-size: 20px; font-weight: 600; }
+#app[data-design="v2"] .skday, #app[data-design="v2"] .skedit ~ .sksum { grid-template-columns: 260px auto 1fr auto; }
+#app[data-design="v2"] .skacts { display: flex; flex-wrap: wrap; gap: 10px; }
+#app[data-design="v2"] .skacts .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-inline-size: 170px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: #fff; color: var(--ink); font-family: var(--body); font-size: 20px; font-weight: 700; }
+#app[data-design="v2"] .skacts .btn:disabled { opacity: .4; }
+#app[data-design="v2"] .skacts svg { color: var(--gold); }
+#app[data-design="v2"] .skedit { align-items: center; font-size: 22px; font-weight: 700; }
+#app[data-design="v2"] .skedit .btn:not(.skdone .btn) { min-inline-size: 60px; font-size: 26px; }
+#app[data-design="v2"] .skdone { display: inline-flex; align-items: center; gap: 12px; margin-inline-start: 24px; }
 #app[data-design="v2"] .sksum { background: var(--gold-t); }
-@media (max-width: 700px) { #app[data-design="v2"] .skrow { grid-template-columns: 1fr; gap: 4px; } }
+@media (max-width: 700px) { #app[data-design="v2"] .skrow, #app[data-design="v2"] .skday { grid-template-columns: 1fr; gap: 4px; } }
 
 /* سجل الأسابيع */
 #app[data-design="v2"] .shcols { grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; }

@@ -544,6 +544,58 @@ test('سجل الطالب: كل أسبوع وحده، ثم أيام الأسبو
   await expect(box.locator('.sksum .scount')).toHaveText(/١\s*✖ ٠/);
 });
 
+test('سجل الطالب: إضافة عدد من النجوم ليوم، ومسح غلطة، والتراجع', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 10));
+  await page.goto(pathToFileURL(path.join(dist, 'stars.html')).href);
+  await page.evaluate((mon) => {
+    localStorage.clear();
+    localStorage.setItem('classes', JSON.stringify({ grades: { g4: { last: 'a', classes: [{ id: 'a', name: 'فصل ١', students: ['سعد', 'فهد'], team: {} }] } } }));
+    const e = (t: number, s: string, d: number) => ({ t, k: 'a', s, d });
+    localStorage.setItem('stars', JSON.stringify({ events: [{ ...e(mon, 'سعد', 1), g: 'الصقور' }, e(mon + 1, 'سعد', -1), e(mon + 2, 'فهد', -1)] }));
+  }, at(2026, 12, 14));
+  await page.reload();
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('stars')!).events as StarEvent[]);
+  const box = page.locator('.sbox');
+  await box.getByRole('button', { name: 'سجل الطالب' }).last().click();
+  await box.locator('.skids').getByRole('button', { name: 'سعد' }).click();
+  await box.locator('.skid .skrow').first().click();
+  const mon = box.locator('.skrow', { hasText: 'الاثنين' });
+  const today = box.locator('.skrow', { hasText: 'الثلاثاء' });
+  // العدد من ١ إلى ٤ فقط، والإعلان يرسم العدد نفسه من النجوم
+  await expect(box.locator('.skedit > .btn')).toHaveText(['١', '٢', '٣', '٤']);
+  await box.locator('.skedit > .btn', { hasText: '٤' }).click();
+  await mon.getByRole('button', { name: 'أضف ٤ نجوم' }).click();
+  await expect(page.locator('.cheer .cheer-svg')).toHaveCount(4);
+  await expect(page.locator('.cheer')).toContainText('٤ نجوم جديدة');
+  await expect(page.locator('.cheer-name')).toHaveText('سعد');
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '.cheer4.png' });
+  await expect(page.locator('.cheer')).toHaveCount(0, { timeout: 6000 });
+  await expect(mon.locator('.scount')).toHaveText(/٥\s*✖ ١/);
+  const put = (await saved()).filter((e) => e.w === 'log');
+  expect(put.map((e) => e.g)).toEqual(Array(4).fill('الصقور'));
+  expect(new Set(put.map((e) => e.t)).size).toBe(4);
+  // التراجع يعيد العدد كما كان
+  await box.getByRole('button', { name: 'تراجع' }).click();
+  await expect(mon.locator('.scount')).toHaveText(/١\s*✖ ١/);
+  // مسح الغلطة من ذلك اليوم لهذا الطالب وحده، ثم التراجع عنه
+  await mon.getByRole('button', { name: 'امسح غلطة' }).click();
+  await expect(mon.locator('.scount')).toHaveText(/١\s*✖ ٠/);
+  await expect(mon.getByRole('button', { name: 'امسح غلطة' })).toBeDisabled();
+  expect((await saved()).filter((e) => e.d < 0).map((e) => e.s)).toEqual(['فهد']);
+  await box.getByRole('button', { name: 'تراجع' }).click();
+  await expect(mon.locator('.scount')).toHaveText(/١\s*✖ ١/);
+  await box.locator('.skedit > .btn', { hasText: '٢' }).click();
+  await today.getByRole('button', { name: 'أضف نجمتين' }).click();
+  await expect(page.locator('.cheer .cheer-svg')).toHaveCount(2);
+  await expect(page.locator('.cheer')).toContainText('نجمتان جديدتان');
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '.cheer2.png' });
+  await expect(page.locator('.cheer')).toHaveCount(0, { timeout: 6000 });
+  await expect(today.locator('.scount')).toHaveText(/٢\s*✖ ٠/);
+  await expect(box.locator('.sksum .scount')).toHaveText(/٣\s*✖ ١/);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+});
+
 test('النجمة في الدرس تُسجَّل ومعها اسم مجموعة الطالب، ومن بلا مجموعة تُسجَّل بدونها', async ({ page }) => {
   await page.goto(pathToFileURL(path.join(dist, file)).href);
   await page.evaluate(() => {

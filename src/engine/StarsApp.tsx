@@ -29,7 +29,7 @@ export function StarsApp() {
   const classes = classesOf(roster, grade);
   const lastId = roster.grades[grade]?.last ?? '';
   const klass = classes.find((c) => c.id === lastId) ?? (classes.length === 1 ? classes[0] : undefined);
-  const { events, picks, add, pick, drop, undo } = useStars();
+  const { events, picks, add, pick, drop, edit, undo } = useStars();
   const [cheer, setCheer] = useState<Cheer | null>(null);
   const endCheer = useCallback(() => setCheer(null), []);
   const [starsOpen, setStarsOpen] = useState(true);
@@ -62,6 +62,11 @@ export function StarsApp() {
   const chooseKlass = (id: string) => {
     setPicked([]);
     update((r) => setGrade(r, grade, (g) => ({ ...g, last: id })));
+  };
+  /** نجوم أُضيفت من سجل الطالب: إعلان واحد بعددها */
+  const cheerStars = (name: string, stars: number) => {
+    setCheer((c) => ({ name, d: 1, stars, n: (c?.n ?? 0) + 1 }));
+    sStar();
   };
   const giveStar = (name: string, d: 1 | -1) => {
     if (!klass?.students.includes(name)) return;
@@ -135,6 +140,8 @@ export function StarsApp() {
             events={events}
             picks={picks}
             onDrop={drop}
+            onEdit={edit}
+            onCheer={cheerStars}
             onStar={giveStar}
             onUndo={() => klass && undo(klass.id)}
             onManage={() => setClassesOpen(true)}

@@ -254,3 +254,19 @@ body.remote-body:has(.remote.r2) { background: #fff; }
 .r2setup .r2restart { margin-block-start: 8px; }
 .r2clock .r2thint { font-size: 13px; font-weight: 600; opacity: .7; }
 .r2answer .r2btn { flex: 1; padding-inline: 6px; min-height: 56px; }
+
+/* الكشف: الواجب ودرجات النشاط والدرجات الإضافية */
+.r2item { display: flex; flex-direction: column; gap: 8px; }
+.r2item > header { display: flex; align-items: center; gap: 10px; }
+.r2item > header b { font-size: 18px; }
+.r2item > header small { flex: 1; color: var(--soft); font-size: 15px; }
+.r2absent button.no { background: var(--bad-t); color: var(--bad); }
+.r2absent button.mid { background: var(--late-t); color: var(--late); }
+.r2absent button.free { background: #e4e8ef; color: #5b6b84; }
+.r2absent button.no span, .r2absent button.mid span, .r2absent button.free span { color: inherit; font-weight: 700; }
+.r2form { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: var(--tile); }
+.r2form input, .r2form select, .r2line .numbox { min-height: 48px; padding: 4px 12px; border: 1px solid var(--band-line); border-radius: 12px; background: #fff; color: var(--ink); font: 600 17px/1.5 var(--body); }
+.r2form input, .r2form select { width: 100%; }
+.r2line .numbox { width: 84px; min-height: 42px; text-align: center; }
+.r2line .numbox.bad { border-color: var(--bad); background: var(--bad-t); }
+.r2line .r2btn.on { background: var(--ink); color: #fff; }

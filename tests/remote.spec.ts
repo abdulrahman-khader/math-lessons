@@ -443,6 +443,70 @@ test('الغياب من صفحة إعداد الحصة في الجوال: لمس
   expect(errors).toEqual([]);
 });
 
+test('الكشف من الجوال: العذر والواجب ودرجة النشاط والدرجة الإضافية تُحفظ في كشف جهاز العرض', async ({ browser }) => {
+  const { ipad, phone, errors } = await pair(browser);
+  await ipad.evaluate(() => {
+    localStorage.setItem('classes', JSON.stringify({ grades: { g4: { classes: [{ id: 'k1', name: 'الفصل الأول', students: ['محمد', 'خالد', 'سعد'], team: {} }] } } }));
+    window.dispatchEvent(new Event('classes-changed'));
+  });
+  const saved = () => ipad.evaluate(() => JSON.parse(localStorage.getItem('record') ?? '{"items":[],"bonus":[],"exc":{}}'));
+  const tab = (name: string) => phone.locator('.r2panel').getByRole('button', { name, exact: true }).click();
+  await sheet(phone, 'الكشف');
+  await phone.locator('.r2seg', { hasText: 'الفصل الأول' }).click();
+  // الغياب بعذر، وإلغاء الغياب يمحو العذر
+  const away = phone.getByRole('button', { name: 'غائب اليوم: خالد' });
+  const excuse = phone.getByRole('button', { name: 'غياب خالد بعذر' });
+  await away.click();
+  await excuse.click();
+  await expect(excuse).toHaveAttribute('aria-pressed', 'true');
+  await away.click();
+  await expect(excuse).toHaveCount(0);
+  await away.click();
+  await expect(excuse).toHaveAttribute('aria-pressed', 'false');
+  await excuse.click();
+  await expect.poll(async () => Object.keys((await saved()).exc)[0]).toMatch(/^k1\|خالد\|/);
+  // الواجب: الحاضر حلّه والغائب معفى، وأول لمسة «لم يحلّه»
+  await tab('الواجب');
+  await phone.getByRole('button', { name: 'أضف واجب اليوم' }).click();
+  await expect(phone.getByRole('button', { name: 'واجب خالد: معفى' })).toBeVisible();
+  await phone.getByRole('button', { name: 'واجب محمد: حلّه' }).click();
+  await expect(phone.getByRole('button', { name: 'واجب محمد: لم يحلّه' })).toBeVisible();
+  await phone.getByRole('button', { name: 'واجب سعد: حلّه' }).click();
+  await phone.getByRole('button', { name: 'واجب سعد: لم يحلّه' }).click();
+  await expect(phone.getByRole('button', { name: 'واجب سعد: ناقص' })).toBeVisible();
+  await expect.poll(async () => (await saved()).items[0].m).toEqual({ محمد: 0, سعد: 0.5 });
+  // النشاط: درجة لطالب، ثم الكاملة لباقي الحاضرين، وما فوق الحد لا يُحفظ
+  await tab('نشاط');
+  await phone.getByLabel('اسم النشاط').fill('نشاط الكسور');
+  await phone.getByLabel('من كم درجة').fill('5');
+  await phone.getByRole('button', { name: 'أضف النشاط' }).click();
+  const box = phone.getByLabel('نشاط الكسور محمد');
+  await box.fill('9');
+  await box.blur();
+  await expect(box).toHaveAttribute('aria-invalid', 'true');
+  await box.fill('3.5');
+  await box.blur();
+  await expect.poll(async () => (await saved()).items[1].m).toEqual({ محمد: 3.5 });
+  await phone.getByRole('button', { name: /^الدرجة كاملة/ }).click();
+  await expect(phone.getByLabel('نشاط الكسور سعد')).toHaveValue('٥');
+  await expect(phone.getByLabel('نشاط الكسور خالد')).toHaveValue('');
+  await expect.poll(async () => (await saved()).items[1].m).toEqual({ محمد: 3.5, سعد: 5 });
+  // درجة إضافية، وحذفها، وحذف الواجب بعد التأكيد
+  await tab('إضافية');
+  await phone.getByLabel('الطالب', { exact: true }).selectOption('سعد');
+  await phone.getByLabel('كم درجة', { exact: true }).fill('2');
+  await phone.getByLabel('السبب').fill('مشاركة');
+  await phone.getByRole('button', { name: 'أضف الدرجة' }).click();
+  await expect.poll(async () => (await saved()).bonus.map((b: { s: string; n: number; why: string }) => [b.s, b.n, b.why])).toEqual([['سعد', 2, 'مشاركة']]);
+  await phone.getByRole('button', { name: 'احذف درجة سعد الإضافية' }).click();
+  await expect.poll(async () => (await saved()).bonus.length).toBe(0);
+  await tab('الواجب');
+  await phone.locator('.r2item').getByRole('button', { name: 'حذف' }).click();
+  await phone.getByRole('button', { name: 'احذف «واجب» ودرجاته' }).click();
+  await expect.poll(async () => (await saved()).items.map((i: { kind: string }) => i.kind)).toEqual(['task']);
+  expect(errors).toEqual([]);
+});
+
 test('الجوال يعطي نجمة وغلطة لطالب ويعرض لوحة النجوم على الآيباد', async ({ browser }) => {
   const { ipad, phone, errors } = await pair(browser);
   // فصل يُضاف بعد فتح الدرس، كما لو كتبه المعلم من «تعديل الفصول»

@@ -6,7 +6,9 @@ import { Drawer } from '@base-ui/react/drawer';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
 import { SECTION_NAMES } from './sections';
-import { clock, duration, num } from './digits';
+import { clock, digits, duration, num } from './digits';
+import { mark, newId, parseNum, type RecordCmd } from './record';
+import { NumBox } from './components/NumBox';
 import { PRESETS, SCALE_MAX, SCALE_MIN, SCALE_STEP } from './components/Timer';
 import { copyText, MAX_MISTAKES, rankingText, rankRows, topRows } from './stars';
 import { BUILD, remoteLink, type LinkStatus, type RemoteCmd, type RemoteState, type WheelMode } from './remote';
@@ -25,7 +27,7 @@ import { RemoteWidgetCard } from './components/RemoteWidgetCard';
 const SPOTS = [-1, 0, 1].flatMap((ay) => [-1, 0, 1].map((ax) => ({ ax, ay })));
 const TEAM_OPTS = [0, 2, 3, 4];
 
-type Sheet = 'teams' | 'wheel' | 'stars' | 'timer' | 'slides' | 'groups' | 'absent' | null;
+type Sheet = 'teams' | 'wheel' | 'stars' | 'timer' | 'slides' | 'groups' | 'record' | null;
 
 /* ---------- أيقونات الجوال ---------- */
 const Svg = ({ children, w = 2 }: { children: ReactNode; w?: number }) => (
@@ -58,6 +60,12 @@ const IconTeams = () => (
     <path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5" />
     <circle cx="17" cy="9" r="2.4" />
     <path d="M16 14c2.4 0 4.1 1.6 4.6 4.2" />
+  </Svg>
+);
+const IconRecord = () => (
+  <Svg w={1.8}>
+    <rect x="5" y="4" width="14" height="17" rx="2" />
+    <path d="M9 3h6v3H9zM8.5 13.5l2.5 2.5 4.5-5" />
   </Svg>
 );
 const IconList = () => (
@@ -474,6 +482,150 @@ function AbsentList({ stars, send }: { stars: NonNullable<RemoteState['stars']>;
   );
 }
 
+/** حال الواجب كما في الكشف؛ أول ضغطة تعني «لم يحلّه» لأنه الأكثر استعمالًا */
+const HW_STATES: [value: number, text: string, cls: string][] = [[1, 'حلّه', ''], [0, 'لم يحلّه', 'no'], [0.5, 'ناقص', 'mid'], [-1, 'معفى', 'free']];
+type RecTab = 'absent' | 'hw' | 'task' | 'bonus';
+const REC_TABS: { v: RecTab; t: string }[] = [{ v: 'absent', t: 'الغياب' }, { v: 'hw', t: 'الواجب' }, { v: 'task', t: 'نشاط' }, { v: 'bonus', t: 'إضافية' }];
+
+/** الكشف: رصد اليوم للفصل المختار، ويُحفظ في كشف جهاز العرض مباشرة */
+function RecordSheet({ st, send, tab, onTab }: { st: RemoteState; send: (c: RemoteCmd) => void; tab: RecTab; onTab: (t: RecTab) => void }) {
+  const [title, setTitle] = useState('');
+  const [out, setOut] = useState('');
+  const [who, setWho] = useState('');
+  const [n, setN] = useState('');
+  const [why, setWhy] = useState('');
+  const [sure, setSure] = useState('');
+  const stars = st.stars;
+  const rec = st.record;
+  if (!stars?.list.length) return <p className="r2note">لا أسماء في هذا الفصل. أضفها من جهاز العرض، ثم اختر الفصل هنا.</p>;
+  if (!rec) return <p className="r2note">أعد فتح الدرس على جهاز العرض ليظهر الكشف هنا.</p>;
+  const go = (r: RecordCmd) => send({ c: 'record', r });
+  const names = stars.list.map(([name]) => name);
+  const items = rec.items.filter((i) => i.kind === tab);
+  const max = parseNum(out);
+  const extra = parseNum(n);
+  const away = stars.list.flatMap(([name, , , , a], i) => (a ? [{ name, exc: !!rec.exc[i] }] : []));
+  const remove = (id: string, name: string) =>
+    sure === id ? (
+      <button className="r2btn r2danger" onClick={() => { go({ a: 'drop', id }); setSure(''); }}>احذف «{name}» ودرجاته</button>
+    ) : (
+      <button className="r2link" onClick={() => setSure(id)}>حذف</button>
+    );
+  return (
+    <>
+      <Segs label="الرصد" value={tab} items={REC_TABS} onPick={(v) => onTab(v as RecTab)} />
+      {rec.failed && <p className="rwarn">لم تُحفظ آخر درجة: ذاكرة المتصفح على جهاز العرض ممتلئة.</p>}
+      {tab === 'absent' && (
+        <>
+          <AbsentList stars={stars} send={send} />
+          {away.map((a) => (
+            <div key={a.name} className="r2line">
+              <span>{a.name}</span>
+              <button className={'r2btn' + (a.exc ? ' on' : '')} aria-pressed={a.exc} aria-label={`غياب ${a.name} بعذر`} onClick={() => go({ a: 'excuse', s: a.name, on: !a.exc })}>
+                بعذر
+              </button>
+            </div>
+          ))}
+        </>
+      )}
+      {tab === 'hw' && (
+        <>
+          <p className="r2note">{items.length ? 'المس اسم الطالب لتغيير حاله.' : 'أضف واجب اليوم، فيُكتب لكل الحاضرين «حلّه»، ثم المس من لم يحلّه.'}</p>
+          {items.map((i) => (
+            <section key={i.id} className="r2item">
+              <header>
+                <b>{i.title}</b>
+                <small>حلّه {num(i.m.filter((v) => v === 1).length)} من {num(names.length)}</small>
+                {remove(i.id, i.title)}
+              </header>
+              <div className="r2absent">
+                {names.map((s, x) => {
+                  const at = Math.max(0, HW_STATES.findIndex(([v]) => v === i.m[x]));
+                  const [, text, cls] = HW_STATES[at];
+                  return (
+                    <button key={s} className={cls} aria-label={`${i.title} ${s}: ${text}`} onClick={() => go({ a: 'set', id: i.id, s, v: HW_STATES[(at + 1) % HW_STATES.length][0] })}>
+                      <b>{s}</b>
+                      <span>{text}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+          <button className={'r2btn' + (items.length ? '' : ' r2pri')} onClick={() => go({ a: 'add', id: newId(), kind: 'hw', title: items.length ? `واجب ${num(items.length + 1)}` : 'واجب', out: 1 })}>
+            {items.length ? 'أضف واجبًا آخر' : 'أضف واجب اليوم'}
+          </button>
+        </>
+      )}
+      {tab === 'task' && (
+        <>
+          {items.map((i) => (
+            <section key={i.id} className="r2item">
+              <header>
+                <b>{i.title}</b>
+                <small>من {mark(i.out)}</small>
+                {remove(i.id, i.title)}
+              </header>
+              <button className="r2btn" onClick={() => go({ a: 'fill', id: i.id })}>الدرجة كاملة لمن لم تُكتب درجته</button>
+              {names.map((s, x) => (
+                <label key={s} className="r2line">
+                  <span>{s}</span>
+                  <NumBox value={i.m[x] ?? undefined} max={i.out} group={i.id} label={`${i.title} ${s}`} onSave={(v) => go({ a: 'set', id: i.id, s, ...(v === undefined ? {} : { v }) })} />
+                </label>
+              ))}
+            </section>
+          ))}
+          <form
+            className="r2form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!max) return;
+              go({ a: 'add', id: newId(), kind: 'task', title, out: max });
+              setTitle('');
+              setOut('');
+            }}
+          >
+            <b>نشاط جديد للفصل</b>
+            <input aria-label="اسم النشاط" placeholder="مثال: نشاط الكسور" value={title} maxLength={60} onChange={(e) => setTitle(digits(e.target.value))} />
+            <input aria-label="من كم درجة" placeholder="من كم درجة؟" inputMode="decimal" value={out} onChange={(e) => setOut(digits(e.target.value))} />
+            <button className="r2btn r2pri" disabled={!max}>أضف النشاط</button>
+          </form>
+        </>
+      )}
+      {tab === 'bonus' && (
+        <>
+          <form
+            className="r2form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!extra || !names.includes(who)) return;
+              go({ a: 'bonus', id: newId(), s: who, n: extra, why });
+              setWho('');
+              setN('');
+              setWhy('');
+            }}
+          >
+            <b>درجة إضافية لطالب</b>
+            <select aria-label="الطالب" value={who} onChange={(e) => setWho(e.target.value)}>
+              <option value="">اختر الطالب</option>
+              {names.map((s) => <option key={s}>{s}</option>)}
+            </select>
+            <input aria-label="كم درجة" placeholder="كم درجة؟" inputMode="decimal" value={n} onChange={(e) => setN(digits(e.target.value))} />
+            <input aria-label="السبب" placeholder="السبب (اختياري)" value={why} maxLength={60} onChange={(e) => setWhy(digits(e.target.value))} />
+            <button className="r2btn r2pri" disabled={!extra || !names.includes(who)}>أضف الدرجة</button>
+          </form>
+          {rec.bonus.map((b) => (
+            <div key={b.id} className="r2line">
+              <span>{b.s}: +{mark(b.n)} {b.why}</span>
+              <button className="r2btn" aria-label={`احذف درجة ${b.s} الإضافية`} onClick={() => go({ a: 'unbonus', id: b.id })}>حذف</button>
+            </div>
+          ))}
+        </>
+      )}
+    </>
+  );
+}
+
 /** المؤقت: يعدّ تنازليًا وحده من آخر حالة وصلت من الآيباد */
 function TimerSheet({ t, at, send, fixed }: { t: RemoteState['timer']; at: number; send: (c: RemoteCmd) => void; /** التصميم الجديد: المؤقت في رأس الشاشة، فلا مكان ولا حجم يُغيَّر */ fixed?: boolean }) {
   const [now, setNow] = useState(Date.now());
@@ -735,7 +887,7 @@ function GroupsSheet({ st, send }: { st: RemoteState; send: (c: RemoteCmd) => vo
 }
 
 /** صفحة الإعداد قبل الحصة */
-function Setup({ st, send, timing, onStart, onResume, onGroups, onAbsent }: { st: RemoteState; send: (c: RemoteCmd) => void; timing: Timing | null; onStart: () => void; onResume: () => void; onGroups: () => void; onAbsent: () => void }) {
+function Setup({ st, send, timing, onStart, onResume, onGroups, onRecord }: { st: RemoteState; send: (c: RemoteCmd) => void; timing: Timing | null; onStart: () => void; onResume: () => void; onGroups: () => void; onRecord: (t: RecTab) => void }) {
   const end = lessonEnd(timing);
   const running = !!end && end > Date.now();
   const of = st.teamOf ?? [];
@@ -753,10 +905,14 @@ function Setup({ st, send, timing, onStart, onResume, onGroups, onAbsent }: { st
       )}
       {!!st.stars?.list.length && (
         <section>
-          <h2>الغياب</h2>
-          <button className="r2btn r2absentbtn" onClick={onAbsent}>
+          <h2>الكشف</h2>
+          <button className="r2btn r2absentbtn" onClick={() => onRecord('absent')}>
             تسجيل الغياب
             <small>{absentCount(st) ? `الغائبون اليوم: ${num(absentCount(st))}` : 'الكل حاضر'}</small>
+          </button>
+          <button className="r2btn r2absentbtn" onClick={() => onRecord('hw')}>
+            الواجب والدرجات
+            <small>{st.record?.items.some((i) => i.kind === 'hw') ? 'رُصد واجب اليوم' : ''}</small>
           </button>
         </section>
       )}
@@ -817,6 +973,11 @@ export function RemoteApp({ channel }: { channel: string }) {
   /** آخر قائمة شرائح وصلت (لا تُرسل في كل رسالة) */
   const [titles, setTitles] = useState<[string, number][]>([]);
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [recTab, setRecTab] = useState<RecTab>('absent');
+  const openRecord = (t: RecTab) => {
+    setRecTab(t);
+    setSheet('record');
+  };
   const [timing, setTiming] = useState<Timing | null>(() => loadTiming(channel));
   /** صفحة الإعداد تظهر أول مرة في اليوم، أو من زر الإعداد */
   const [setup, setSetup] = useState(() => !loadTiming(channel)?.start);
@@ -982,16 +1143,16 @@ export function RemoteApp({ channel }: { channel: string }) {
           <span className={'dot' + (ok ? ' ok' : '')}>{status}</span>
         </header>
         {warnings}
-        {st && <Setup st={st} send={send} timing={timing} onStart={start} onResume={resume} onGroups={() => setSheet('groups')} onAbsent={() => setSheet('absent')} />}
+        {st && <Setup st={st} send={send} timing={timing} onStart={start} onResume={resume} onGroups={() => setSheet('groups')} onRecord={openRecord} />}
         {st && (
           <Sheet open={sheet === 'groups'} title="توزيع الطلاب" onClose={() => setSheet(null)}>
             <GroupsSheet st={st} send={send} />
           </Sheet>
         )}
         {st && (
-          <Sheet open={sheet === 'absent'} title="الغياب" onClose={() => setSheet(null)}>
+          <Sheet open={sheet === 'record'} title="الكشف" onClose={() => setSheet(null)}>
             {!!st.klasses?.length && <KlassPicker st={st} send={send} />}
-            {st.stars ? <AbsentList stars={st.stars} send={send} /> : <p className="r2note">لا أسماء في هذا الفصل.</p>}
+            <RecordSheet st={st} send={send} tab={recTab} onTab={setRecTab} />
           </Sheet>
         )}
       </div>
@@ -1129,6 +1290,10 @@ export function RemoteApp({ channel }: { channel: string }) {
             <IconStar />
             الدرجات
           </button>
+          <button onClick={() => openRecord(recTab)}>
+            <IconRecord />
+            الكشف
+          </button>
           <button className={st.timer.show ? 'on' : ''} onClick={() => setSheet('timer')}>
             <IconTimer />
             المؤقت
@@ -1183,6 +1348,10 @@ export function RemoteApp({ channel }: { channel: string }) {
       </Sheet>
       <Sheet open={sheet === 'stars'} title="الدرجات" onClose={() => setSheet(null)}>
           {st.stars ? <StarsSheet stars={st.stars} klassName={st.klasses?.find((k) => k.id === st.klass)?.name} send={send} /> : <p className="r2note">لا فصل مختار. أضف الفصل وأسماء طلابه من جهاز العرض، ثم اختره من صفحة الإعداد.</p>}
+      </Sheet>
+      <Sheet open={sheet === 'record'} title="الكشف" onClose={() => setSheet(null)}>
+          {!!st.klasses?.length && <KlassPicker st={st} send={send} />}
+          <RecordSheet st={st} send={send} tab={recTab} onTab={setRecTab} />
       </Sheet>
       <Sheet open={sheet === 'timer'} title="المؤقت" onClose={() => setSheet(null)}>
           <TimerSheet t={st.timer} at={stAt} send={send} fixed={st.v2} />

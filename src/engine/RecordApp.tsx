@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { GRADES, classesOf, useRoster } from './classes';
+import { NumBox } from './components/NumBox';
 import { digits, num } from './digits';
-import { EXAM, TERM_WEEKS, WORK, addDays, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, parseNum, certWeek, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
+import { EXAM, TERM_WEEKS, WORK, addDays, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, newId, parseNum, certWeek, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
 import { AbsenceReport, CERTS, Certificate, Cover, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass, full, section } from './RecordPapers';
 import { backup, byName, dayEvents, dayStars, lostNames, pastWeeks, restore, topRows, useStars, weekLabel, weekRows, weekStart, type StarEvent } from './stars';
 
@@ -11,52 +12,7 @@ type Update = (f: (d: RecordData) => RecordData) => void;
 const TABS: [Tab, string][] = [['sheet', 'الكشف'], ['day', 'الرصد اليومي'], ['reports', 'التقارير'], ['set', 'الإعدادات']];
 const REPORTS: [Report, string][] = [['full', 'التقرير الشامل'], ['abs', 'الغياب'], ['hw', 'الواجبات'], ['student', 'تقرير طالب'], ['cert', 'شهادات نجم الأسبوع']];
 const PNAMES = ['الأولى', 'الثانية'] as const;
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const WEEKMS = 7 * 86400000;
-
-/** خانة رقم: تُحفظ عند الخروج منها أو Enter، وEnter ينتقل إلى الطالب التالي. الرقم الخاطئ لا يُحفظ ويبقى ظاهرًا بالأحمر */
-function NumBox({ value, max, label, onSave, group }: { value: number | undefined; max: number; label: string; onSave: (v: number | undefined) => void; group?: string }) {
-  const shown = mark(value);
-  const [text, setText] = useState(shown);
-  const [bad, setBad] = useState(false);
-  useEffect(() => {
-    setText(shown);
-    setBad(false);
-  }, [shown]);
-  const save = () => {
-    if (!text.trim()) {
-      setBad(false);
-      if (value !== undefined) onSave(undefined);
-      return true;
-    }
-    const v = parseNum(text);
-    const ok = v !== null && v <= max;
-    setBad(!ok);
-    if (ok && v !== value) onSave(v);
-    else if (ok) setText(shown);
-    return ok;
-  };
-  return (
-    <input
-      className={'numbox' + (bad ? ' bad' : '')}
-      inputMode="decimal"
-      autoComplete="off"
-      aria-label={label}
-      aria-invalid={bad}
-      title={bad ? `اكتب رقمًا من ٠ إلى ${num(max)}` : undefined}
-      data-group={group}
-      value={text}
-      onFocus={(e) => e.target.select()}
-      onChange={(e) => setText(digits(e.target.value))}
-      onBlur={save}
-      onKeyDown={(e) => {
-        if (e.key !== 'Enter' || !save() || !group) return;
-        const all = [...document.querySelectorAll<HTMLInputElement>('input.numbox')].filter((x) => x.dataset.group === group);
-        all[all.indexOf(e.currentTarget) + 1]?.focus();
-      }}
-    />
-  );
-}
 
 /** تاريخ يُختار من التقويم ويُكتب بالأرقام العربية (المتصفح يكتب خانته بالأرقام الغربية فتُخفى) */
 function DateBox({ value, label, onSave }: { value: string; label: string; onSave: (v: string) => void }) {

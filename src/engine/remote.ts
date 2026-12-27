@@ -8,6 +8,7 @@
  * الرسائل لا تحمل إلا رقم الشريحة وعنوانها والملاحظات والنقاط.
  */
 import type { DataConnection, Peer, PeerOptions } from 'peerjs';
+import type { Item, RecordCmd } from './record';
 
 /**
  * PeerJS ملف مستقل بجانب الدروس (dist/peerjs.min.js) يُحمَّل عند تشغيل التحكم من الجوال فقط:
@@ -109,6 +110,8 @@ export type RemoteCmd =
   | { c: 'starRemove'; s: string; d: number }
   /** غياب اليوم لطالب (يُلغى بالضغط ثانيةً) */
   | { c: 'absent'; s: string }
+  /** كشف المتابعة ليوم الحصة: العذر والواجب ودرجات النشاط والدرجات الإضافية */
+  | { c: 'record'; r: RecordCmd }
   /** يُرجع طالبًا واحدًا إلى العجلة */
   | { c: 'wheelReturn'; s: string }
   /** هل يخرج الاسم من العجلة بعد ظهوره */
@@ -224,6 +227,13 @@ export interface RemoteState {
   mins?: number[];
   /** فريق كل طالب في stars.list بالترتيب نفسه (−١ بلا فريق) */
   teamOf?: number[];
+  /** كشف اليوم للفصل المختار، والقوائم بترتيب stars.list. failed: رفض المتصفح الحفظ */
+  record?: {
+    exc: (0 | 1)[];
+    items: { id: string; kind: Item['kind']; title: string; out: number; m: (number | null)[] }[];
+    bonus: { id: string; s: string; n: number; why: string }[];
+    failed?: boolean;
+  };
   /** من أخذوا دورهم في جولة هذا الأسبوع، وهل يخرج الاسم بعد ظهوره */
   wheelOut?: string[];
   wheelRemove?: boolean;

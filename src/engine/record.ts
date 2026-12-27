@@ -527,3 +527,47 @@ export function put<T>(m: Record<string, T>, key: string, v: T | undefined): Rec
   else n[key] = v;
   return n;
 }
+
+export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/** رصد من الجوال أثناء الدرس، ليوم الحصة وفصلها */
+export type RecordCmd =
+  | { a: 'add'; id: string; kind: Item['kind']; title: string; out: number }
+  /** حال الواجب أو درجة النشاط؛ بلا v تُمسح الدرجة */
+  | { a: 'set'; id: string; s: string; v?: number }
+  /** الدرجة كاملة لكل حاضر لم تُكتب درجته */
+  | { a: 'fill'; id: string }
+  | { a: 'drop'; id: string }
+  | { a: 'excuse'; s: string; on: boolean }
+  | { a: 'bonus'; id: string; s: string; n: number; why: string }
+  | { a: 'unbonus'; id: string };
+
+/** يطبّق رصد الجوال على الكشف. ما لا يخص هذا الفصل وهذا اليوم، أو قيمته خارج حدّها، لا يغيّر شيئًا */
+export function applyRecord(d: RecordData, c: RecordCmd, k: string, day: string, students: string[], away: string[]): RecordData {
+  const good = (n: unknown, max: number): n is number => typeof n === 'number' && n > 0 && n <= max;
+  const text = (t: unknown, or: string) => digits(String(t ?? '').trim().slice(0, 60)) || or;
+  const mine = (i: { id: string; k: string; day: string }) => i.k === k && i.day === day && 'id' in c && i.id === c.id;
+  const item = (f: (i: Item) => Item) => (d.items.some(mine) ? { ...d, items: d.items.map((i) => (mine(i) ? f(i) : i)) } : d);
+  switch (c.a) {
+    case 'add':
+      if (d.items.some((i) => i.id === c.id) || !good(c.out, 1000)) return d;
+      return { ...d, items: [...d.items, c.kind === 'hw' ? { id: c.id, k, day, kind: 'hw', title: text(c.title, 'واجب'), out: 1, m: {} } : { id: c.id, k, day, kind: 'task', title: text(c.title, 'نشاط'), out: c.out, m: {} }] };
+    case 'set':
+      if (!students.includes(c.s)) return d;
+      return item((i) => (c.v === undefined || (i.kind === 'hw' ? [1, 0.5, 0, -1].includes(c.v) : c.v === 0 || good(c.v, i.out)) ? { ...i, m: put(i.m, c.s, c.v) } : i));
+    case 'fill':
+      return item((i) => (i.kind === 'task' ? { ...i, m: { ...Object.fromEntries(students.filter((s) => !away.includes(s)).map((s) => [s, i.out])), ...i.m } } : i));
+    case 'drop':
+      return { ...d, items: d.items.filter((i) => !mine(i)) };
+    case 'excuse':
+      if (!students.includes(c.s)) return d;
+      return { ...d, exc: put(d.exc, `${k}|${c.s}|${day}`, c.on ? 1 : undefined) };
+    case 'bonus':
+      if (d.bonus.some((b) => b.id === c.id) || !students.includes(c.s) || !good(c.n, 60)) return d;
+      return { ...d, bonus: [...d.bonus, { id: c.id, k, s: c.s, day, n: c.n, why: text(c.why, '') }] };
+    case 'unbonus':
+      return { ...d, bonus: d.bonus.filter((b) => !mine(b)) };
+    default:
+      return d;
+  }
+}

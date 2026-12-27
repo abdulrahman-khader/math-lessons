@@ -6,6 +6,7 @@ import { num } from './digits';
 import { SECTION_NAMES, TEAM_COLORS, V2_TEAM_COLORS } from './sections';
 import { sBad, setMuted, sGood, sStar } from './sound';
 import { type StarEvent, absentToday, setStarPlace, setStarTeam, hadTurn, newRound, useStars, tally, weekStart } from './stars';
+import { applyRecord, dayKey, hwOf, useRecord, type Item } from './record';
 import { useSaved } from './store';
 import { classesOf, gradeOf, setClass, setGrade, shuffleTeams, useRoster, type Klass } from './classes';
 import { ClassesModal, GroupsModal } from './components/Classes';
@@ -74,6 +75,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
   };
   /* نجم الأسبوع: مشترك بين كل الدروس، لطلاب الفصل المختار */
   const { events: starEvents, picks: starPicks, add: addStarEvent, pick: logPick, unpick, groupMarks, drop: dropStar, edit: editStars, undo: undoStar, remove: removeStar, toggleAbsent } = useStars();
+  const { data: record, update: updateRecord, failed: recordFailed } = useRecord();
   const starPlace = `${lesson.meta.shortTitle} ${lesson.meta.code}`;
   useEffect(() => setStarPlace(starPlace), [starPlace]);
   const absent = klass ? klass.students.filter((n) => absentToday(starEvents, klass.id, n)) : [];
@@ -376,7 +378,13 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         setTeamPodium(c.open && st.nTeams > 1);
         break;
       case 'absent':
-        if (klass?.students.includes(c.s)) toggleAbsent(klass.id, c.s);
+        if (klass?.students.includes(c.s)) {
+          toggleAbsent(klass.id, c.s);
+          updateRecord((d) => applyRecord(d, { a: 'excuse', s: c.s, on: false }, klass.id, dayKey(Date.now()), klass.students, absent));
+        }
+        break;
+      case 'record':
+        if (klass) updateRecord((d) => applyRecord(d, c.r, klass.id, dayKey(Date.now()), klass.students, absent));
         break;
       case 'starRemove':
         if (klass?.students.includes(c.s)) removeStar(klass.id, c.s, c.d > 0 ? 1 : -1);
@@ -528,6 +536,16 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         teamPodium,
       };
       if (klass && state.stars) state.teamOf = state.stars.list.map(([n]) => (n in klass.team && klass.team[n] < st.nTeams ? klass.team[n] : -1));
+      if (klass && state.stars) {
+        const day = dayKey(Date.now());
+        const names = state.stars.list.map(([n]) => n);
+        state.record = {
+          exc: names.map((n) => (record.exc[`${klass.id}|${n}|${day}`] ? 1 : 0)),
+          items: record.items.filter((i) => i.k === klass.id && i.day === day).map(({ id, kind, title, out, m }) => ({ id, kind, title, out, m: names.map((n) => (kind === 'hw' ? hwOf({ m } as Item, n, absent.includes(n)) : m[n] ?? null)) })),
+          bonus: record.bonus.filter((b) => b.k === klass.id && b.day === day).map(({ id, s, n, why }) => ({ id, s, n, why })),
+          ...(recordFailed ? { failed: true } : {}),
+        };
+      }
       state.slides = slideTitles(mainRef.current, slides.length).map((t, i) => [t, sections.findIndex((o) => i >= o.first && i <= o.last)] as [string, number]);
       // خادم الرسائل يقبل ٤ ك.ب للرسالة: تُقصَّر الملاحظات إن لزم
       const size = () => new Blob([JSON.stringify({ state })]).size;
@@ -537,7 +555,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
       // عبر الخادم (بلا اتصال مباشر) تُجمَّع التحديثات أكثر حفاظًا على حصة الرسائل
     }, direct ? 40 : 1500);
     return () => clearTimeout(t);
-  }, [remoteOn, phoneSeen, direct, cur, slideTick, timer.show, timer.run, timer.gen, timer.left, st.scores, st.names, st.nTeams, st.timerView, plan, wheelOpen, wheelResult, slides, sections, lesson, classes, klass, starPicks, answer, round, wheelMode, teamTurns, starsOpen, starEvents, wheelRemove, teamFilter, teamsShown, board, teamPodium]);
+  }, [remoteOn, phoneSeen, direct, cur, slideTick, timer.show, timer.run, timer.gen, timer.left, st.scores, st.names, st.nTeams, st.timerView, plan, wheelOpen, wheelResult, slides, sections, lesson, classes, klass, starPicks, answer, round, wheelMode, teamTurns, starsOpen, starEvents, record, recordFailed, wheelRemove, teamFilter, teamsShown, board, teamPodium]);
 
   const enableRemote = (on: boolean) => {
     setRemoteEnabled(on);

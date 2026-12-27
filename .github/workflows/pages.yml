@@ -35,10 +35,14 @@ jobs:
           key: dist-${{ github.sha }}
           restore-keys: dist-
       - run: node scripts/ci-build.mjs
+      # ما يُنشر مقفل بكلمة السر (Settings ← Secrets ← SITE_PASSWORD). بلا كلمة سر يتوقف النشر
+      - run: node scripts/lock.mjs dist site
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
 
   deploy:
     needs: [build, test]
@@ -63,10 +67,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      # الدروس قبل القفل، كما حفظها build
+      - uses: actions/cache/restore@v4
         with:
-          name: github-pages
-      - run: mkdir -p dist && tar -xf artifact.tar -C dist && rm artifact.tar
+          path: dist
+          key: dist-${{ github.sha }}
+          fail-on-cache-miss: true
       # الاختبارات تستعمل Google Chrome المثبّت مسبقًا على مشغّلات GitHub
       - run: node scripts/test.mjs --no-build
         env:

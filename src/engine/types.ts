@@ -1,3 +1,4 @@
+import { SECTION_NAMES } from './sections';
 import type { ReactNode } from 'react';
 import { hasWesternDigits } from './digits';
 
@@ -44,9 +45,13 @@ export interface Lesson {
   /** وصف قصير لكل قسم في فهرس الصفحة الرئيسية */
   sectionDesc: Partial<Record<SectionKey, string>>;
   slides: SlideDef[];
+  /** أسماء أخرى لأقسام الدرس: في المراجعة الشاملة كل قسم فصل من الكتاب */
+  sectionNames?: Partial<Record<SectionKey, string>>;
 }
 
 export function defineLesson(l: Lesson): Lesson {
+  // ملف HTML فيه درس واحد، فتغيير الأسماء هنا يصل إلى الشاشة والجوال معًا
+  Object.assign(SECTION_NAMES, l.sectionNames);
   const check = (s: string, where: string) => {
     if (hasWesternDigits(s)) throw new Error(`أرقام غربية في ${where}: "${s}". اكتبها بالأرقام الهندية-العربية.`);
   };

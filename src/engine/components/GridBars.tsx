@@ -13,16 +13,16 @@ export interface GridBar {
 /**
  * أعمدة من مربعات. أفقي: التسمية يمينًا والمربعات تمتد يسارًا والأعداد تحتها.
  * رأسي: الأعمدة تصعد والأعداد على الجانب. reveal: مربعات العمود i تُلوَّن مع خطوة فيها hl ‹v{i}›،
- * والعمود i يُبرز بمفتاح p{i}.
+ * والعمود i يُبرز بمفتاح p{i}. colored: ألوان الأعمدة كما في الكتاب.
  */
-export function GridBars({ title, bars, max, vertical, catTitle, valTitle, reveal, tone = '#cfe0f5' }: {
-  title: ReactNode; bars: GridBar[]; max: number; vertical?: boolean; catTitle?: ReactNode; valTitle?: ReactNode; reveal?: boolean; tone?: string;
+export function GridBars({ title, bars, max, vertical, catTitle, valTitle, reveal, colored, tone = '#cfe0f5' }: {
+  title: ReactNode; bars: GridBar[]; max: number; vertical?: boolean; catTitle?: ReactNode; valTitle?: ReactNode; reveal?: boolean; colored?: boolean; tone?: string;
 }) {
   const { activeHl: allHl, nowHl } = useSlide();
   const v2 = useV2();
   // التصميم الجديد: أعمدة محايدة اللون، ولا يُبرز إلا ما تتحدث عنه الخطوة الحالية؛ الكشف التدريجي يبقى على كل الخطوات الظاهرة
   const activeHl = v2 ? nowHl : allHl;
-  const fill = (b: GridBar) => (v2 ? { background: '#5b6b84' } : { background: b.color });
+  const fill = (b: GridBar) => (v2 && !colored ? { background: '#5b6b84' } : { background: b.color });
   const box = v2 ? undefined : { background: tone };
   const filled = (i: number) => (!reveal || allHl.has(`v${i}`) ? bars[i].n : 0);
   const ticks = Array.from({ length: max + 1 }, (_, k) => k);

@@ -11,7 +11,7 @@ import { Ctrls, NextButton, Step, TimerButton } from './Steps';
 const TABS = { ready: 'أَسْتَعِدُّ', check: 'أَتَأَكَّدُ', practice: 'أَتَدَرَّبُ' };
 
 /** وسم القسم كما في الكتاب: أزرق لـ«أستعد»، وأحمر لـ«أتأكد» و«أتدرب» */
-export function BookTab({ kind, page }: { kind: keyof typeof TABS; page: string }) {
+export function BookTab({ kind, page, label }: { kind: keyof typeof TABS; page: string; label?: string }) {
   return (
     <div className="bkhead">
       <h2 className={'bktab ' + kind}>
@@ -27,7 +27,7 @@ export function BookTab({ kind, page }: { kind: keyof typeof TABS; page: string 
             )}
           </svg>
         )}
-        <span>{TABS[kind]}</span>
+        <span>{label ?? TABS[kind]}</span>
       </h2>
       <span className="bkpage">{page}</span>
     </div>

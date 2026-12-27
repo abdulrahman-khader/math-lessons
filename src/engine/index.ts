@@ -42,4 +42,6 @@ export { TenOnes, TensCard, PlaceSum, PlaceCard, RegroupTable, PlaceMat, Regroup
 export { ValueCard, OnesTensCard, WriteBlocksCard, WordNumCard, JarCard, SeqCard, CompareCard, GrowCard, HundredChart, JarPair, SeqLine, TenFrames, ThreeCard, ValueQ, FormQ, OrderQ, NearQ, Thousands, PeriodTable } from './components/Numbers';
 export { Buy, shop, total, change, diff, missing, many, estTotal, estDiff, enough, manyChange, estMany, exact, items, riyal, notesFor, Banknote, type ShopQ, type ShopItem, type ShopStep } from './components/Shop';
 export { BookTab, BookLine, BookFill, BookLines, BookRoundSum, BookRow, BookCloud, BookText, BookTable, BookReady, RoundHill, WritePage } from './components/BookPage';
+export { Big, Col, Hops, Area, Under } from './components/ReviewPics';
+export { reviewSlides, ReviewSummary, BookFact, BookPick, BookGrid, type ReviewLesson, type ReviewQ } from './components/Review';
 export { Digit, Character } from './components/DigitPeople';

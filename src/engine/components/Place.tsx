@@ -19,7 +19,7 @@ const T = (x: number) => Math.floor(x / 10) % 10;
 const O = (x: number) => x % 10;
 
 /** مجموعات من العشرات والآحاد، الأولى يمينًا كما تُقرأ الجملة. cross: [عشرات، آحاد] مشطوبة من المجموعة الأولى كما في الكتاب */
-export function TenOnes({ values, big, cross }: { values: number[]; big?: boolean; cross?: [number, number] }) {
+export function TenOnes({ values, big, cross, loose = 0 }: { values: number[]; big?: boolean; cross?: [number, number]; /** آحاد زيادة على ٩ بعد تفكيك عشرة */ loose?: number }) {
   const x = (kind: 'ten' | 'one', k: number, n: number, take: number) => <span key={k} className={'xb' + (k >= n - take ? ' on' : '')}><Block kind={kind} /></span>;
   return (
     <div className={'tenones' + (big ? ' big' : '')} role="img" aria-label={values.map((v) => num(v)).join(' و')}>
@@ -33,6 +33,7 @@ export function TenOnes({ values, big, cross }: { values: number[]; big?: boolea
           </div>
         );
       })}
+      {loose > 0 && <div className="tgroup"><div className="bones">{Array.from({ length: loose }, (_, k) => x('one', k, loose, 0))}</div></div>}
     </div>
   );
 }

@@ -1295,3 +1295,136 @@ body.flow .alabel { min-width: 0; }
 @media (prefers-reduced-motion: reduce) {
   .bkhill:has(.lowx.shown) .b1, .bkhill:has(.highx.shown) .b2, .bkhill:has(.five.step.shown) .b3 { animation: none; transform: translate(var(--dx), var(--dy)); }
 }
+
+/* مراجعة الدروس بشكل الكتاب: كبسولة الرقم الزرقاء، إطار «أستعد» الأخضر، ثم «أتأكد» وسؤال أو سؤالان بينهما خط أصفر */
+.rvhead { flex: none; display: flex; align-items: center; gap: 20px; }
+.rvcode { flex: none; display: grid; place-items: center; min-inline-size: 132px; block-size: 58px; padding: 8px 18px 0; border: 4px solid #9db9ea; border-radius: 999px; background: linear-gradient(#2f6fd0, #143f8f); color: #fff; font-size: 36px; font-weight: 700; line-height: 1; }
+#app[data-design="v2"] .rvhead h2 { margin: 0; color: #1d57a6; font-size: 44px; line-height: 1.4; }
+.rvask { flex: none; display: flex; align-items: center; gap: 24px; }
+.rvqs { flex: 1; min-block-size: 0; display: grid; }
+.rvqs.n2 { grid-template-columns: 1fr 1fr; }
+.rvq { min-inline-size: 0; display: flex; align-items: flex-start; gap: 18px; padding: 8px 24px 0; }
+.rvq + .rvq { border-inline-start: 5px solid #fcc917; }
+.rvqb { flex: 1; min-inline-size: 0; display: grid; justify-items: start; align-content: start; gap: 14px; }
+.rvqb p { margin: 0; font-size: 46px; font-weight: 700; line-height: 1.7; }
+.rvfact { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px 14px; font-size: 62px; font-weight: 700; line-height: 1.5; }
+.rvblank { display: inline-grid; place-items: center; min-inline-size: 110px; border-block-end: 5px solid #1a1a1a; }
+.rvcircle { align-self: center; display: inline-grid; place-items: center; inline-size: 84px; block-size: 84px; border: 5px solid #1a1a1a; border-radius: 50%; line-height: 1; }
+.rvpick { display: flex; flex-wrap: wrap; gap: 20px 40px; font-size: 54px; font-weight: 700; line-height: 1.5; }
+.rvpick > span { position: relative; padding: 4px 26px 0; }
+#app[data-design="v2"] .rvpick .step.rvring { position: absolute; inset: 0; display: block; margin: 0; border: 6px solid var(--ans); border-radius: 50%; visibility: hidden; }
+#app[data-design="v2"] .rvpick .step.rvring.shown { visibility: visible; }
+.rvtable { inline-size: auto; }
+.rvtable th { background: #cfe3fb; text-align: start; }
+.rvtable td { inline-size: auto; min-inline-size: 110px; }
+
+.rvqb .tally { font-size: 100px; }
+.rvqb .psum, .rvqb .vmul, .rvqb .vmul2 { zoom: 1.35; }
+.rvqb .tenones, .rvqb .jars { zoom: 1.3; }
+/* خانات الجمع والطرح كما في الكتاب: الناتج بلا إطار، ومربع أزرق صغير لإعادة التجميع */
+#app[data-design="v2"] .rvqb .psum { font-size: 50px; line-height: 1.1; }
+#app[data-design="v2"] .rvqb .psum .blank.box { min-block-size: 54px; border: 0; background: none; font-size: 50px; }
+#app[data-design="v2"] .rvqb .psum .pc .blank.box { min-block-size: 40px; border: 3px solid #4f9be0; border-radius: 4px; font-size: 28px; }
+#app[data-design="v2"] .rvqb .psum .blank.box::before { content: none !important; }
+#app[data-design="v2"] .rvqb .psum .blank.box .step.bv.shown { color: var(--ans); }
+.rvqb .bkround { grid-template-rows: 82px 82px 6px 92px; font-size: 64px; }
+
+/* شريحة الشرح: المثال فوق، والخطوات يمينًا، والرسم يسارًا يتغير مع كل خطوة */
+.rvex { padding: 12px; }
+.rvex > aside { inline-size: 230px; padding: 14px 16px; font-size: 27px; line-height: 1.7; }
+.rvex .bkbody { padding: 14px 26px 10px; justify-content: flex-start; gap: 14px; }
+.rvextitle { flex: none; display: flex; align-items: flex-start; gap: 18px; font-size: 42px; font-weight: 700; line-height: 1.65; }
+.rvextitle > b { flex: none; padding: 5px 24px 0; border-radius: 14px; background: #1d57a6; color: #fff; font-size: 34px; line-height: 1.7; }
+.rvexmain { flex: 1; min-block-size: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; border-block-start: 4px solid #fcc917; padding-block-start: 12px; }
+.rvexmain ol { margin: 0; padding: 0; list-style: none; display: grid; align-content: start; gap: 20px; }
+#app[data-design="v2"] .rvexmain .step.bv { display: flex; align-items: flex-start; gap: 16px; visibility: hidden; color: var(--ink); font-size: 44px; font-weight: 700; line-height: 1.6; }
+#app[data-design="v2"] .rvexmain .step.bv.shown { visibility: visible; }
+.rvexmain .step.bv > b { flex: none; display: grid; place-items: center; inline-size: 50px; block-size: 50px; margin-block-start: 4px; padding-block-start: 7px; border-radius: 50%; background: #f5a623; color: #fff; font-size: 32px; line-height: 1; }
+.rvframes { min-inline-size: 0; display: grid; }
+.rvframes > div { grid-area: 1 / 1; min-inline-size: 0; display: grid; place-items: center; place-content: center; grid-template-columns: minmax(0, auto); visibility: hidden; }
+.rvframes > div.on { visibility: visible; }
+.rvframes > div:not(.on) * { visibility: hidden !important; }
+.rvframes .cubes, .rvframes .rvhops { inline-size: 580px; max-inline-size: 100%; block-size: auto; }
+.rvframes .rvarea { inline-size: 540px; max-inline-size: 100%; }
+.rvframes svg text { font-family: var(--body); }
+.rvframes .tally { font-size: 120px; }
+.rvframes .gbars, .rvframes .picg { font-size: 30px; }
+.rvframes .chart, .rvframes .chart > svg { inline-size: 590px; max-inline-size: 100%; }
+.rvqpic .chart, .rvqpic .chart > svg { inline-size: 500px; }
+.rvframes .step.bv > span, .rvexmain li span, .rvextitle span { text-wrap-style: balance; }
+.rvframes .tally, .rvqb .tally { overflow: visible; }
+.rvframes .pie { inline-size: 420px; }
+.rvframes .bag { inline-size: 340px; }
+.rvframes .tenones, .rvframes .jars { zoom: 1.6; }
+.rvframes .tframes { zoom: 1.35; }
+.rvframes .bktable td { min-inline-size: 84px; }
+.rvframes table.data { font-size: 34px; }
+#app[data-design="v2"] .rvframes table.ptable th, #app[data-design="v2"] .rvframes table.ptable td { padding: 6px 7px; }
+#app[data-design="v2"] .rvframes table.ptable td { font-size: 46px; }
+#app[data-lesson^="g4"] .rvexmain .step.bv.bv.bv { font-size: 40px; }
+.rvframes .hundred { zoom: 1.02; }
+.rvunder { display: grid; justify-items: center; gap: 22px; }
+.rvbig { display: grid; justify-items: center; gap: 14px; font-size: 78px; font-weight: 700; line-height: 1.5; }
+.rvbig.sm { font-size: 58px; }
+.rvbig > div { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 16px; }
+.rvbig mark { padding: 6px 14px 0; border-radius: 8px; background: #ffee58; color: var(--ink); }
+.rvbig s { color: #9aa3b2; text-decoration-color: #e4231f; text-decoration-thickness: 5px; }
+.rvcol { --cw: 88px; direction: ltr; display: grid; justify-items: center; align-items: center; font-size: 80px; font-weight: 700; line-height: 1.2; }
+.rvcol > i { grid-column: 1 / -1; inline-size: 100%; block-size: 5px; background: var(--ink); }
+.rvcol > b { justify-self: stretch; padding: 4px 2px 0; font-size: 21px; line-height: 1.6; text-align: center; }
+.rvcol > b.o { background: #c2e8cd; }
+.rvcol > b.t { background: #fbd6ab; }
+.rvcol .rvroom { block-size: 48px; }
+.rvcol .rvroom2 { block-size: 96px; }
+.rvcol .rvup { color: #e4231f; font-size: 36px; line-height: 1.2; }
+.rvcol .now { border-radius: 8px; background: #fff2a0; }
+.rvcol .cut { position: relative; color: #9aa3b2; }
+.rvcol .cut::after { content: ""; position: absolute; inset-inline: -4px; inset-block-start: 42%; block-size: 5px; background: #e4231f; transform: rotate(-35deg); }
+.rvcol .ok { color: var(--ans); }
+#app[data-design="v2"] .rvcol .step.bv { display: inline; visibility: hidden; color: var(--ans); font-weight: 700; }
+#app[data-design="v2"] .rvcol .step.bv.shown { visibility: visible; }
+.rvqpic { flex: none; display: grid; place-items: center; }
+.rvqpic .gbars, .rvqpic .picg { font-size: 25px; }
+
+/* الضرب الرأسي في الأسئلة: الناتج أخضر بلا صندوق، والمرفوع أحمر */
+#app[data-design="v2"] .rvqb .vmul .vres .blank.box { min-width: 0; min-height: 64px; border: 0; background: none; font-size: 52px; }
+#app[data-design="v2"] .rvqb .vmul .vres .blank.box::before { content: none !important; }
+#app[data-design="v2"] .rvqb .vmul .vres .blank.box .step.bv.shown { color: var(--ans); }
+#app[data-design="v2"] .rvqb .vmul .vc .blank.box .step.bv.shown { color: #e4231f; }
+
+/* ألوان كتاب الصف الرابع: لافتة حمراء ورقم في كبسولة زرقاء، بطاقة خضراء للفكرة، شريط «تأكد» الأحمر، وأرقام حمراء مستديرة */
+#app[data-lesson^="g4"] .rvhead { padding: 8px 16px; border-radius: 18px; background: linear-gradient(90deg, #fff6dc, #ffd98a 70%, #f7b733); }
+#app[data-lesson^="g4"] .rvcode { border-color: #d8232a; }
+#app[data-lesson^="g4"] .rvex { background: #f7c948; }
+#app[data-lesson^="g4"] .rvex > aside { border: 10px solid #4fa845; background: #fbfde8; }
+#app[data-lesson^="g4"] .rvexmain { border-block-start-color: #f7c948; }
+#app[data-lesson^="g4"] .rvexmain .step.bv > b { background: #1d57a6; }
+#app[data-lesson^="g4"] .rvask { border-radius: 14px; }
+#app[data-lesson^="g4"] .rvpick { gap: 20px 16px; font-size: 46px; }
+#app[data-look="book"] .rvblank { min-inline-size: 92px; }
+#app[data-lesson^="g4"] .bknum { border-radius: 50%; background: #d8232a; }
+
+/* صفحة الفصل: شريط أزرق ودائرة حمراء كما في الكتاب، ثم فهرس دروسه */
+.rvch { flex: 1; min-block-size: 0; display: flex; flex-direction: column; gap: 22px; }
+.rvch header { flex: none; display: flex; align-items: center; gap: 28px; padding: 16px 32px; border-radius: 22px; background: linear-gradient(#2f6fd0, #1a4a9c); }
+#app[data-design="v2"] .rvch h2 { margin: 0; color: #fff; font-size: 52px; line-height: 1.5; }
+.rvchn { flex: none; display: grid; place-items: center; align-content: center; inline-size: 112px; block-size: 112px; border: 5px solid #fff; border-radius: 50%; background: #d8232a; color: #fff; font-size: 52px; font-weight: 700; line-height: 1.05; }
+.rvchn small { font-size: 20px; line-height: 1.3; }
+.rvch ol { flex: 1; min-block-size: 0; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 12px 40px; }
+.rvch li button { inline-size: 100%; min-block-size: 92px; display: flex; align-items: center; gap: 20px; padding: 6px 12px; border: 0; border-block-end: 4px dotted #9aa3b2; background: none; color: var(--ink); font-family: var(--body); font-size: 34px; font-weight: 700; line-height: 1.45; text-align: start; cursor: pointer; }
+.rvch li b { flex: none; min-inline-size: 104px; color: #c8161d; }
+
+.rvsum { flex: 1; min-block-size: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 16px; }
+.rvsum section { min-inline-size: 0; padding: 12px 20px; border: 8px solid #6dbb3a; border-radius: 22px; background: #fff; font-size: 36px; font-weight: 600; line-height: 1.75; }
+.rvsum p { margin: 0; }
+#app[data-design="v2"] .rvsum h3 { display: flex; align-items: center; gap: 12px; margin: 0 0 4px; color: #1d57a6; font-size: 32px; line-height: 1.4; }
+.rvsum h3 span { flex: none; display: grid; place-items: center; inline-size: 48px; block-size: 48px; padding-block-start: 6px; border-radius: 50%; background: #d8232a; color: #fff; line-height: 1; }
+
+@media (max-width: 700px) {
+  .rvhead, .rvask, .rvex { flex-wrap: wrap; }
+  .rvex > aside { inline-size: 100%; }
+  .rvexmain { grid-template-columns: minmax(0, 1fr); }
+  .rvqs.n2, .rvch ol, .rvsum { grid-template-columns: 1fr; grid-template-rows: none; }
+  .rvq + .rvq { border-inline-start: 0; border-block-start: 5px solid #fcc917; }
+  .rvhead h2, .rvch h2 { min-inline-size: 0; }
+}

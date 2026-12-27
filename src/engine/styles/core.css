@@ -211,6 +211,11 @@ body.flow #timerw { position: fixed; }
 .wheel2 canvas { block-size: 96cqb; inline-size: 96cqb; max-inline-size: 58cqi; max-block-size: 58cqi; cursor: pointer; touch-action: manipulation; }
 .wheel2 canvas:focus-visible { outline: 4px solid #13213b; outline-offset: 8px; border-radius: 50%; }
 .wname { margin: 0; text-align: center; font-size: min(15cqb, 9cqi); font-weight: 700; line-height: 1.5; color: #c3cad6; overflow-wrap: anywhere; }
+.wans { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; grid-column: 2; align-self: start; }
+.wheel2:has(.wans) canvas { grid-row: 1 / 3; }
+.wheel2:has(.wans) .wname { align-self: end; }
+a.btn { text-decoration: none; }
+.wans .btn { font-size: 26px; }
 .wname.moving { color: #7b8698; }
 .wname.done { color: #13213b; }
 .wname.done span { display: inline-block; animation: wpop .45s cubic-bezier(.3, 1.6, .5, 1); }
@@ -234,12 +239,6 @@ body.flow #timerw { position: fixed; }
 @keyframes starin { 0% { transform: scale(0) rotate(-220deg); } 100% { transform: none; } }
 @keyframes starbeat { 50% { transform: scale(1.07); } }
 /* موجة تتسع من النجمة لحظة وصولها */
-.cheer-stars { position: absolute; inset-block: 0; inset-inline: -150%; display: flex; align-items: center; justify-content: center; gap: 1cqmin; }
-.cheer-stars .cheer-svg { flex: none; inline-size: 40cqmin; block-size: 40cqmin; }
-.cheer-stars[data-n="2"] .cheer-svg { inline-size: 34cqmin; block-size: 34cqmin; }
-.cheer-stars[data-n="3"] .cheer-svg { inline-size: 28cqmin; block-size: 28cqmin; }
-.cheer-stars[data-n="4"] .cheer-svg { inline-size: 22cqmin; block-size: 22cqmin; }
-.cheer-stars:not([data-n="1"]) ~ .cheer-ring, .cheer-ring:has(~ .cheer-stars:not([data-n="1"])) { display: none; }
 .cheer-ring { position: absolute; inset: 15%; border-radius: 50%; border: 1.4cqmin solid var(--cc, #f5b400); opacity: 0; animation: ring .9s ease-out .35s; }
 @keyframes ring { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
 .cheer-msg { margin-block-start: 1cqb; font-size: 6cqb; font-weight: 700; line-height: 1.4; color: var(--cc, #b07800); animation: up .5s ease-out .45s both; }

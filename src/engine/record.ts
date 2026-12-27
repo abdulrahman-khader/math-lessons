@@ -36,7 +36,7 @@ export interface Rules {
   part: number;
   hw: number;
   task: number;
-  /** كم نجمة في الأسبوع تعطي درجة المشاركة كاملة */
+  /** الأسابيع القديمة (نجوم): كم نجمة في الأسبوع تعطي درجة المشاركة كاملة */
   starsFull: number;
   /** ما تنقصه الغلطة الواحدة من درجة الأسبوع */
   badCut: number;
@@ -66,6 +66,12 @@ export interface RecordData {
   school: School;
   terms: Term[];
   cur: string;
+  /** توقيع المعلم على الشهادات (صورة شفافة)؛ في هذا المتصفح ونسخته الاحتياطية فقط، لا في ملفات الموقع */
+  sign?: string;
+  /** رقم الأسبوع الدراسي المكتوب في الشهادات إن غيّره المعلم: يوم بداية أسبوع النجوم ← الرقم */
+  certNo?: Record<string, number>;
+  /** شكل الشهادة لكل صف: g2 ← معرّف الشكل في certs.js */
+  certStyle?: Record<string, string>;
   rules: Rules;
   /** غياب بعذر: فصل|طالب|يوم */
   exc: Record<string, 1>;
@@ -79,6 +85,8 @@ export interface RecordData {
   off: Record<string, 1>;
   /** الفترات المسجّلة: ترم|فترة|فصل ← يوم التسجيل. تُحسب أعمالها من ٤٠ على ما رُصد حتى ذلك اليوم */
   closed: Record<string, string>;
+  /** أعمال السنة كتبها المعلم مجموعًا واحدًا (للكل أو لطالب): ترم|فترة|فصل|طالب. تُقسم على مربعات الكشف العشرة */
+  flat: Record<string, number>;
   /** آخر نسخة احتياطية */
   saved?: number;
 }
@@ -105,6 +113,7 @@ const fresh = (): RecordData => ({
   exam: {},
   off: {},
   closed: {},
+  flat: {},
 });
 
 // ——— التواريخ: اليوم نصّ «٢٠٢٦-١٠-٢٢» بالتوقيت المحلي ———
@@ -152,13 +161,16 @@ export interface Week {
 export interface WeekMark {
   absent: number;
   excused: number;
+  /** مجموع درجات الأسبوع */
   stars: number;
+  /** أدواره في العجلة وحصص المجموعات: ما تُحسب منه المشاركة. null: أسبوع قديم بالنجوم */
+  turns: number | null;
   bad: number;
   hw: number[];
   tasks: { title: string; got: number; out: number }[];
   bonus: number;
   /** نسبة كل بند من ١؛ أسبوع بلا مهمة: null، ووزنها يذهب لبقية البنود */
-  part: { att: number; part: number; hw: number; task: number | null };
+  part: { att: number; part: number | null; hw: number; task: number | null };
   /** درجة الأسبوع قبل التقريب، من per */
   raw: number;
 }
@@ -166,6 +178,8 @@ export interface PeriodRow {
   /** درجة كل أسبوع كما تُكتب في الكشف؛ null: لا درجة */
   cells: (number | null)[];
   hand: boolean[];
+  /** المربعات العشرة حين يكتب المعلم المجموع بنفسه، بدل درجات الأسابيع */
+  flat?: number[];
   work: number | null;
   exam: number | null;
   total: number | null;
@@ -187,7 +201,9 @@ const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 /** بيانات فصل واحد مرتّبة للبحث السريع: طالب|يوم */
 export interface Index {
   k: string;
-  ev: Map<string, { stars: number; bad: number; absent: boolean }>;
+  ev: Map<string, { stars: number; turns: number; bad: number; absent: boolean }>;
+  /** أسابيع بنظام الدرجات (من الأحد) */
+  marks: Set<string>;
   /** الأيام التي سُجّل فيها شيء */
   days: Set<string>;
   items: Item[];
@@ -196,13 +212,16 @@ export interface Index {
 export function indexOf(d: RecordData, events: StarEvent[], k: string): Index {
   const ev: Index['ev'] = new Map();
   const days = new Set<string>();
+  const marks = new Set<string>();
   for (const e of events) {
     if (e.k !== k) continue;
     const day = dayKey(e.t);
     days.add(day);
     const id = `${e.s}|${day}`;
-    const c = ev.get(id) ?? { stars: 0, bad: 0, absent: false };
-    if (e.d > 0) c.stars++;
+    const c = ev.get(id) ?? { stars: 0, turns: 0, bad: 0, absent: false };
+    if (e.p !== undefined) marks.add(weekOf(day));
+    if (e.w === 'turn' || e.w === 'group') c.turns++;
+    if (e.d > 0) c.stars += e.p ?? 1;
     else if (e.d < 0) c.bad++;
     else c.absent = true;
     ev.set(id, c);
@@ -211,7 +230,7 @@ export function indexOf(d: RecordData, events: StarEvent[], k: string): Index {
   const bonus = d.bonus.filter((b) => b.k === k);
   for (const i of items) days.add(i.day);
   for (const b of bonus) days.add(b.day);
-  return { k, ev, days, items, bonus };
+  return { k, ev, marks, days, items, bonus };
 }
 
 /** حال واجب طالب: ما رصده المعلم، وإلا فالغائب معفى والحاضر حلّه */
@@ -222,6 +241,7 @@ export function weekMark(d: RecordData, ix: Index, s: string, week: string, per:
   let absent = 0;
   let excused = 0;
   let stars = 0;
+  let turns = 0;
   let bad = 0;
   const gone = new Set<string>();
   for (let i = 0; i < 7; i++) {
@@ -229,6 +249,7 @@ export function weekMark(d: RecordData, ix: Index, s: string, week: string, per:
     const c = ix.ev.get(`${s}|${day}`);
     if (!c) continue;
     stars += c.stars;
+    turns += c.turns;
     bad += c.bad;
     if (c.absent) {
       gone.add(day);
@@ -240,9 +261,11 @@ export function weekMark(d: RecordData, ix: Index, s: string, week: string, per:
   const hw = mine.filter((i) => i.kind === 'hw').map((i) => hwOf(i, s, gone.has(i.day))).filter((x) => x >= 0);
   const tasks = mine.filter((i) => i.kind === 'task' && i.m[s] !== undefined).map((i) => ({ title: i.title, got: i.m[s], out: i.out }));
   const bonus = ix.bonus.filter((b) => b.s === s && weekOf(b.day) === week).reduce((a, b) => a + b.n, 0);
+  const marks = ix.marks.has(week);
   const part = {
     att: clamp(1 - absent * r.absCut, 0, 1),
-    part: r.starsFull > 0 ? Math.min(1, stars / r.starsFull) : 1,
+    // الدرجات من عدد الفرص التي جاءته؛ والإضافية تعوّض ما فاته ولا تتعدى الكاملة. من لم تأته فرصة لا يُنقص عليه
+    part: marks ? (turns ? Math.min(1, stars / turns) : stars ? 1 : null) : r.starsFull > 0 ? Math.min(1, stars / r.starsFull) : 1,
     // لم يُسجَّل واجب في الأسبوع: درجة الواجب كاملة
     hw: hw.length ? mean(hw) : 1,
     task: tasks.length ? clamp(mean(tasks.map((t) => t.got / t.out)), 0, 1) : null,
@@ -256,8 +279,11 @@ export function weekMark(d: RecordData, ix: Index, s: string, week: string, per:
     w += r[key];
   }
   const raw = clamp((w ? sum / w : 1) * per - bad * r.badCut + bonus, 0, per);
-  return { absent, excused, stars, bad, hw, tasks, bonus, part, raw };
+  return { absent, excused, stars, turns: marks ? turns : null, bad, hw, tasks, bonus, part, raw };
 }
+
+/** يقسم مجموعًا على مربعات الكشف بأنصاف الدرجات، ومجموع المربعات هو المجموع نفسه: ٤٠ ← ٤ في كل مربع */
+export const spread = (v: number, n = COLS) => Array.from({ length: n }, (_, i) => half((v * (i + 1)) / n) - half((v * i) / n));
 
 export function weeksOf(d: RecordData, ix: Index, span: Span, today = dayKey(Date.now())): Week[] {
   const out: Week[] = [];
@@ -269,6 +295,37 @@ export function weeksOf(d: RecordData, ix: Index, span: Span, today = dayKey(Dat
     out.push({ id: w, state });
   }
   return out;
+}
+
+/** أسابيع الفصل الدراسي */
+export const TERM_WEEKS = 18;
+/** عدد أسابيع الدراسة من أول الفصل الدراسي حتى يوم، والإجازات لا تُعدّ */
+function weeksTo(d: RecordData, day: string): { from: string; n: number } | null {
+  const start = (t: Term) => t.p[0].from;
+  const term = d.terms.filter((t) => start(t) && weekOf(start(t)) <= day).sort((a, b) => start(b).localeCompare(start(a)))[0];
+  if (!term) return null;
+  const from = weekOf(start(term));
+  let n = 0;
+  for (let w = from; w <= day; w = addDays(w, 7)) if (!d.off[w]) n++;
+  return { from, n };
+}
+const inTerm = (n: number) => Math.min(TERM_WEEKS, Math.max(1, n));
+/** رقم الأسبوع الدراسي ليوم: من ١ إلى ١٨ */
+export const schoolWeek = (d: RecordData, day: string) => inTerm(weeksTo(d, day)?.n ?? 1);
+/** رقم الأسبوع في شهادات أسبوع نجوم يبدأ يوم `day` (خميس): تلقائي، وإن صحّحه المعلم مرة أكملت الأسابيع بعده من تصحيحه */
+export function certWeek(d: RecordData, day: string): number {
+  const me = weeksTo(d, addDays(day, 3));
+  if (!me) return d.certNo?.[day] ?? 1;
+  const fix = Object.keys(d.certNo ?? {}).filter((x) => x <= day && addDays(x, 3) >= me.from).sort().pop();
+  return inTerm(fix ? d.certNo![fix] + me.n - weeksTo(d, addDays(fix, 3))!.n : me.n);
+}
+const ONES = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+/** ترتيب الأسبوع بالكلمات: ١٥ ← «الخامس عشر» */
+export function ordinal(n: number): string {
+  if (n <= 10) return ONES[n] ?? '';
+  if (n < 20) return `${n === 11 ? 'الحادي' : ONES[n - 10]} عشر`;
+  const tens = n < 30 ? 'العشرون' : 'الثلاثون';
+  return n % 10 ? `${n % 10 === 1 ? 'الحادي' : ONES[n % 10]} و${tens}` : tens;
 }
 
 /**
@@ -302,9 +359,10 @@ export function period(d: RecordData, ix: Index, students: string[], term: Term,
       put += c;
       return c;
     });
-    const work = on ? Math.min(WORK, put + hands) : null;
+    const given = d.flat[`${term.id}|${p}|${ix.k}|${s}`] as number | undefined;
+    const work = given !== undefined ? half(given) : on ? Math.min(WORK, put + hands) : null;
     const exam = d.exam[`${term.id}|${p}|${ix.k}|${s}`] ?? null;
-    rows[s] = { cells, hand, work, exam, total: !closed || work === null || exam === null ? null : work + exam };
+    rows[s] = { cells, hand, ...(given !== undefined ? { flat: spread(given) } : {}), work, exam, total: !closed || work === null || exam === null ? null : work + exam };
   }
   return { weeks, per, soFar: half(on * per), rows, ...(closed ? { closed } : {}) };
 }
@@ -368,6 +426,18 @@ export function loadRecord(): RecordData {
     return fresh();
   }
 }
+/** الكشف المحفوظ الآن، دون إعادة قراءته ما لم يتغيّر: يحتاجه ترتيب نجم الأسبوع (الواجبات والعذر) */
+let seen: { raw: string | null; d: RecordData } | undefined;
+export function currentRecord(): RecordData {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(KEY);
+  } catch {
+    /* تجاهل */
+  }
+  if (!seen || seen.raw !== raw) seen = { raw, d: loadRecord() };
+  return seen.d;
+}
 /** يعيد false إن رفض المتصفح الحفظ (ممتلئ أو محظور)، ليعرف المعلم أن درجته لم تُحفظ */
 function saveRecord(d: RecordData): boolean {
   try {
@@ -396,7 +466,7 @@ export function mergeRecord(from: unknown) {
     const o = file.items.find((x) => x.id === i.id);
     return o ? { ...i, m: { ...o.m, ...i.m } } : i;
   });
-  saveRecord({ ...me, school, terms: add(me.terms, file.terms), items, bonus: add(me.bonus, file.bonus), exc: { ...file.exc, ...me.exc }, over: { ...file.over, ...me.over }, exam: { ...file.exam, ...me.exam }, off: { ...file.off, ...me.off }, closed: { ...file.closed, ...me.closed } });
+  saveRecord({ ...me, school, sign: me.sign ?? file.sign, certNo: { ...file.certNo, ...me.certNo }, certStyle: { ...file.certStyle, ...me.certStyle }, terms: add(me.terms, file.terms), items, bonus: add(me.bonus, file.bonus), exc: { ...file.exc, ...me.exc }, over: { ...file.over, ...me.over }, exam: { ...file.exam, ...me.exam }, off: { ...file.off, ...me.off }, closed: { ...file.closed, ...me.closed }, flat: { ...file.flat, ...me.flat } });
 }
 
 export function useRecord() {

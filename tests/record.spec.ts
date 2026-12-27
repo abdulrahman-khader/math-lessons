@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { indexOf, period, weekMark, weekOf, type RecordData, type Term } from '../src/engine/record';
+import { certWeek, indexOf, ordinal, period, schoolWeek, spread, weekMark, weekOf, type RecordData, type Term } from '../src/engine/record';
 import type { StarEvent } from '../src/engine/stars';
 
 // كشف المتابعة: حساب الأربعين، وتسجيل الفترة، والاختبار، والطباعة
@@ -14,7 +14,7 @@ const data = (over: Partial<RecordData> = {}): RecordData => ({
   terms: [term],
   cur: 't',
   rules: { att: 1, part: 1, hw: 1, task: 1, starsFull: 2, badCut: 0.5, absCut: 0.5 },
-  exc: {}, items: [], bonus: [], over: {}, exam: {}, off: {}, closed: {},
+  exc: {}, items: [], bonus: [], over: {}, exam: {}, off: {}, closed: {}, flat: {},
   ...over,
 });
 const stars = (s: string, day: string, n: number, d: 1 | -1 | 0 = 1): StarEvent[] => Array.from({ length: n }, (_, i) => ({ t: at(day, i + (d + 1) * 100), k: 'a', s, d }));
@@ -57,6 +57,11 @@ test('التسجيل المبكر يحسب الأربعين على ما رُصد
   expect(after.rows['كامل']).toMatchObject({ work: 40, exam: 18, total: 58 });
 });
 
+test('المجموع المكتوب ينقسم على المربعات العشرة بالضبط', () => {
+  expect(spread(40)).toEqual(Array(10).fill(4));
+  for (let v = 0; v <= 40; v += 0.5) expect(spread(v).reduce((a, b) => a + b, 0)).toBe(v);
+});
+
 async function open(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -97,11 +102,33 @@ test('سجّل الفترة ثم اكتب الاختبار: يظهر المجم�
   expect(errors).toEqual([]);
 });
 
+test('أعطِ الكل ٤٠: ٤ في كل مربع لكل طالب، وتُسجَّل الفترة ولو لم يُرصد فيها شيء، ثم يُغيَّر طالب واحد', async ({ page }) => {
+  const errors = await open(page);
+  await page.getByRole('button', { name: 'أعطِ الكل درجة، الفترة الأولى' }).click();
+  await page.getByRole('button', { name: 'أعطِ الكل', exact: true }).click();
+  for (const n of ['أحمد', 'باسم', 'خالد']) {
+    expect((await row(page, n).locator('.cell').allInnerTexts()).slice(0, 10)).toEqual(Array(10).fill('٤'));
+    await expect(row(page, n).locator('.sum').first()).toHaveText('٤٠');
+  }
+  await page.getByLabel('تحريري أحمد، الفترة الأولى').fill('20');
+  await page.getByLabel('تحريري أحمد، الفترة الأولى').press('Enter');
+  await expect(row(page, 'أحمد').locator('.tot').first()).toHaveText('٦٠');
+  await page.getByRole('button', { name: 'أعمال السنة باسم، الفترة الأولى' }).click();
+  await page.locator('.cellbox input').fill('35');
+  await page.getByRole('button', { name: 'احفظ' }).click();
+  await expect(row(page, 'باسم').locator('.sum').first()).toHaveText('٣٥');
+  await expect(row(page, 'خالد').locator('.sum').first()).toHaveText('٤٠');
+  await page.getByRole('button', { name: 'أعطِ الكل درجة، الفترة الأولى' }).click();
+  await page.getByRole('button', { name: 'رجّع الحساب التلقائي' }).click();
+  await expect(row(page, 'خالد').locator('.sum').first()).toHaveText('');
+  expect(errors).toEqual([]);
+});
+
 test('الرصد اليومي: غياب بعذر وواجب ودرجة، وتظهر في التقارير', async ({ page }) => {
   const errors = await open(page);
   await page.getByRole('button', { name: 'الرصد اليومي' }).click();
   await page.getByRole('group', { name: 'حضور خالد' }).getByRole('button', { name: 'بعذر' }).click();
-  await page.getByRole('button', { name: 'زد النجوم لـباسم' }).click();
+  await page.getByRole('button', { name: 'زد الدرجات لـباسم' }).click();
   await page.getByRole('button', { name: 'أضف واجبًا' }).click();
   await expect(page.getByRole('button', { name: 'واجب خالد: معفى' })).toBeVisible();
   await page.getByRole('button', { name: 'واجب باسم: حلّه' }).click();
@@ -128,4 +155,70 @@ test('الطباعة: السجل كامل بورقة لكل فصل ومعه ال
   expect(await page.locator('.print').innerText()).not.toMatch(/[0-9]/);
   const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
   expect(pdf.match(/\/Type\s*\/Page\b(?!s)/g)).toHaveLength(2);
+});
+
+test('المشاركة بالدرجات: من عدد الأدوار، ومن لم يأتِ دوره لا ينقص، والأسبوع القديم بالنجوم كما كان', () => {
+  const e = (s: string, i: number, p: number, w?: 'turn' | 'group'): StarEvent => ({ t: at('2026-08-24', i), k: 'a', s, d: 1, p, ...(w ? { w } : {}) });
+  const old = stars('قديم', '2026-08-17', 1);
+  const ix = indexOf(data(), [...old, e('أ', 1, 1, 'turn'), e('أ', 2, 0, 'turn'), e('ب', 1, 0.5, 'turn'), e('ب', 2, 1, 'group'), e('ب', 3, 1), e('ج', 1, 0, 'turn')], 'a');
+  const part = (s: string, w = '2026-08-23') => weekMark(data(), ix, s, w, 4).part.part;
+  expect([part('أ'), part('ب'), part('ج'), part('د')]).toEqual([0.5, 1, 0, null]);
+  expect(weekMark(data(), ix, 'د', '2026-08-23', 4).raw).toBe(4);
+  expect(part('قديم', '2026-08-16')).toBe(0.5);
+});
+
+test('شهادات نجم الأسبوع: رقم الأسبوع بالكلمات دون الإجازات، واسم الطالب وفصله', async ({ page }) => {
+  expect([1, 11, 15, 20, 21].map(ordinal)).toEqual(['الأول', 'الحادي عشر', 'الخامس عشر', 'العشرون', 'الحادي والعشرون']);
+  expect(schoolWeek(data(), '2026-09-06')).toBe(3);
+  expect(schoolWeek(data({ off: { '2026-08-30': 1 } }), '2026-09-06')).toBe(2);
+  expect([schoolWeek(data(), '2026-08-23'), schoolWeek(data(), '2026-12-20'), schoolWeek(data(), '2027-02-07')]).toEqual([1, 18, 18]);
+  // تصحيح أسبوع واحد يكمل ما بعده، ولا يغيّر ما قبله
+  const fixed = data({ certNo: { '2026-10-15': 6 } });
+  expect(['2026-10-08', '2026-10-15', '2026-10-22', '2026-11-05'].map((x) => certWeek(fixed, x))).toEqual([8, 6, 7, 9]);
+
+  const open = async (now: string) => {
+    await page.clock.setFixedTime(new Date(`${now}T10:00:00`));
+    await page.goto('about:blank');
+    await page.goto(url + '#cert');
+  };
+  await page.goto(url);
+  await page.evaluate(([term, t1, t2]) => {
+    localStorage.clear();
+    const cls = (id: string, name: string, s: string) => ({ classes: [{ id, name, students: [s, 'باسم'], team: {} }] });
+    localStorage.setItem('classes', JSON.stringify({ grades: { g2: cls('b', 'فصل ب', 'سعد'), g4: cls('a', 'فصل أ', 'أحمد <b>') } }));
+    localStorage.setItem('stars', JSON.stringify({ events: ['a', 'b'].flatMap((k) => [t1, t2].map((t) => ({ t, k, s: k === 'a' ? 'أحمد <b>' : 'سعد', d: 1, p: 1 }))) }));
+    localStorage.setItem('record', JSON.stringify({ v: 1, terms: [term], cur: 't' }));
+  }, [term, at('2026-10-05'), at('2026-10-12')] as const);
+
+  const week = page.locator('.fit .cert svg');
+  // الأسبوع يتبع التاريخ: الثلاثاء، ثم الخميس (الأسبوع نفسه وقد اكتمل)، ثم الأحد التالي بلا درجات بعد
+  await open('2026-10-06');
+  await page.getByRole('button', { name: 'الرابع الابتدائي (أ)' }).click();
+  await expect(week).toHaveAttribute('aria-label', 'شهادة نجم الأسبوع السابع: أحمد <b>، رابع أ');
+  await expect(week.locator('.cname')).toHaveText('أحمد <b>');
+  await open('2026-10-15');
+  await page.getByRole('button', { name: 'الرابع الابتدائي (أ)' }).click();
+  await expect(week).toHaveAttribute('aria-label', /الأسبوع الثامن/);
+  await open('2026-10-18');
+  await expect(page.locator('.fit .cert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'اعرض الأسبوع الذي قبله' }).click();
+  await expect(week).toHaveAttribute('aria-label', /الأسبوع الثامن: سعد، ثاني ب/);
+
+  // لكل صف شكله، ويبقى بعد الإغلاق
+  await page.getByRole('button', { name: 'غيّر الشكل' }).click();
+  const shapes = page.getByLabel('أشكال الشهادة').getByRole('button');
+  await expect(shapes).toHaveCount(16);
+  for (const b of await shapes.all()) await expect(b.locator('.cert > *').first()).toBeVisible();
+  expect(await page.getByLabel('أشكال الشهادة').innerText()).not.toMatch(/[0-9]/);
+  await expect(shapes.and(page.locator('[aria-pressed=true]'))).toHaveText(/التاج والنجمة$/);
+  await shapes.filter({ hasText: 'أصدقاء الرياضيات' }).click();
+  await open('2026-10-13');
+  await page.getByRole('button', { name: 'غيّر الشكل' }).click();
+  await expect(shapes.and(page.locator('[aria-pressed=true]'))).toHaveText(/أصدقاء الرياضيات$/);
+  await page.getByRole('button', { name: 'الرابع الابتدائي (أ)' }).click();
+  await expect(shapes.and(page.locator('[aria-pressed=true]'))).toHaveText(/الوثيقة الملكية$/);
+
+  await page.getByLabel('رقم الأسبوع').fill('١٥');
+  await page.getByLabel('رقم الأسبوع').press('Enter');
+  await expect(week).toHaveAttribute('aria-label', /الأسبوع الخامس عشر/);
 });

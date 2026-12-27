@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { tally, teamStarCounts, topRows, weekStart, type StarEvent } from '../src/engine/stars';
+import { tally, hadTurn, topRows, weekStart, type StarEvent, rankRows } from '../src/engine/stars';
 
 // نجم الأسبوع: حساب الأسبوع والرتب، ثم اللوحة والعجلة في درس واحد من الصف الثاني
 const dist = path.resolve(process.cwd(), 'dist');
@@ -104,22 +104,22 @@ test('لوحة النجوم: نجمة وغلطة ومجموع وتراجع، و�
   // الأعداد مخفية حتى يُظهرها المعلم
   await expect(card(page, 'محمد').locator('.stot')).toHaveText('؟');
   await expect(card(page, 'محمد').locator('.scount')).toHaveCount(0);
-  await box.getByRole('button', { name: 'إظهار النجوم' }).click();
-  const star = (n: string) => box.locator(`[aria-label="نجمة لـ${n}"]`);
-  const miss = (n: string) => box.locator(`[aria-label="غلطة على ${n}"]`);
+  await box.getByRole('button', { name: 'إظهار الدرجات' }).click();
+  const star = (n: string) => box.locator(`[aria-label="درجة لـ${n}"]`);
+  const miss = (n: string) => box.locator(`[aria-label="إكس على ${n}"]`);
   for (let i = 0; i < 3; i++) await star('محمد').click();
   await miss('محمد').click();
   await expect(card(page, 'محمد').locator('.stot')).toHaveText('٢');
   await expect(card(page, 'محمد').locator('.scount')).toContainText('٣');
   await miss('أحمد').click();
   await expect(card(page, 'أحمد').locator('.stot')).toHaveText('٠');
-  await box.getByRole('button', { name: /تراجع عن آخر ضغطة: غلطة على أحمد/ }).click();
+  await box.getByRole('button', { name: /تراجع عن آخر ضغطة: إكس على أحمد/ }).click();
   await expect(card(page, 'أحمد').locator('.scount')).toContainText('✖ ٠');
   await page.reload();
   await openTool(page, 'نجم الأسبوع');
   await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
   await expect(card(page, 'محمد').locator('.stot')).toHaveText('؟'); // تعود مخفية عند كل فتح
-  await box.getByRole('button', { name: 'إظهار النجوم' }).click();
+  await box.getByRole('button', { name: 'إظهار الدرجات' }).click();
   await expect(card(page, 'محمد').locator('.stot')).toHaveText('٢');
   // الترتيب حتى الآن: منصة هذا الأسبوع في أي يوم
   await box.getByRole('button', { name: 'الترتيب حتى الآن' }).click();
@@ -135,12 +135,12 @@ test('النجمة والغلطة تُعلنان على الشاشة باسم ا
   await openTool(page, 'نجم الأسبوع');
   const box = page.locator('.sbox');
   await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
-  await box.locator('[aria-label="غلطة على أحمد"]').click();
+  await box.locator('[aria-label="إكس على أحمد"]').click();
   await expect(page.locator('.cheer.bad .cheer-name')).toHaveText('أحمد');
   await expect(page.locator('.cheer.bad .cheer-msg')).toHaveCount(0); // الاسم وحده، بلا كلمة «غلطة»
-  await box.locator('[aria-label="نجمة لـخالد"]').click();
+  await box.locator('[aria-label="درجة لـخالد"]').click();
   await expect(page.locator('.cheer.bad')).toHaveCount(0);
-  await box.locator('[aria-label="نجمة لـخالد"]').click();
+  await box.locator('[aria-label="درجة لـخالد"]').click();
   await expect(page.locator('.cheer-name')).toHaveText('خالد');
   await expect(page.locator('.cheer-week')).toHaveCount(0); // بلا عدد النجوم
   await expect(page.locator('.cheer')).toHaveCount(0, { timeout: 5000 });
@@ -243,9 +243,9 @@ test('صفحة نجم الأسبوع من قائمة الدروس: الصف وا
   const box = page.locator('.sbox');
   await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
   await expect(card(page, 'محمد').locator('.stot')).toHaveText('؟');
-  await box.locator('[aria-label="نجمة لـمحمد"]').click();
+  await box.locator('[aria-label="درجة لـمحمد"]').click();
   await expect(page.locator('.cheer-name')).toHaveText('محمد');
-  await box.getByRole('button', { name: 'إظهار النجوم' }).click();
+  await box.getByRole('button', { name: 'إظهار الدرجات' }).click();
   await expect(card(page, 'محمد').locator('.stot')).toHaveText('١');
   // الصف الرابع: فصله الوحيد يُختار تلقائيًا
   await page.getByRole('button', { name: 'الصف الرابع' }).click();
@@ -254,7 +254,7 @@ test('صفحة نجم الأسبوع من قائمة الدروس: الصف وا
   await page.goto(pathToFileURL(path.join(dist, file)).href);
   await openTool(page, 'نجم الأسبوع');
   await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
-  await box.getByRole('button', { name: 'إظهار النجوم' }).click();
+  await box.getByRole('button', { name: 'إظهار الدرجات' }).click();
   await expect(card(page, 'محمد').locator('.stot')).toHaveText('١');
   expect(errors).toEqual([]);
 });
@@ -277,7 +277,7 @@ test('سجل الأسابيع: كل الأسابيع محفوظة ولا يُح�
   const box = page.locator('.sbox');
   // نجمة جديدة هذا الأسبوع لا تحذف الأسابيع القديمة
   await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
-  await box.locator('[aria-label="نجمة لـأحمد"]').click();
+  await box.locator('[aria-label="درجة لـأحمد"]').click();
   await expect(page.locator('.cheer')).toHaveCount(0, { timeout: 6000 });
   await box.getByRole('button', { name: 'سجل الأسابيع' }).click();
   await expect(box.locator('.sweeks li')).toHaveCount(2);
@@ -343,8 +343,8 @@ test('نسخ أسماء النجوم: اسم الفصل ثم نجوم الأسب
   await openTool(page, 'نجم الأسبوع');
   const box = page.locator('.sbox');
   await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
-  for (let i = 0; i < 2; i++) await box.locator('[aria-label="نجمة لـخالد"]').click();
-  await box.locator('[aria-label="نجمة لـمحمد"]').click();
+  for (let i = 0; i < 2; i++) await box.locator('[aria-label="درجة لـخالد"]').click();
+  await box.locator('[aria-label="درجة لـمحمد"]').click();
   await box.getByRole('button', { name: 'نسخ أسماء النجوم' }).click();
   await expect(box.getByRole('button', { name: 'نُسخ ✓' })).toBeVisible();
   const text = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
@@ -358,21 +358,39 @@ test('من أخذ ٣ أغلاط تظهر بطاقته بعلامة الحرما�
   await openTool(page, 'نجم الأسبوع');
   const box = page.locator('.sbox');
   await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
-  for (let i = 0; i < 3; i++) await box.locator('[aria-label="غلطة على أحمد"]').click();
+  for (let i = 0; i < 3; i++) await box.locator('[aria-label="إكس على أحمد"]').click();
   await expect(card(page, 'أحمد')).not.toHaveClass(/barred/); // مخفية حتى يُظهرها المعلم
-  await box.getByRole('button', { name: 'إظهار النجوم' }).click();
+  await box.getByRole('button', { name: 'إظهار الدرجات' }).click();
   await expect(card(page, 'أحمد')).toHaveClass(/barred/);
   await expect(card(page, 'أحمد')).toContainText('لا يدخل نجم الأسبوع');
   expect(errors).toEqual([]);
 });
 
-test('نجوم الفرق: الأول بعدد الفرق، ثم أقل بنجمة، والمتعادلون سواء', () => {
-  expect(teamStarCounts([5, 9, 9, 2])).toEqual([3, 4, 4, 2]);
-  expect(teamStarCounts([1, 7, 4])).toEqual([1, 3, 2]);
-  expect(teamStarCounts([0, 0])).toEqual([2, 2]);
+test('الدرجات: الصحيحة درجة والناقصة نصف ومن لم يجاوب صفر، والغياب بلا عذر ينقص، والمتعادلون معًا', () => {
+  const t = new Date(2026, 7, 24, 9).getTime();
+  const e = (s: string, d: 1 | -1 | 0, p?: number, w?: 'turn' | 'group', i = 0) => ({ t: t + i, k: 'a', s, d, ...(p === undefined ? {} : { p }), ...(w ? { w } : {}) });
+  const ev = [e('أ', 1, 1, 'turn'), e('أ', 1, 1, 'group', 1), e('ب', 1, 0.5, 'turn'), e('ب', 1, 1, 'group', 1), e('ج', 1, 0, 'turn'), e('د', 1, 1, undefined, 0), e('د', 1, 1, undefined, 1), e('د', 1, 1, undefined, 2), e('د', -1, undefined, undefined, 3), e('هـ', 1, 1), e('هـ', 0, undefined, undefined, 1)];
+  const r = rankRows(tally(ev, 'a', ['أ', 'ب', 'ج', 'د', 'هـ'], weekStart(t)));
+  const of = (n: string) => r.find((x) => x.name === n)!;
+  expect(['أ', 'ب', 'ج', 'د', 'هـ'].map((n) => of(n).total)).toEqual([2, 1.5, 0, 2, 0]);
+  // «د» عليه إكس، ومجموعه كمجموع «أ»: المركز نفسه
+  expect([of('أ').rank, of('د').rank, of('ب').rank]).toEqual([1, 1, 2]);
 });
 
-test('العجلة مع الفرق: يغيب فريق من خرج اسمه حتى تأخذ كل الفرق دورها، والفريق الأصغر يعيد طالبًا', async ({ page }) => {
+test('دور العجلة يكمل طوال الأسبوع: من خرج اسمه لا يعود حتى يأخذ الباقون دورهم، والغائب يبقى دوره', () => {
+  const now = new Date(2026, 7, 24, 9).getTime(); // الاثنين
+  const day = 86400000;
+  const all = ['أ', 'ب', 'ج'];
+  const p = (s: string, d = 0) => ({ t: now - d * day, k: 'a', s });
+  expect(hadTurn([p('أ', 1), p('ب')], 'a', all, now)).toEqual(['أ', 'ب']);
+  // «ج» غائب: بدأت جولة ثانية للحاضرين، وحين يرجع هو وحده من بقي دوره
+  expect(hadTurn([p('أ', 1), p('ب')], 'a', ['أ', 'ب'], now)).toEqual([]);
+  expect(hadTurn([p('أ', 1), p('ب'), p('أ')], 'a', all, now)).toEqual(['أ', 'ب']);
+  // أسبوع جديد (من الخميس): الكل من جديد
+  expect(hadTurn([p('أ', 5), p('ب', 6)], 'a', all, now)).toEqual([]);
+});
+
+test('العجلة مع الفرق: تتناوب الفرق، ولا يتكرر طالب حتى يأخذ الكل دورهم', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   await page.goto(pathToFileURL(path.join(dist, file)).href);
@@ -386,21 +404,16 @@ test('العجلة مع الفرق: يغيب فريق من خرج اسمه حت�
   await openTool(page, 'عجلة الأسماء');
   const wheel = page.getByRole('dialog', { name: 'عجلة الأسماء' });
   const picks: string[] = [];
-  for (let i = 0; i < 6; i++) {
-    // بعد اسم من فريق: العجلة على الفريق الآخر وحده
-    if (i % 2) expect(await wheel.getAttribute('data-left')).toBe(String(i === 1 ? (team[picks[0]] ? 3 : 2) : i === 3 ? (team[picks[2]] ? 2 : 1) : team[picks[4]] ? 1 : 2));
+  for (let i = 0; i < 5; i++) {
     await page.keyboard.press('Space');
     await page.waitForTimeout(300);
     await expect(wheel.locator('.wname.done')).toBeVisible();
     picks.push((await wheel.locator('.wname').textContent())!);
   }
-  // كل جولة فيها اسم من كل فريق
-  for (let r = 0; r < 3; r++) expect(new Set(picks.slice(r * 2, r * 2 + 2).map((n) => team[n])).size).toBe(2);
-  // أسماء الفريق الأول لا تتكرر؛ الفريق الثاني (اثنان) يعيد واحدًا في الجولة الثالثة
-  expect(new Set(picks.filter((n) => team[n] === 0)).size).toBe(3);
-  expect(picks.filter((n) => team[n] === 1)).toHaveLength(3);
-  // خرجت كل الأسماء ثم تُغلق العجلة وحدها وتعود إلى الدرس
-  await expect(wheel).toHaveAttribute('data-left', '0');
+  // كل جولة فيها اسم من كل فريق ما دام فيه من لم يأخذ دوره، ولا اسم يتكرر
+  for (let r = 0; r < 2; r++) expect(new Set(picks.slice(r * 2, r * 2 + 2).map((n) => team[n])).size).toBe(2);
+  expect(new Set(picks).size).toBe(5);
+  // بدأت جولة جديدة، والعجلة تُغلق وحدها وتعود إلى الدرس
   await expect(wheel).toHaveCount(0, { timeout: 5000 });
   expect(errors).toEqual([]);
 });
@@ -461,7 +474,7 @@ test('الصوت: نقرات العجلة وفانفار النجمة تُعزف
   await openTool(page, 'نجم الأسبوع');
   const box = page.locator('.sbox');
   await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
-  await box.locator('[aria-label="نجمة لـأحمد"]').click();
+  await box.locator('[aria-label="درجة لـأحمد"]').click();
   await page.waitForTimeout(300);
   expect((await notes()) - before).toBeGreaterThan(5); // فانفار النجمة
   expect(errors).toEqual([]);
@@ -489,9 +502,9 @@ test('نسخ كل الفصول بضغطة: النجوم من اللوحة، وا
   await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
   await box.getByRole('button', { name: 'نسخ نجوم كل الفصول' }).click();
   await expect(box.getByRole('button', { name: 'لا نجوم بعد' })).toBeVisible();
-  await box.locator('[aria-label="نجمة لـسعد"]').click();
+  await box.locator('[aria-label="درجة لـسعد"]').click();
   await page.getByRole('button', { name: 'الصف الثاني' }).click();
-  await box.locator('[aria-label="نجمة لـأحمد"]').click();
+  await box.locator('[aria-label="درجة لـأحمد"]').click();
   await box.getByRole('button', { name: 'نسخ نجوم كل الفصول' }).click();
   await expect(box.getByRole('button', { name: 'نُسخ ✓' })).toBeVisible();
   expect(await copied()).toBe('الصف الثاني - فصل ١\nأحمد\n\nالصف الرابع - فصل ١\nسعد');
@@ -509,21 +522,21 @@ test('لوحة النجوم: ضغطة تعطي من نجمة إلى أربع، �
   await openTool(page, 'نجم الأسبوع');
   const box = page.locator('.sbox');
   await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
-  await box.getByRole('button', { name: 'إظهار النجوم' }).click();
-  await box.locator('[aria-label="نجمة لـمحمد"]').click();
-  await expect(page.locator('.cheer .cheer-svg')).toHaveCount(1);
+  await box.getByRole('button', { name: 'إظهار الدرجات' }).click();
+  await box.locator('[aria-label="درجة لـمحمد"]').click();
+  await expect(page.locator('.cheer .cheer-pt')).toHaveText('+١');
   await expect(page.locator('.cheer')).toHaveCount(0, { timeout: 6000 });
   await box.locator('.skedit .btn', { hasText: '٣' }).click();
-  await box.locator('[aria-label="٣ نجوم لـمحمد"]').click();
-  await expect(page.locator('.cheer .cheer-svg')).toHaveCount(3);
+  await box.locator('[aria-label="٣ درجات لـمحمد"]').click();
+  await expect(page.locator('.cheer .cheer-pt')).toHaveText('+٣');
   await expect(page.locator('.cheer')).toHaveCount(0, { timeout: 6000 });
   await expect(card(page, 'محمد').locator('.stot')).toHaveText('٤');
   // الغلطة تبقى واحدة مهما كان عدد النجوم
-  await box.locator('[aria-label="غلطة على أحمد"]').click();
+  await box.locator('[aria-label="إكس على أحمد"]').click();
   await expect(card(page, 'أحمد').locator('.scount')).toContainText('✖ ١');
   await box.locator('.sundo').click();
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
-  await box.getByRole('button', { name: 'تراجع عن آخر ضغطة: ٣ نجوم لـمحمد' }).click();
+  await box.getByRole('button', { name: 'تراجع عن آخر ضغطة: ٣ درجات لـمحمد' }).click();
   await expect(card(page, 'محمد').locator('.stot')).toHaveText('١');
 });
 
@@ -588,9 +601,9 @@ test('سجل الطالب: إضافة عدد من النجوم ليوم، ومس
   // العدد من ١ إلى ٤ فقط، والإعلان يرسم العدد نفسه من النجوم
   await expect(box.locator('.skedit > .btn')).toHaveText(['١', '٢', '٣', '٤']);
   await box.locator('.skedit > .btn', { hasText: '٤' }).click();
-  await mon.getByRole('button', { name: 'أضف ٤ نجوم' }).click();
-  await expect(page.locator('.cheer .cheer-svg')).toHaveCount(4);
-  await expect(page.locator('.cheer')).toContainText('٤ نجوم جديدة');
+  await mon.getByRole('button', { name: 'أضف ٤ درجات' }).click();
+  await expect(page.locator('.cheer .cheer-pt')).toHaveText('+٤');
+  await expect(page.locator('.cheer')).toContainText('٤ درجات');
   await expect(page.locator('.cheer-name')).toHaveText('سعد');
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '.cheer4.png' });
   await expect(page.locator('.cheer')).toHaveCount(0, { timeout: 6000 });
@@ -602,16 +615,16 @@ test('سجل الطالب: إضافة عدد من النجوم ليوم، ومس
   await box.getByRole('button', { name: 'تراجع' }).click();
   await expect(mon.locator('.scount')).toHaveText(/١\s*✖ ١/);
   // مسح الغلطة من ذلك اليوم لهذا الطالب وحده، ثم التراجع عنه
-  await mon.getByRole('button', { name: 'امسح غلطة' }).click();
+  await mon.getByRole('button', { name: 'امسح إكسًا' }).click();
   await expect(mon.locator('.scount')).toHaveText(/١\s*✖ ٠/);
-  await expect(mon.getByRole('button', { name: 'امسح غلطة' })).toBeDisabled();
+  await expect(mon.getByRole('button', { name: 'امسح إكسًا' })).toBeDisabled();
   expect((await saved()).filter((e) => e.d < 0).map((e) => e.s)).toEqual(['فهد']);
   await box.getByRole('button', { name: 'تراجع' }).click();
   await expect(mon.locator('.scount')).toHaveText(/١\s*✖ ١/);
   await box.locator('.skedit > .btn', { hasText: '٢' }).click();
-  await today.getByRole('button', { name: 'أضف نجمتين' }).click();
-  await expect(page.locator('.cheer .cheer-svg')).toHaveCount(2);
-  await expect(page.locator('.cheer')).toContainText('نجمتان جديدتان');
+  await today.getByRole('button', { name: 'أضف درجتين' }).click();
+  await expect(page.locator('.cheer .cheer-pt')).toHaveText('+٢');
+  await expect(page.locator('.cheer')).toContainText('درجتان');
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '.cheer2.png' });
   await expect(page.locator('.cheer')).toHaveCount(0, { timeout: 6000 });
   await expect(today.locator('.scount')).toHaveText(/٢\s*✖ ٠/);
@@ -629,8 +642,8 @@ test('النجمة في الدرس تُسجَّل ومعها اسم مجموعة
   await openTool(page, 'نجم الأسبوع');
   const box = page.locator('.sbox');
   await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
-  await box.locator('[aria-label="نجمة لـسعد"]').click();
-  await box.locator('[aria-label="نجمة لـفهد"]').click();
+  await box.locator('[aria-label="درجة لـسعد"]').click();
+  await box.locator('[aria-label="درجة لـفهد"]').click();
   const groups = await page.evaluate(() => JSON.parse(localStorage.getItem('stars')!).events.map((e: StarEvent) => [e.s, e.g ?? '']));
   expect(groups).toEqual([['سعد', 'النخيل'], ['فهد', '']]);
 });

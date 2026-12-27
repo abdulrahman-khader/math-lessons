@@ -1,10 +1,15 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
+import cert2 from './assets/cert-g2.webp';
+import cert4 from './assets/cert-g4.webp';
+import { DESIGNS, drawCert } from './certs';
 import { digits, num } from './digits';
-import { COLS, EXAM, WORK, dayName, mark, shortDate, summary, type Index, type Period, type RecordData, type Span, type Term } from './record';
+import { COLS, EXAM, WORK, dayName, mark, shortDate, ordinal, summary, type Index, type Period, type RecordData, type Span, type Term } from './record';
 
 /** أوراق A4 بالعرض: كشف المتابعة كشكل المدرسة، والغلاف، والتقارير. ما على الشاشة هو ما يُطبع */
 export interface PaperClass {
   id: string;
+  /** g2 أو g4 */
+  gradeKey: string;
   /** «الرابع الابتدائي» */
   grade: string;
   /** «أ» */
@@ -127,7 +132,7 @@ export function Cover({ d, term, classes }: { d: RecordData; term: Term; classes
 
 /** الكشف. على الشاشة: لمس خانة أسبوع يفتح تفصيلها، وخانة التحريري تُكتب مباشرة.
  *  المطبوع لا يكتب مجموعًا لفترة لم تُسجَّل، حتى لا يُسلَّم مجموع ناقص */
-export function Sheet({ d, term, c, onCell, exam }: { d: RecordData; term: Term; c: PaperClass; onCell?: (s: string, p: 0 | 1, week: string) => void; exam?: (s: string, p: 0 | 1, row: number) => ReactNode }) {
+export function Sheet({ d, term, c, onCell, onWork, exam }: { d: RecordData; term: Term; c: PaperClass; onCell?: (s: string, p: 0 | 1, week: string) => void; onWork?: (s: string, p: 0 | 1) => void; exam?: (s: string, p: 0 | 1, row: number) => ReactNode }) {
   const rows = Math.max(ROWS, c.students.length);
   const used = c.periods.map((p) => p.weeks.map((w, i) => ({ ...w, i })).filter((w) => w.state === 'on' || w.state === 'wait'));
   const cols = used.map((u) => Math.max(COLS, u.length));
@@ -186,11 +191,11 @@ export function Sheet({ d, term, c, onCell, exam }: { d: RecordData; term: Term;
                   return [
                     ...Array.from({ length: cols[p] }, (_, j) => {
                       const w = used[p][j] as (typeof used)[number][number] | undefined;
-                      const v = w && r ? r.cells[w.i] : null;
-                      const go = w && s !== undefined && w.state === 'on' && onCell;
+                      const v = r?.flat ? r.flat[j] : w && r ? r.cells[w.i] : null;
+                      const go = !r?.flat && w && s !== undefined && w.state === 'on' && onCell;
                       const text = mark(v);
                       return (
-                        <td key={`${p}${j}`} className={'cell' + (j ? '' : ' pstart') + (w && r?.hand[w.i] ? ' hand' : '')}>
+                        <td key={`${p}${j}`} className={'cell' + (j ? '' : ' pstart') + (!r?.flat && w && r?.hand[w.i] ? ' hand' : '')}>
                           {go ? (
                             <button aria-label={`${s}، أسبوع ${shortDate(w.id)}، ${text}`} onClick={() => go(s, p as 0 | 1, w.id)}>
                               {text}
@@ -201,7 +206,15 @@ export function Sheet({ d, term, c, onCell, exam }: { d: RecordData; term: Term;
                         </td>
                       );
                     }),
-                    <td key={`${p}w`} className={'sum' + (per.closed ? '' : ' live')}>{per.closed || onCell ? mark(r?.work) : ''}</td>,
+                    <td key={`${p}w`} className={'sum' + (per.closed ? '' : ' live')}>
+                      {s !== undefined && onWork ? (
+                        <button aria-label={`أعمال السنة ${s}، الفترة ${p ? 'الثانية' : 'الأولى'}`} onClick={() => onWork(s, p as 0 | 1)}>{mark(r?.work)}</button>
+                      ) : per.closed ? (
+                        mark(r?.work)
+                      ) : (
+                        ''
+                      )}
+                    </td>,
                     <td key={`${p}e`}>{s !== undefined && exam ? exam(s, p as 0 | 1, i) : mark(r?.exam)}</td>,
                     <td key={`${p}t`} className="sum tot">{mark(r?.total)}</td>,
                   ];
@@ -224,7 +237,7 @@ export function FullReport({ d, term, c }: { d: RecordData; term: Term; c: Paper
       <table className="rep">
         <thead>
           <tr>
-            {['م', 'اسم الطالب', 'غياب', 'بعذر', 'نجوم', 'إكسات', 'الواجبات', 'المهام', 'إضافية'].map((x) => <th key={x}>{x}</th>)}
+            {['م', 'اسم الطالب', 'غياب', 'بعذر', 'الدرجات', 'إكسات', 'الواجبات', 'المهام', 'إضافية'].map((x) => <th key={x}>{x}</th>)}
             {PERIODS.map((x) => <th key={x}>{x}<small>{num(WORK + EXAM)}</small></th>)}
           </tr>
         </thead>
@@ -239,7 +252,7 @@ export function FullReport({ d, term, c }: { d: RecordData; term: Term; c: Paper
                 <th scope="row">{s}</th>
                 <td>{num(r.absent.length)}</td>
                 <td>{num(r.excused.length)}</td>
-                <td>{num(r.stars)}</td>
+                <td>{mark(r.stars)}</td>
                 <td>{num(r.bad)}</td>
                 <td>{r.hwAll ? `${mark(r.hwDone)} من ${num(r.hwAll)}` : 'كاملة'}</td>
                 <td>{out ? `${mark(got)} من ${mark(out)}` : '—'}</td>
@@ -326,7 +339,7 @@ export function StudentReport({ d, term, c, s }: { d: RecordData; term: Term; c:
   return (
     <Paper d={d} term={term} c={c} student={s} name="تقرير الطالب">
       <div className="snums">
-        {([['غياب بلا عذر', num(r.absent.length)], ['غياب بعذر', num(r.excused.length)], ['نجوم', num(r.stars)], ['إكسات', num(r.bad)], ['الواجبات', r.hwAll ? `${mark(r.hwDone)} من ${num(r.hwAll)}` : 'كاملة']] as const).map(([a, b]) => (
+        {([['غياب بلا عذر', num(r.absent.length)], ['غياب بعذر', num(r.excused.length)], ['الدرجات', mark(r.stars)], ['إكسات', num(r.bad)], ['الواجبات', r.hwAll ? `${mark(r.hwDone)} من ${num(r.hwAll)}` : 'كاملة']] as const).map(([a, b]) => (
           <div key={a}><b>{b}</b><span>{a}</span></div>
         ))}
       </div>
@@ -361,5 +374,43 @@ export function StudentReport({ d, term, c, s }: { d: RecordData; term: Term; c:
         {list('درجات إضافية', r.bonus.map((b) => `${mark(b.n)}${b.why ? ` (${b.why})` : ''}`))}
       </div>
     </Paper>
+  );
+}
+
+/** تصميم المعلم نفسه (صورة للثاني وصورة لغيره)، وباقي الأشكال مرسومة في certs.js */
+const MINE = 'mine';
+export const CERTS = [...DESIGNS.map(({ id, grade, name }) => ({ id, grade, name })), { id: MINE, grade: '', name: 'تصميمك الأول' }];
+/** الشكل المختار لصف، أو المقترح له */
+export const certStyle = (d: RecordData, grade: string) => {
+  const id = d.certStyle?.[grade];
+  return CERTS.some((x) => x.id === id) ? id! : /^g[123]$/.test(grade) ? 'crown' : 'royal';
+};
+/** «رابع أ» */
+const short = (c: PaperClass) => `${c.grade.replace(/^ال/, '').replace(/ الابتدائي$/, '')} ${c.name}`;
+
+/** شهادة نجم الأسبوع. اسم المعلم من إعدادات الكشف، والتوقيع صورة يختارها هناك */
+export function Certificate({ d, c, s, no, style = certStyle(d, c.gradeKey) }: { d: RecordData; c: PaperClass; s: string; no: number; style?: string }) {
+  const cls = short(c);
+  const week = ordinal(no);
+  const art = useMemo(() => (style === MINE ? '' : drawCert(style, { name: s, week, cls, teacher: d.school.teacher, sign: d.sign })), [style, s, week, cls, d.school.teacher, d.sign]);
+  if (style !== MINE)
+    return (
+      <section className="paper cert">
+        <svg viewBox="0 0 1123 793" role="img" aria-label={`شهادة نجم الأسبوع ${week}: ${s}، ${cls}`} dangerouslySetInnerHTML={{ __html: art }} />
+      </section>
+    );
+  const small = c.gradeKey === 'g2';
+  return (
+    <section className={'paper cert ' + (small ? 'c2' : 'c4')}>
+      <img src={small ? cert2 : cert4} alt="" />
+      <h2>
+        <span>شهادة</span>
+        نجم الأسبوع {week}
+      </h2>
+      {!small && <p className="ccls">{cls}</p>}
+      <b className="cname" style={s.length > 24 ? { fontSize: 38 } : undefined}>{s}</b>
+      <span className="cteach">{d.school.teacher}</span>
+      {d.sign && <img className="csig" src={d.sign} alt="توقيع المعلم" />}
+    </section>
   );
 }

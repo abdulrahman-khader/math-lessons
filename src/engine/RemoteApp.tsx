@@ -8,7 +8,7 @@ import { ToggleGroup } from '@base-ui/react/toggle-group';
 import { SECTION_NAMES } from './sections';
 import { clock, duration, num } from './digits';
 import { PRESETS, SCALE_MAX, SCALE_MIN, SCALE_STEP } from './components/Timer';
-import { copyText, MAX_MISTAKES, rankingText, rankRows, teamStarCounts, topRows } from './stars';
+import { copyText, MAX_MISTAKES, rankingText, rankRows, topRows } from './stars';
 import { BUILD, remoteLink, type LinkStatus, type RemoteCmd, type RemoteState, type WheelMode } from './remote';
 import { IconBoard, IconNextRtl, IconPrevRtl, IconReset, IconStar, IconTimer } from './components/icons';
 import { RemoteChartCard } from './components/RemoteChartCard';
@@ -358,8 +358,8 @@ function Fold({ title, className, children }: { title: ReactNode; className?: st
 }
 
 /** ترتيب هذا الأسبوع حتى الآن: للمعلم على جواله فقط، لا يظهر على الشاشة */
-function RemoteRanking({ list, title }: { list: [string, number, number, number?, number?][]; title: string }) {
-  const rows = rankRows(list.map(([name, stars, mistakes, absences]) => ({ name, stars, mistakes, absences })));
+function RemoteRanking({ list, title }: { list: NonNullable<RemoteState['stars']>['list']; title: string }) {
+  const rows = rankRows(list.map(([name, stars, mistakes, absences, , cut, marks]) => ({ name, stars, mistakes, absences, cut, marks: !!marks })));
   const top = topRows(rows);
   const [copied, setCopied] = useState(false);
   if (!top.length) return null;
@@ -386,7 +386,7 @@ function RemoteRanking({ list, title }: { list: [string, number, number, number?
   );
 }
 
-/** نجم الأسبوع: إظهار اللوحة على الشاشة، ونجمة أو غلطة لكل طالب؛ الضغط على الاسم يفتح حذف نجمة أو غلطة */
+/** نجم الأسبوع: إظهار اللوحة على الشاشة، ونجمة أو إكس لكل طالب؛ الضغط على الاسم يفتح حذف نجمة أو إكس */
 function StarsSheet({ stars, klassName, send }: { stars: NonNullable<RemoteState['stars']>; klassName?: string; send: (c: RemoteCmd) => void }) {
   return (
     <>
@@ -413,28 +413,28 @@ function StarsSheet({ stars, klassName, send }: { stars: NonNullable<RemoteState
             <Collapsible.Trigger className="r2name">
               <b>{name}</b>
             </Collapsible.Trigger>
-            <span className="r2cnt star">★{num(st)}</span>
+            <span className="r2cnt star">✓{num(st)}</span>
             <span className={'r2cnt bad' + (mi >= MAX_MISTAKES ? ' barred' : '')}>✕{num(mi)}</span>
-            <button className="r2sq bad" aria-label={`غلطة على ${name}`} onClick={() => send({ c: 'star', s: name, d: -1 })}>
+            <button className="r2sq bad" aria-label={`إكس على ${name}`} onClick={() => send({ c: 'star', s: name, d: -1 })}>
               ✕
             </button>
-            <button className="r2sq star" aria-label={`نجمة لـ${name}`} onClick={() => send({ c: 'star', s: name, d: 1 })}>
-              ★
+            <button className="r2sq star" aria-label={`درجة لـ${name}`} onClick={() => send({ c: 'star', s: name, d: 1 })}>
+              +١
             </button>
           </div>
           <Collapsible.Panel className="r2undo">
             <div>
-              <span>النجوم هذا الأسبوع: {num(st)}</span>
-              <button className="r2sq" aria-label={`احذف نجمة من ${name}`} disabled={!st} onClick={() => send({ c: 'starRemove', s: name, d: 1 })}>
+              <span>درجات هذا الأسبوع: {num(st)}</span>
+              <button className="r2sq" aria-label={`احذف درجة من ${name}`} disabled={!st} onClick={() => send({ c: 'starRemove', s: name, d: 1 })}>
                 −
               </button>
             </div>
             <div>
               <span>
-                الأغلاط هذا الأسبوع: {num(mi)}
+                الإكسات هذا الأسبوع: {num(mi)}
                 {mi >= MAX_MISTAKES && ' (لا يدخل نجم الأسبوع)'}
               </span>
-              <button className="r2sq" aria-label={`احذف غلطة من ${name}`} disabled={!mi} onClick={() => send({ c: 'starRemove', s: name, d: -1 })}>
+              <button className="r2sq" aria-label={`احذف إكس من ${name}`} disabled={!mi} onClick={() => send({ c: 'starRemove', s: name, d: -1 })}>
                 −
               </button>
             </div>
@@ -450,7 +450,7 @@ function StarsSheet({ stars, klassName, send }: { stars: NonNullable<RemoteState
 
 /**
  * الغياب: أسماء طلاب الفصل، ولمس الاسم يسجّله غائبًا اليوم (ولمسه ثانيةً يلغي ذلك).
- * الغائب اليوم لا يدخل العجلة، ولا يُنقص غيابُه نجومَه: يفصل فقط بين المتعادلين في نجم الأسبوع.
+ * الغائب اليوم لا يدخل العجلة ويبقى دوره حتى يرجع، ولا يأخذ درجة المجموعة، وغيابه بلا عذر ينقص درجة.
  */
 /** عدد الغائبين اليوم في الفصل المختار */
 const absentCount = (st: RemoteState) => (st.stars?.list ?? []).filter(([, , , , a]) => a).length;
@@ -537,61 +537,32 @@ function TimerSheet({ t, at, send, fixed }: { t: RemoteState['timer']; at: numbe
 }
 
 /** العجلة: الفصل، ومن خرجوا منها (مطويّة)، وخيار إخراج الاسم بعد ظهوره، والاسم الذي خرج، وزر الإدارة */
-/** نهاية الحصة: نجوم الفرق حسب ترتيبها، تُعرض أولًا ثم تُؤكَّد */
-function TeamStars({ st, send }: { st: RemoteState; send: (c: RemoteCmd) => void }) {
-  const [ask, setAsk] = useState(false);
-  const stars = st.stars;
-  if (st.teams.length < 2 || !stars) return null;
-  if (st.teamStarsDone)
-    return (
-      <>
-        <p className="r2note">وُزِّعت نجوم الفرق في هذه الحصة</p>
-        <button className="r2btn" onClick={() => send({ c: 'teamPodium', open: !st.teamPodium })}>
-          {st.teamPodium ? 'إغلاق ترتيب الفرق' : 'إظهار ترتيب الفرق'}
-        </button>
-      </>
-    );
-  if (!ask)
-    return (
-      <button className="r2btn rsup" onClick={() => setAsk(true)}>
-        ★ توزيع نجوم الفرق
-      </button>
-    );
-  const per = teamStarCounts(st.teams.map((t) => t.score));
-  const order = st.teams.map((_, i) => i).sort((a, b) => st.teams[b].score - st.teams[a].score);
-  const present = (i: number) => stars.list.filter((r, j) => st.teamOf?.[j] === i && !r[4]).length;
+/** نهاية الحصة: ترتيب الفرق على الشاشة (بلا درجات)، ودرجة المشاركة التي أخذها كل حاضر مع مجموعته */
+function TeamEnd({ st, send }: { st: RemoteState; send: (c: RemoteCmd) => void }) {
+  if (st.teams.length < 2) return null;
   return (
-    <div className="rtstars">
-      {order.map((i) => (
-        <div key={i} className="rteam" style={{ '--tc': st.teams[i].color } as React.CSSProperties}>
-          <span>{st.teams[i].name}</span>
-          <small>الحاضرون {num(present(i))}</small>
-          <b>★ {num(per[i])}</b>
+    <>
+      <button className="r2btn r2pri" onClick={() => send({ c: 'teamPodium', open: !st.teamPodium })}>
+        {st.teamPodium ? 'إغلاق ترتيب الفرق' : 'أظهر الفائز على الشاشة'}
+      </button>
+      {!!st.stars?.list.length && (
+        <div className="r2line">
+          <span>{st.groupMarks ? 'أخذ كل حاضر درجة المشاركة' : 'درجة المشاركة لكل حاضر: مع أول نقطة لفريق'}</span>
+          <button className="r2btn" onClick={() => send({ c: 'groupMarks', on: !st.groupMarks })}>
+            {st.groupMarks ? 'إلغاء' : 'أعطها الآن'}
+          </button>
         </div>
-      ))}
-      <p className="r2note">النجوم لكل طالبٍ حاضرٍ في الفريق، والغائب لا يأخذ.</p>
-      <div className="r2row">
-        <button className="r2btn" onClick={() => setAsk(false)}>
-          إلغاء
-        </button>
-        <button
-          className="r2btn r2pri r2grow"
-          onClick={() => {
-            send({ c: 'teamStars' });
-            setAsk(false);
-          }}
-        >
-          تأكيد التوزيع
-        </button>
-      </div>
-    </div>
+      )}
+    </>
   );
 }
 
 function WheelSheet({ st, send }: { st: RemoteState; send: (c: RemoteCmd) => void }) {
   const out = st.wheelOut ?? [];
   const picked = st.stars?.list.find(([n]) => n === st.wheelResult);
-  /* مع الفرق: من خرج اسمه يكسب نقطة لفريقه بدل نجمة له */
+  /** من بقي دوره في هذه الجولة، والغائب منهم محفوظ دوره */
+  const left = (st.stars?.list ?? []).filter(([n, , , , a]) => !a && !out.includes(n)).map(([n]) => n);
+  /* مع الفرق: الإجابة الصحيحة درجة للطالب ونقطة لفريقه معًا */
   const mode = st.teams.length > 0 ? (st.wheelMode ?? 'students') : 'none';
   const teamMode = mode === 'team' && st.teams.length > 1;
   const ti = mode === 'none'
@@ -636,12 +607,24 @@ function WheelSheet({ st, send }: { st: RemoteState; send: (c: RemoteCmd) => voi
           أخذت دورها في هذه الجولة: {st.wheelRound.map((t) => st.teams[t]?.name).filter(Boolean).join('، ')}
         </p>
       )}
+      {!teamMode && !!st.klass && left.length > 0 && (st.wheelTeam ?? -1) < 0 && (
+        <Fold
+          className="r2out"
+          title={
+            <>
+              باقي دورهم هذا الأسبوع <small>({num(left.length)})</small>
+            </>
+          }
+        >
+          <p className="r2note">{left.join('، ')}</p>
+        </Fold>
+      )}
       {!teamMode && out.length > 0 && (
         <Fold
           className="r2out"
           title={
             <>
-              خارج العجلة <small>({num(out.length)})</small>
+              أخذوا دورهم <small>({num(out.length)})</small>
             </>
           }
         >
@@ -675,22 +658,25 @@ function WheelSheet({ st, send }: { st: RemoteState; send: (c: RemoteCmd) => voi
           <p className="wres">{st.wheelResult}</p>
           {!teamMode && picked && (
             <small>
-              ★ {num(picked[1])}، ✕ {num(picked[2])}
+              ✓ {num(picked[1])}، ✕ {num(picked[2])}
             </small>
           )}
         </div>
       )}
+      {!teamMode && picked && (
+        <div className="r2row r2answer" role="group" aria-label={`إجابة ${picked[0]}`}>
+          {([[1, 'صحيحة +١'], [0.5, 'ناقصة +٠٫٥']] as const).map(([p, t]) => (
+            <button key={p} className={'r2btn' + (st.wheelAnswer === p ? ' on' : '')} aria-pressed={st.wheelAnswer === p} onClick={() => send({ c: 'answer', s: picked[0], p })}>
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="r2row">
-        {team ? (
+        {team && teamMode && (
           <button className="r2btn rsup rtpoint" style={{ '--tc': team.color } as React.CSSProperties} aria-label={`نقطة لفريق ${team.name}`} onClick={() => send({ c: 'score', team: ti, d: 1 })}>
             + نقطة لفريق {team.name}
           </button>
-        ) : (
-          picked && (
-            <button className="r2btn rsup" aria-label={`نجمة لـ${picked[0]}`} onClick={() => send({ c: 'star', s: picked[0], d: 1 })}>
-              ★ نجمة
-            </button>
-          )
         )}
         <button className="r2btn r2pri r2grow" onClick={() => send({ c: 'spin' })}>
           أدِر العجلة
@@ -1111,10 +1097,10 @@ export function RemoteApp({ channel }: { channel: string }) {
               {m.right ? <p className="rfb ok">صح ✓</p> : m.wrong ? <p className="rfb no">حاول مرة ثانية</p> : null}
               {m.canAward && (
                 <div className="raward">
-                  امنح نجمة:
+                  نقطة لفريق:
                   {st.teams.map((t, i) => (
                     <button key={i} style={{ borderColor: t.color, color: t.color }} onClick={() => send({ c: 'mcqAward', k, team: i })}>
-                      +★ {t.name}
+                      +١ {t.name}
                     </button>
                   ))}
                 </div>
@@ -1141,7 +1127,7 @@ export function RemoteApp({ channel }: { channel: string }) {
           </button>
           <button onClick={() => setSheet('stars')}>
             <IconStar />
-            النجوم
+            الدرجات
           </button>
           <button className={st.timer.show ? 'on' : ''} onClick={() => setSheet('timer')}>
             <IconTimer />
@@ -1190,12 +1176,12 @@ export function RemoteApp({ channel }: { channel: string }) {
           ) : (
             <p className="r2note">لا فرق في هذه الحصة. اخترها من صفحة الإعداد.</p>
           )}
-          <TeamStars st={st} send={send} />
+          <TeamEnd st={st} send={send} />
       </Sheet>
       <Sheet open={sheet === 'wheel'} title="العجلة" onClose={() => setSheet(null)}>
           <WheelSheet st={st} send={send} />
       </Sheet>
-      <Sheet open={sheet === 'stars'} title="النجوم" onClose={() => setSheet(null)}>
+      <Sheet open={sheet === 'stars'} title="الدرجات" onClose={() => setSheet(null)}>
           {st.stars ? <StarsSheet stars={st.stars} klassName={st.klasses?.find((k) => k.id === st.klass)?.name} send={send} /> : <p className="r2note">لا فصل مختار. أضف الفصل وأسماء طلابه من جهاز العرض، ثم اختره من صفحة الإعداد.</p>}
       </Sheet>
       <Sheet open={sheet === 'timer'} title="المؤقت" onClose={() => setSheet(null)}>

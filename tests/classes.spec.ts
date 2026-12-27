@@ -88,15 +88,13 @@ test('التوزيع على الفرق والعجلة على الفصل دون �
     // لمس العجلة، أو المسافة، أو Enter
     if (i === 0) await wheel.getByRole('button', { name: 'أدِر العجلة' }).click();
     else await page.keyboard.press(i % 2 ? 'Space' : 'Enter');
-    await expect(wheel).toHaveAttribute('data-left', String(5 - i));
+    // بعد آخر اسم تبدأ جولة جديدة بالكل
+    await expect(wheel).toHaveAttribute('data-left', String(5 - i || 6));
     const name = (await wheel.locator('.wname').textContent())!;
     expect(NAMES).toContain(name);
     expect(seen.has(name)).toBe(false);
     seen.add(name);
   }
-  // خرجت كل الأسماء: لمس العجلة يعيدها
-  await wheel.getByRole('button', { name: 'أرجع كل الأسماء' }).click();
-  await expect(wheel).toHaveAttribute('data-left', '6');
   await page.keyboard.press('Escape');
   await expect(wheel).toHaveCount(0);
 });

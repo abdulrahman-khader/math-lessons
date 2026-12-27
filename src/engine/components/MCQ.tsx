@@ -93,14 +93,14 @@ export function MCQ<const O extends readonly string[]>({ q, options, answer, awa
       <div className={'fb' + (right ? ' ok' : wrong ? ' no' : '')}>{right ? (why ?? 'صح ✓ أحسنت!') : wrong ? (whyNot ?? 'حاول مرة ثانية') : ''}</div>
       {canAward && (
         <div className="award">
-          امنح نجمة:
+          نقطة لفريق:
           {eng.teamNames.slice(0, eng.nTeams).map((n, i) => (
             <button
               key={i}
               style={{ borderColor: TEAM_COLORS[i], color: TEAM_COLORS[i] }}
               onClick={() => giveStar(i)}
             >
-              +★ {n}
+              +١ {n}
             </button>
           ))}
         </div>

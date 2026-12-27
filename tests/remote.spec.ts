@@ -434,11 +434,11 @@ test('الغياب من صفحة إعداد الحصة في الجوال: لمس
   // لا زر غياب على السبورة؛ العدد يظهر في البطاقة بعد «إظهار النجوم»
   await phone.locator('.r2btn', { hasText: 'إغلاق العجلة' }).click();
   await closeSheet(phone);
-  await sheet(phone, 'النجوم');
+  await sheet(phone, 'الدرجات');
   await phone.locator('.r2line .r2btn', { hasText: 'إظهار' }).click();
   await ipad.locator('.sbox').getByRole('button', { name: 'هذا الأسبوع' }).click();
   await expect(ipad.locator('.sbox [aria-label^="غائب اليوم"]')).toHaveCount(0);
-  await ipad.locator('.sbox').getByRole('button', { name: 'إظهار النجوم' }).click();
+  await ipad.locator('.sbox').getByRole('button', { name: 'إظهار الدرجات' }).click();
   await expect(ipad.locator('.scard', { hasText: 'خالد' }).locator('.scount')).toContainText('غ ١');
   expect(errors).toEqual([]);
 });
@@ -455,14 +455,14 @@ test('الجوال يعطي نجمة وغلطة لطالب ويعرض لوحة �
   // من يدخل العجلة: فريق واحد فقط
   await phone.locator('.r2seg', { hasText: 'الكل' }).click();
   await closeSheet(phone);
-  await sheet(phone, 'النجوم');
+  await sheet(phone, 'الدرجات');
   await expect(phone.locator('.rstar')).toHaveCount(2);
-  await phone.locator('[aria-label="نجمة لـمحمد"]').click();
-  await phone.locator('[aria-label="نجمة لـمحمد"]').click();
-  await phone.locator('[aria-label="غلطة على محمد"]').click();
+  await phone.locator('[aria-label="درجة لـمحمد"]').click();
+  await phone.locator('[aria-label="درجة لـمحمد"]').click();
+  await phone.locator('[aria-label="إكس على محمد"]').click();
   // الأسماء أبجدية: خالد قبل محمد
   await expect(phone.locator('.rstar b')).toHaveText(['خالد', 'محمد']);
-  await expect(phone.locator('.rstar', { hasText: 'محمد' }).locator('.r2cnt.star')).toHaveText('★٢');
+  await expect(phone.locator('.rstar', { hasText: 'محمد' }).locator('.r2cnt.star')).toHaveText('✓٢');
   await expect(phone.locator('.rstar', { hasText: 'محمد' }).locator('.r2cnt.bad')).toHaveText('✕١');
   await closeSheet(phone);
   // بعد الدوران من الجوال: نجمة لمن خرج اسمه من تحت زر العجلة مباشرة
@@ -476,36 +476,35 @@ test('الجوال يعطي نجمة وغلطة لطالب ويعرض لوحة �
   const who = phone.locator('.rpicked .wres');
   await expect(who).toHaveText('محمد', { timeout: 15000 });
   const name = (await who.textContent())!;
-  const before = name === 'محمد' ? 2 : 0;
-  // مع الفرق: من خرج اسمه يكسب نقطة لفريقه بدل نجمة
-  await expect(phone.locator('.r2btn', { hasText: '★ نجمة' })).toHaveCount(0);
-  await phone.locator(`[aria-label="نقطة لفريق ${team0}"]`).click();
+  const before = name === 'محمد' ? 3 : 1; // درجتان من الجوال، ودرجة المجموعة مع أول نقطة لفريق
+  // نقطة لفريقه من لوحة الفرق
+  await closeSheet(phone);
+  await sheet(phone, 'الفرق');
+  await phone.locator('.rteam', { hasText: team0 }).locator('.r2plus').click();
   // إعلان على الشاشة كالنجمة، باسم الفريق، ورمزه نقطة
   await expect(ipad.locator('.cheer .cheer-msg')).toHaveText('نقطة');
   await expect(ipad.locator('.cheer .cheer-pt')).toHaveText('+١');
   await expect(ipad.locator('.cheer-name')).toHaveText(team0);
-  await closeSheet(phone);
-  await sheet(phone, 'الفرق');
   await expect(phone.locator('.rteam', { hasText: team0 }).locator('b')).toHaveText('١');
   await closeSheet(phone);
-  await sheet(phone, 'النجوم');
-  await phone.locator(`[aria-label="نجمة لـ${name}"]`).click();
+  await sheet(phone, 'الدرجات');
+  await phone.locator(`[aria-label="درجة لـ${name}"]`).click();
   await expect(ipad.locator('.cheer-name')).toHaveText(name);
   await closeSheet(phone);
   // حذف النجمة التي أُعطيت للتو: من صف الطالب في لوحة النجوم
-  await sheet(phone, 'النجوم');
+  await sheet(phone, 'الدرجات');
   await phone.locator('.rstar', { hasText: name }).locator('.r2name').click();
-  await phone.locator(`[aria-label="احذف نجمة من ${name}"]`).click();
-  await expect(phone.locator('.rstar', { hasText: name }).locator('.r2cnt.star')).toHaveText(`★${'٠١٢٣'[before]}`);
+  await phone.locator(`[aria-label="احذف درجة من ${name}"]`).click();
+  await expect(phone.locator('.rstar', { hasText: name }).locator('.r2cnt.star')).toHaveText(`✓${'٠١٢٣'[before]}`);
   await phone.locator('.r2line .r2btn', { hasText: 'إظهار' }).click();
   await expect(ipad.locator('.sbox')).toBeVisible();
   await ipad.locator('.sbox').getByRole('button', { name: 'هذا الأسبوع' }).click();
-  await ipad.locator('.sbox').getByRole('button', { name: 'إظهار النجوم' }).click();
-  await expect(ipad.locator('.scard', { hasText: 'محمد' }).locator('.stot')).toHaveText('١');
+  await ipad.locator('.sbox').getByRole('button', { name: 'إظهار الدرجات' }).click();
+  await expect(ipad.locator('.scard', { hasText: 'محمد' }).locator('.stot')).toHaveText('٢');
   // حذف غلطة محمد يرفع مجموعه
   if (name !== 'محمد') await phone.locator('.rstar', { hasText: 'محمد' }).locator('.r2name').click();
-  await phone.locator('[aria-label="احذف غلطة من محمد"]').click();
-  await expect(ipad.locator('.scard', { hasText: 'محمد' }).locator('.stot')).toHaveText('٢');
+  await phone.locator('[aria-label="احذف إكس من محمد"]').click();
+  await expect(ipad.locator('.scard', { hasText: 'محمد' }).locator('.stot')).toHaveText('٣');
   // منصة الأسبوع الماضي تُفتح من الجوال (فارغة هنا: النجوم كلها من هذا الأسبوع)
   await phone.locator('.r2fold', { hasText: 'منصة الأسبوع الماضي' }).click();
   await phone.locator('.r2btn', { hasText: 'افتح المنصة' }).click();
@@ -578,17 +577,17 @@ test('العجلة: الفريق كامل، أو بدون فرق', async ({ brow
   await expect(who).not.toHaveText('…', { timeout: 15000 });
   // خرجت كل الفرق: تبدأ جولة جديدة بكل الفرق
   await expect(wheel).toHaveAttribute('data-left', '2');
-  // بدون فرق: الطلاب كلهم، ومن خرج اسمه يخرج وحده ويأخذ نجمة لا نقطة
+  // بدون فرق: الطلاب كلهم، ومن خرج اسمه يخرج وحده
   await phone.locator('.r2seg', { hasText: 'بدون فرق' }).click();
   await phone.locator('.r2btn', { hasText: 'أدِر العجلة' }).click();
   await expect(wheel).toHaveAttribute('data-pool', '3');
   await expect(who).toHaveText(/محمد|خالد|سعد/, { timeout: 15000 });
   await expect(wheel).toHaveAttribute('data-left', '2');
-  await expect(phone.locator('.r2btn', { hasText: '★ نجمة' })).toBeVisible();
+  await expect(phone.locator('.r2answer button')).toHaveText(['صحيحة +١', 'ناقصة +٠٫٥']);
   expect(errors).toEqual([]);
 });
 
-test('نهاية الحصة: الجوال يوزّع نجوم الفرق حسب الترتيب، والغائب لا يأخذ', async ({ browser }) => {
+test('الإجابة بعد العجلة: درجة للطالب ونقطة لفريقه، وكل حاضر يأخذ درجة المجموعة، والفوز بلا درجات', async ({ browser }) => {
   const { ipad, phone, errors } = await pair(browser);
   await ipad.evaluate(() => {
     localStorage.setItem('classes', JSON.stringify({ grades: { g4: { classes: [{ id: 'k1', name: 'الفصل الأول', students: ['محمد', 'خالد', 'سعد'], team: { محمد: 0, خالد: 1, سعد: 1 } }] } } }));
@@ -596,32 +595,44 @@ test('نهاية الحصة: الجوال يوزّع نجوم الفرق حسب 
     window.dispatchEvent(new Event('classes-changed'));
     window.dispatchEvent(new Event('stars-changed'));
   });
+  const log = () => ipad.evaluate(() => (JSON.parse(localStorage.getItem('stars')!).events as { s: string; d: number; p?: number; w?: string }[]).filter((e) => e.d > 0).map((e) => `${e.s} ${e.w} ${e.p}`).sort());
   await sheet(phone, 'العجلة');
   await phone.locator('.r2seg', { hasText: 'الفصل الأول' }).click();
+  await phone.locator('.r2btn', { hasText: 'أدِر العجلة' }).click();
+  const who = phone.locator('.rpicked .wres');
+  await expect(who).toHaveText(/محمد|خالد/, { timeout: 15000 });
+  const name = (await who.textContent())!;
+  await expect(phone.locator('.r2out', { hasText: 'باقي دورهم هذا الأسبوع' })).toContainText('١');
+  // دوره محسوب ولو لم يجاوب، دون أن يظهر على الشاشة شيء
+  await expect.poll(log).toEqual([`${name} turn 0`]);
+  await expect(ipad.locator('.cheer')).toHaveCount(0);
+  // صحيحة ثم صُحّحت إلى ناقصة: تبقى الأخيرة وحدها
+  await phone.locator('.r2answer button', { hasText: 'صحيحة' }).click();
+  await expect(ipad.locator('.cheer .cheer-msg')).toHaveText('درجة');
+  await expect(phone.locator('.r2answer button.on')).toHaveText('صحيحة +١');
+  await phone.locator('.r2answer button', { hasText: 'ناقصة' }).click();
+  await expect(phone.locator('.r2answer button.on')).toHaveText('ناقصة +٠٫٥');
+  await expect.poll(log).toEqual([`${name} turn 0.5`, 'خالد group 1', 'محمد group 1'].sort());
+  // الدور محفوظ: لا يعود الاسم بعد فتح الدرس من جديد
+  await phone.locator('.r2btn', { hasText: 'إغلاق العجلة' }).click({ timeout: 2000 }).catch(() => {});
   await closeSheet(phone);
   await sheet(phone, 'الفرق');
   await phone.locator('.rteam').nth(1).locator('.r2plus').click();
   await expect(phone.locator('.rteam').nth(1).locator('b')).toHaveText('١');
-  await phone.locator('.r2btn', { hasText: 'توزيع نجوم الفرق' }).click();
-  // المعاينة: الفريق الثاني أولًا بنجمتين، والأول نجمة؛ خالد وحده حاضر في الثاني
-  await expect(phone.locator('.rtstars .rteam b')).toHaveText(['★ ٢', '★ ١']);
-  await expect(phone.locator('.rtstars .rteam small').first()).toHaveText('الحاضرون ١');
-  await phone.locator('.r2btn', { hasText: 'تأكيد التوزيع' }).click();
-  await expect(phone.locator('.r2note', { hasText: 'وُزِّعت' })).toBeVisible();
-  // ترتيب الفرق على الشاشة: كلها معًا، والأول في الوسط
+  await expect(phone.locator('.rteam').nth(0).locator('b')).toHaveText('٠');
+  await phone.locator('.r2btn', { hasText: 'أظهر الفائز على الشاشة' }).click();
   const pod = ipad.getByRole('dialog', { name: 'ترتيب الفرق' });
-  // يظهر بعد انتهاء إعلان النقطة
   await expect(pod.locator('.pstep.on')).toHaveCount(2, { timeout: 10000 });
-  await expect(pod.locator('.p1 .pwho b')).toHaveText(await phone.locator('.rteam').nth(1).locator('span').textContent() ?? '');
-  await expect(pod.locator('.p1 .pwho small')).toContainText('٢ لكل طالب');
+  await expect(pod.locator('.p1 .pwho b')).toHaveText((await phone.locator('.rteam').nth(1).locator('span').textContent())!);
+  // الفوز لا يزيد شيئًا
+  await expect.poll(log).toHaveLength(3);
   await phone.locator('.r2btn', { hasText: 'إغلاق ترتيب الفرق' }).click();
   await expect(pod).toHaveCount(0);
-  await phone.locator('.r2btn', { hasText: 'إظهار ترتيب الفرق' }).click();
-  await expect(pod).toBeVisible();
-  await closeSheet(phone);
-  await sheet(phone, 'النجوم');
-  await expect(phone.locator('.rstar', { hasText: 'خالد' }).locator('.r2cnt.star')).toHaveText('★٢');
-  await expect(phone.locator('.rstar', { hasText: 'محمد' }).locator('.r2cnt.star')).toHaveText('★١');
-  await expect(phone.locator('.rstar', { hasText: 'سعد' }).locator('.r2cnt.star')).toHaveText('★٠');
+  // إلغاء درجة المجموعة يسحبها من الكل ولا تعود مع نقطة جديدة
+  await phone.locator('.r2line .r2btn', { hasText: 'إلغاء' }).click();
+  await expect.poll(log).toEqual([`${name} turn 0.5`]);
+  await phone.locator('.rteam').nth(0).locator('.r2plus').click();
+  await expect(phone.locator('.rteam').nth(0).locator('b')).toHaveText('١');
+  expect(await log()).toEqual([`${name} turn 0.5`]);
   expect(errors).toEqual([]);
 });

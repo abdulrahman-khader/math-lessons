@@ -253,3 +253,4 @@ body.remote-body:has(.remote.r2) { background: #fff; }
 .r2setup .r2start small { display: block; font-size: 14px; font-weight: 700; opacity: .8; }
 .r2setup .r2restart { margin-block-start: 8px; }
 .r2clock .r2thint { font-size: 13px; font-weight: 600; opacity: .7; }
+.r2answer .r2btn { flex: 1; padding-inline: 6px; min-height: 56px; }

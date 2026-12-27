@@ -32,10 +32,10 @@ interface Props {
   nTeams?: number;
   /** -١ الفصل كله، أو رقم فريق (يختاره المعلم من الجوال) */
   teamFilter?: number;
-  /** من خرجت أسماؤهم في هذه الحصة (لا تتكرر) */
+  /** من أخذ دوره في هذه الجولة: لا يتكرر حتى يأخذ الباقون دورهم (انظر hadTurn) */
   picked?: string[];
-  onPick?: (name: string) => void;
-  onRestore?: () => void;
+  /** إجابة من خرج اسمه، تحت الاسم؛ في صفحة نجم الأسبوع فقط (في الدرس من الجوال) */
+  onAnswer?: (name: string, p: 0.5 | 1) => void;
   /** هل يخرج الاسم بعد ظهوره. يُتحكم به من الجوال */
   remove?: boolean;
   /** بعد ظهور الاسم بهذه المدة (ملّي ثانية) تُغلق العجلة ويعود الدرس ليجيب الطالب */
@@ -54,7 +54,7 @@ interface Props {
  * المعلم يديرها من الجوال، أو يلمس العجلة (أو المسافة)، ويغلقها بلمسة خارجها أو Esc.
  * النص على Canvas يحتاج ctx.direction = 'rtl' صراحةً؛ لا يرثه من الصفحة.
  */
-export function WheelModal({ open, onClose, names, onNames, spinReq = 0, onResult, klass, nTeams = 0, teamFilter = -1, picked = [], onPick, onRestore, remove: removeProp, absent = [], autoClose, round = [], onRound, teamNames, teamTurns = [], onTeamTurns }: Props) {
+export function WheelModal({ open, onClose, names, onNames, spinReq = 0, onResult, klass, nTeams = 0, teamFilter = -1, picked = [], onAnswer, remove: removeProp, absent = [], autoClose, round = [], onRound, teamNames, teamTurns = [], onTeamTurns }: Props) {
   const cv = useRef<HTMLCanvasElement>(null);
   const ang = useRef(0);
   const [spinning, setSpinning] = useState(false);
@@ -62,6 +62,9 @@ export function WheelModal({ open, onClose, names, onNames, spinReq = 0, onResul
   const [live, setLive] = useState('');
   /** بعد التوقف: الأسماء كما كانت والفائز بينها، فلا تتحرك الشرائح حين يخرج اسمه */
   const shown = useRef<{ list: string[]; win: number } | null>(null);
+  /** وقت آخر توقف: خروج آخر اسم يبدأ جولة جديدة بكل الأسماء، فلا يُمحى الفائز بسببها */
+  const ended = useRef(-1e4);
+  const [answered, setAnswered] = useState<number | null>(null);
   const remove = removeProp ?? !!klass;
   const closeTimer = useRef(0);
   const closeRef = useRef(onClose);
@@ -71,22 +74,21 @@ export function WheelModal({ open, onClose, names, onNames, spinReq = 0, onResul
   const filter = hasTeams ? teamFilter : -1;
   const pool = klass ? klass.students.filter((s) => (filter < 0 || klass.team[s] === filter) && !absent.includes(s)) : [];
   /* مع الفرق والفصل كله: يخرج اسم من فريق فيغيب فريقه حتى تأخذ الفرق كلها دورها.
-     فريق خرج كل طلابه والفرق الأخرى فيها من لم يخرج: يعود منه طالب عشوائي لتتساوى الفرص */
+     دور الطالب هو الأساس: فريق أخذ كل طلابه دورهم يغيب حتى يأخذ الباقون دورهم، فلا يتكرر أحد قبل غيره */
   const groupOf = (s: string) => (klass && s in klass.team && klass.team[s] < nTeams ? klass.team[s] : -1);
   // يكفي أن يكون في العجلة طالب في فريق؛ من ليس في فريق يدخل وحده ويخرج حين يظهر اسمه
   const byTeam = klass && hasTeams && filter < 0 && remove && pool.some((s) => groupOf(s) >= 0);
   const groups = byTeam ? [...new Set(pool.map(groupOf).filter((g) => g >= 0))] : [];
   const fresh = (g: number) => pool.filter((s) => groupOf(s) === g && !picked.includes(s));
+  /** الفرق التي فيها من لم يأخذ دوره ولم تخرج في هذه الجولة؛ إن خرجت كلها بدأت جولة فرق جديدة */
+  const waiting = groups.filter((g) => fresh(g).length);
+  const turnGroups = waiting.some((g) => !round.includes(g)) ? waiting.filter((g) => !round.includes(g)) : waiting;
   const loners = byTeam ? pool.filter((s) => groupOf(s) < 0 && !picked.includes(s)) : [];
   const teamMode = !!teamNames && teamNames.length > 1;
   const list = teamMode
     ? teamNames.filter((_, i) => !teamTurns.includes(i))
     : byTeam
-    ? // الجولة تكتمل دائمًا، ولا تبدأ جولة جديدة إلا وفيها من لم يخرج
-      (round.length || groups.some((g) => fresh(g).length)
-        ? groups.filter((g) => !round.includes(g)).flatMap((g) => (fresh(g).length ? fresh(g) : pool.filter((s) => groupOf(s) === g)))
-        : []
-      ).concat(loners)
+    ? turnGroups.flatMap(fresh).concat(loners)
     : klass
     ? pool.filter((s) => !picked.includes(s))
     : text
@@ -181,7 +183,7 @@ export function WheelModal({ open, onClose, names, onNames, spinReq = 0, onResul
     const win = shown.current && shown.current.list[shown.current.win];
     // خروج الفائز (ومعه فريقه) لا يمحو الرسمة الحالية؛ تغيّر الفصل أو الفريق يمحوها
     const same = lastKey.current.split('|').slice(0, 2).join('|') === key.split('|').slice(0, 2).join('|');
-    if (lastKey.current !== key && !(win && same && (!list.includes(win) || picked.includes(win)))) {
+    if (lastKey.current !== key && performance.now() - ended.current > 600 && !(win && same && (!list.includes(win) || picked.includes(win)))) {
       shown.current = null;
       if (!spinning) setLive('');
     }
@@ -199,13 +201,11 @@ export function WheelModal({ open, onClose, names, onNames, spinReq = 0, onResul
   const spin = () => {
     if (spinning) return;
     const N = list;
-    if (!N.length) {
-      if (klass && picked.length) onRestore?.();
-      return;
-    }
+    if (!N.length) return;
     clearTimeout(closeTimer.current);
     shown.current = null;
     setSpinning(true);
+    setAnswered(null);
     onResult?.('…');
     const a = (2 * Math.PI) / N.length;
     const pick = Math.floor(Math.random() * N.length);
@@ -237,6 +237,7 @@ export function WheelModal({ open, onClose, names, onNames, spinReq = 0, onResul
       }
       if (p < 1) return void requestAnimationFrame(f);
       shown.current = { list: N, win: pick };
+      ended.current = performance.now();
       draw();
       setSpinning(false);
       setLive(N[pick]);
@@ -245,10 +246,11 @@ export function WheelModal({ open, onClose, names, onNames, spinReq = 0, onResul
       if (teamMode) {
         const next = [...teamTurns, teamNames.indexOf(N[pick])];
         onTeamTurns?.(next.length >= teamNames.length ? [] : next);
-      } else if (remove) (klass ? onPick?.(N[pick]) : onNames(N.filter((_, i) => i !== pick).join('\n')));
+      } else if (remove && !klass) onNames(N.filter((_, i) => i !== pick).join('\n'));
       if (!teamMode && byTeam && groupOf(N[pick]) >= 0) {
-        const next = [...round, groupOf(N[pick])];
-        onRound?.(groups.every((g) => next.includes(g)) ? [] : next);
+        const g = groupOf(N[pick]);
+        const next = [...(round.some((x) => turnGroups.includes(x)) ? [] : round), g];
+        onRound?.(groups.every((x) => next.includes(x)) ? [] : next);
       }
       if (autoClose) closeTimer.current = window.setTimeout(() => closeRef.current(), autoClose);
     };
@@ -267,7 +269,7 @@ export function WheelModal({ open, onClose, names, onNames, spinReq = 0, onResul
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
-      else if (e.code === 'Space' || e.key === 'Enter') {
+      else if ((e.code === 'Space' || e.key === 'Enter') && !(e.target as Element).closest?.('.wans')) {
         e.preventDefault();
         spinRef.current();
       }
@@ -284,6 +286,15 @@ export function WheelModal({ open, onClose, names, onNames, spinReq = 0, onResul
       <p className={'wname' + (done ? ' done' : spinning ? ' moving' : '')} aria-live="polite" onClick={(e) => e.target === e.currentTarget && onClose()}>
         <span key={done ? live : 'x'}>{live || '؟'}</span>
       </p>
+      {done && onAnswer && klass?.students.includes(live) && (
+        <div className="wans" role="group" aria-label={`إجابة ${live}`}>
+          {([[1, 'صحيحة +١'], [0.5, 'ناقصة +٠٫٥']] as const).map(([p, t]) => (
+            <button key={p} className={'btn' + (answered === p ? ' sel' : '')} disabled={answered !== null} onClick={() => (setAnswered(p), onAnswer(live, p))}>
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
       <span className="sr-only">
         باقٍ {num(list.length)} من {num(teamMode ? teamNames.length : klass ? pool.length : list.length)}
       </span>

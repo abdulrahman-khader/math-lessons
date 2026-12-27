@@ -5,7 +5,7 @@ import { IconFull, IconHome, IconStar, IconWheel } from './components/icons';
 import { StarCheer, StarsModal, type Cheer } from './components/Stars';
 import { WheelModal } from './components/Wheel';
 import { sBad, sStar } from './sound';
-import { absentToday, setStarPlace, useStars } from './stars';
+import { absentToday, hadTurn, setStarPlace, useStars } from './stars';
 
 const GRADE_KEY = 'stars:grade';
 
@@ -35,7 +35,6 @@ export function StarsApp() {
   const [starsOpen, setStarsOpen] = useState(true);
   const [wheelOpen, setWheelOpen] = useState(false);
   const [classesOpen, setClassesOpen] = useState(false);
-  const [picked, setPicked] = useState<string[]>([]);
   const [names, setNames] = useState('');
   const [scale, setScale] = useState(1);
 
@@ -52,7 +51,6 @@ export function StarsApp() {
 
   const chooseGrade = (g: string) => {
     setGradeK(g);
-    setPicked([]);
     try {
       localStorage.setItem(GRADE_KEY, g);
     } catch {
@@ -60,10 +58,10 @@ export function StarsApp() {
     }
   };
   const chooseKlass = (id: string) => {
-    setPicked([]);
     update((r) => setGrade(r, grade, (g) => ({ ...g, last: id })));
   };
-  /** نجوم أُضيفت من سجل الطالب: إعلان واحد بعددها */
+  const absent = klass ? klass.students.filter((n) => absentToday(events, klass.id, n)) : [];
+  /** درجات أُضيفت من سجل الطالب: إعلان واحد بعددها */
   const cheerStars = (name: string, stars: number) => {
     setCheer((c) => ({ name, d: 1, stars, n: (c?.n ?? 0) + 1 }));
     sStar();
@@ -90,13 +88,13 @@ export function StarsApp() {
           </a>
           <div className="ttl">
             <b>نجم الأسبوع</b>
-            <span>النجوم نفسها التي في الدروس</span>
+            <span>الدرجات نفسها التي في الدروس</span>
           </div>
           <span className="sp" />
           <div className="tools">
             <button className={'ib' + (starsOpen ? ' on' : '')} onClick={() => setStarsOpen(true)}>
               <IconStar />
-              <span className="lbl">النجوم</span>
+              <span className="lbl">الدرجات</span>
             </button>
             <button className={'ib' + (wheelOpen ? ' on' : '')} onClick={() => setWheelOpen(true)}>
               <IconWheel />
@@ -153,11 +151,20 @@ export function StarsApp() {
             names={names}
             onNames={setNames}
             klass={klass}
-            picked={picked}
-            onPick={(n) => setPicked((p) => [...p, n])}
-            onResult={(n) => klass?.students.includes(n) && pick(klass.id, n)}
-            onRestore={() => setPicked([])}
-            absent={klass ? klass.students.filter((n) => absentToday(events, klass.id, n)) : []}
+            picked={klass ? hadTurn(picks, klass.id, klass.students.filter((n) => !absent.includes(n))) : []}
+            onAnswer={(n, p) => {
+              if (!klass) return;
+              const turn = events.filter((e) => e.k === klass.id && e.s === n && e.w === 'turn' && e.p === 0).pop();
+              if (turn) edit([{ ...turn, p }], [turn]);
+              else add(klass.id, n, 1, 'turn', 1, p);
+              cheerStars(n, p);
+            }}
+            onResult={(n) => {
+              if (!klass?.students.includes(n)) return;
+              pick(klass.id, n);
+              add(klass.id, n, 1, 'turn', 1, 0);
+            }}
+            absent={absent}
           />
           <StarCheer cheer={cheer} klass={klass} onDone={endCheer} />
           <ClassesModal open={classesOpen} onClose={() => setClassesOpen(false)} grade={grade} roster={roster} update={update} />

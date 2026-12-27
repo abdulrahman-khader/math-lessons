@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { digits } from './digits';
-import { mergeRecord } from './record';
+import { currentRecord, dayKey, hwOf, mergeRecord } from './record';
 
 /**
- * نجم الأسبوع: نجمة (+١) أو غلطة (−١) لطالب في فصل. يُحفظ كل ضغط مع وقته تحت مفتاح واحد للموقع كله
+ * نجم الأسبوع: درجة (p) أو إكس (−١) لطالب في فصل. كانت الدرجات نجومًا قبل الفصل الدراسي الثاني ١٤٤٨هـ:
+ * الضغطة التي بلا p نجمة قديمة تُحسب درجة، وأسبوعها يبقى بحسابه القديم. يُحفظ كل ضغط مع وقته تحت مفتاح واحد للموقع كله
  * (مثل الفصول)، فالنجوم مشتركة بين كل الدروس. الأسبوع من الخميس إلى الأربعاء: النجوم تُعلَن كل خميس
  * عن الأسبوع الذي انتهى يوم الأربعاء، والمجاميع تُحسب من السجل فلا يحتاج الأسبوع الجديد إلى تصفير.
  */
@@ -14,15 +15,20 @@ export interface StarEvent {
   k: string;
   /** اسم الطالب */
   s: string;
-  /** ١ نجمة، −١ غلطة، ٠ غياب (يوم واحد) */
+  /** ١ درجة، −١ إكس، ٠ غياب (يوم واحد) */
   d: 1 | -1 | 0;
+  /** كم درجة: ١، أو ٠٫٥ لإجابة ناقصة، أو ٠ لمن خرج اسمه ولم تُسجَّل له إجابة (يُكتب وحده مع خروج الاسم ولا يظهر في السجل) */
+  p?: number;
   /** الدرس الذي سُجّلت فيه (للسجل فقط)؛ لا يوجد في الضغطات القديمة */
   l?: string;
-  /** team: من «توزيع نجوم الفرق» آخر الحصة؛ log: أضافها المعلم من سجل الطالب */
-  w?: 'team' | 'log';
+  /**
+   * turn: إجابة من خرج اسمه في العجلة؛ group: المشاركة مع المجموعة (كل حاضر)؛ log: من سجل الطالب؛
+   * team: «توزيع نجوم الفرق» القديم. بلا w: درجة إضافية من المعلم
+   */
+  w?: 'turn' | 'group' | 'team' | 'log';
   /** اسم مجموعة الطالب (فريقه) في تلك الحصة؛ لا يوجد إن كان بلا فريق، ولا في الضغطات القديمة */
   g?: string;
-  /** ضغطة واحدة أعطت أكثر من نجمة: نجومها كلها تحمل الرقم نفسه، فيلغيها «تراجع» معًا */
+  /** ضغطة واحدة أعطت أكثر من درجة: درجاتها كلها تحمل الرقم نفسه، فيلغيها «تراجع» معًا */
   b?: number;
 }
 
@@ -36,15 +42,20 @@ export interface PickEvent {
 
 export interface StarRow {
   name: string;
+  /** مجموع درجات الأسبوع، ومعها الواجبات المحلولة */
   stars: number;
   mistakes: number;
-  /** أيام الغياب: لا تنقص المجموع، وتفصل فقط بين المتعادلين (من لم يغب يتقدّم) */
+  /** أيام الغياب كلها */
   absences: number;
+  /** الغياب بلا عذر: كل يوم ينقص درجة */
+  cut: number;
+  /** أسبوع بنظام الدرجات: المتعادلون في المجموع بالمركز نفسه. الأسابيع القديمة يفصل بينهم الأقل أغلاطًا ثم غيابًا */
+  marks: boolean;
   /** ٣ أغلاط أو أكثر في الأسبوع: لا يدخل نجوم ذلك الأسبوع */
   barred: boolean;
-  /** النجوم ناقص الأغلاط، ولا ينزل تحت الصفر */
+  /** الدرجات ناقص الإكسات والغياب بلا عذر، ولا ينزل تحت الصفر */
   total: number;
-  /** ١ للأول؛ المتعادلون في المجموع والأغلاط يأخذون الرتبة نفسها، والذي بعدهم الرتبة التالية مباشرة */
+  /** ١ للأول؛ المتعادلون يأخذون الرتبة نفسها، والذي بعدهم الرتبة التالية مباشرة */
   rank: number;
 }
 
@@ -86,30 +97,50 @@ export const isThursday = (t = Date.now()) => new Date(t).getDay() === THURSDAY;
 /** ترتيب الأسماء أبجديًا (ا ب ت ث …) */
 export const byName = (a: string, b: string) => a.localeCompare(b, 'ar');
 
+/** درجة الضغطة؛ النجمة القديمة درجة */
+export const worth = (e: StarEvent) => (e.d > 0 ? (e.p ?? 1) : 0);
+
 /** مجاميع طلاب الفصل في أسبوع مرتّبين أبجديًا، ورتبهم: الأعلى مجموعًا، وعند التساوي الأقل أغلاطًا */
 export function tally(events: StarEvent[], k: string, students: string[], from: number, to = nextWeek(from)): StarRow[] {
-  const m = new Map(students.map((s) => [s, { stars: 0, mistakes: 0, absences: 0 }]));
+  const m = new Map(students.map((s) => [s, { stars: 0, mistakes: 0, absences: 0, cut: 0, marks: false }]));
+  const rec = currentRecord();
+  const gone = new Set<string>();
+  let marks = false;
   for (const e of events) {
     if (e.k !== k || e.t < from || e.t >= to) continue;
+    if (e.p !== undefined) marks = true;
     const r = m.get(e.s);
     if (!r) continue;
-    if (e.d > 0) r.stars++;
+    if (e.d > 0) r.stars += worth(e);
     else if (e.d < 0) r.mistakes++;
-    else r.absences++;
+    else {
+      const day = dayKey(e.t);
+      gone.add(`${e.s}|${day}`);
+      r.absences++;
+      if (!rec.exc[`${k}|${e.s}|${day}`]) r.cut++;
+    }
+  }
+  if (marks) {
+    const [a, b] = [dayKey(from), dayKey(to - 1)];
+    const hw = rec.items.filter((i) => i.k === k && i.kind === 'hw' && i.day >= a && i.day <= b);
+    for (const [s, r] of m) {
+      r.marks = true;
+      for (const i of hw) r.stars += Math.max(0, hwOf(i, s, gone.has(`${s}|${i.day}`)));
+    }
   }
   return rankRows([...students].sort(byName).map((name) => ({ name, ...m.get(name)! })));
 }
 
 /**
- * المجموع والمركز لكل طالب: الأعلى مجموعًا، وعند التساوي الأقل أغلاطًا، ثم الأقل غيابًا.
- * من أخذ ٣ أغلاط أو أكثر محروم من نجوم الأسبوع، ويبقى مركزه في اللوحة.
+ * المجموع والمركز لكل طالب: الأعلى مجموعًا، والمتعادلون معًا (وفي الأسابيع القديمة: الأقل أغلاطًا، ثم الأقل غيابًا).
+ * من أخذ ٣ إكسات أو أكثر محروم من نجوم الأسبوع، ويبقى مركزه في اللوحة.
  */
-export function rankRows(list: { name: string; stars: number; mistakes: number; absences?: number }[]): StarRow[] {
-  const rows = list.map((r) => ({ ...r, absences: r.absences ?? 0, barred: r.mistakes >= MAX_MISTAKES, total: Math.max(0, r.stars - r.mistakes), rank: 0 }));
+export function rankRows(list: { name: string; stars: number; mistakes: number; absences?: number; cut?: number; marks?: boolean }[]): StarRow[] {
+  const rows = list.map((r) => ({ ...r, absences: r.absences ?? 0, cut: r.cut ?? 0, marks: !!r.marks, barred: r.mistakes >= MAX_MISTAKES, total: Math.max(0, r.stars - r.mistakes - (r.marks ? (r.cut ?? 0) : 0)), rank: 0 }));
   // رتب بلا فجوات: إن تعادل اثنان في الثالث فالذي بعدهما رابع لا خامس، فتبقى المراكز خمسة وقد يزيد أصحابها
-  const key = (r: StarRow) => `${r.total}:${r.mistakes}:${r.absences}`;
+  const key = (r: StarRow) => (r.marks ? `${r.total}` : `${r.total}:${r.mistakes}:${r.absences}`);
   const better = (a: StarRow, b: StarRow) =>
-    a.total > b.total || (a.total === b.total && (a.mistakes < b.mistakes || (a.mistakes === b.mistakes && a.absences < b.absences)));
+    a.total > b.total || (!a.marks && a.total === b.total && (a.mistakes < b.mistakes || (a.mistakes === b.mistakes && a.absences < b.absences)));
   for (const r of rows) r.rank = 1 + new Set(rows.filter((o) => better(o, r)).map(key)).size;
   return rows;
 }
@@ -163,6 +194,8 @@ export const studentGroups = (events: StarEvent[], k: string, who: string, week:
  */
 export function studentDays(events: StarEvent[], k: string, who: string, week: number, now = Date.now()): DayCount[] {
   const mine = events.filter((e) => e.k === k && e.s === who);
+  const marks = events.some((e) => e.k === k && e.p !== undefined && e.t >= week && e.t < nextWeek(week));
+  const items = marks ? currentRecord().items.filter((i) => i.k === k && i.kind === 'hw') : [];
   const out: DayCount[] = [];
   for (let i = 0; i < 7; i++) {
     const d = new Date(week);
@@ -170,9 +203,11 @@ export function studentDays(events: StarEvent[], k: string, who: string, week: n
     const from = d.getTime();
     d.setDate(d.getDate() + 1);
     const list = mine.filter((e) => e.t >= from && e.t < d.getTime());
+    const absent = list.some((e) => e.d === 0);
+    const hw = items.filter((i) => i.day === dayKey(from)).reduce((n, i) => n + Math.max(0, hwOf(i, who, absent)), 0);
     const weekend = [5, 6].includes(new Date(from).getDay());
-    if (!list.length && (weekend || from > now)) continue;
-    out.push({ day: from, stars: list.filter((e) => e.d > 0).length, mistakes: list.filter((e) => e.d < 0).length, absent: list.some((e) => e.d === 0), groups: groupsIn(list) });
+    if (!list.length && !hw && (weekend || from > now)) continue;
+    out.push({ day: from, stars: list.reduce((n, e) => n + worth(e), hw), mistakes: list.filter((e) => e.d < 0).length, absent, groups: groupsIn(list) });
   }
   return out;
 }
@@ -184,17 +219,24 @@ export function dayEvents(events: StarEvent[], k: string, who: string, day: numb
   return events.filter((e) => e.k === k && e.s === who && e.t >= day && e.t < end.getTime());
 }
 
-/** نجوم يضيفها المعلم من سجل الطالب ليوم معيّن: اليوم بوقتها الآن، واليوم السابق في منتصفه، ولكل نجمة وقت لا يتكرر */
+/** بدأ نظام الدرجات مع أول ضغطة لها p؛ ما يُضاف إلى أسبوع قبله يبقى نجمة قديمة، فلا يتغيّر حساب أسبوع مضى */
+const oldWeek = (events: StarEvent[], day: number, now: number) => {
+  const first = Math.min(now, ...events.filter((e) => e.p !== undefined).map((e) => e.t));
+  return nextWeek(weekStart(day)) <= weekStart(first);
+};
+
+/** درجات يضيفها المعلم من سجل الطالب ليوم معيّن: اليوم بوقتها الآن، واليوم السابق في منتصفه، ولكل نجمة وقت لا يتكرر */
 export function dayStars(events: StarEvent[], k: string, who: string, day: number, n: number, now = Date.now()): StarEvent[] {
   const list = dayEvents(events, k, who, day);
   const used = new Set(list.map((e) => e.t));
   const today = new Date(now).setHours(0, 0, 0, 0) === day;
   const g = (today && teamName(k, who)) || groupsIn(list)[0];
+  const old = oldWeek(events, day, now);
   let t = today ? now : new Date(day).setHours(12, 0, 0, 0);
   return Array.from({ length: n }, () => {
     while (used.has(t)) t++;
     used.add(t);
-    return { t, k, s: who, d: 1 as const, w: 'log' as const, ...(g ? { g } : {}) };
+    return { t, k, s: who, d: 1 as const, ...(old ? {} : { p: 1 }), w: 'log' as const, ...(g ? { g } : {}) };
   });
 }
 
@@ -307,12 +349,37 @@ export const setStarTeam = (f: typeof teamName) => {
   teamName = f;
 };
 
-/** سجل النجوم، وإضافة نجمة أو غلطة، والتراجع عن آخر ضغطة في فصل */
-/** نجوم كل فريق من نقاطه: الأول بعدد الفرق، ثم أقل بنجمة لكل مرتبة، والمتعادلون يأخذون العدد نفسه */
-export function teamStarCounts(scores: number[]): number[] {
-  const levels = [...new Set(scores)].sort((a, b) => b - a);
-  return scores.map((v) => scores.length - levels.indexOf(v));
+// ——— دور العجلة على الأسبوع كله ———
+const ROUND = 'stars-round';
+const rounds = (): Record<string, number> => {
+  try {
+    return JSON.parse(localStorage.getItem(ROUND) ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+};
+/** «أرجع الكل»: جولة جديدة للفصل من الآن */
+export function newRound(k: string) {
+  try {
+    localStorage.setItem(ROUND, JSON.stringify({ ...rounds(), [k]: Date.now() }));
+  } catch {
+    /* تجاهل */
+  }
+  window.dispatchEvent(new Event(EVENT));
 }
+/**
+ * من أخذ دوره في هذه الجولة: خرج اسمه هذا الأسبوع أكثر من أقل الحاضرين. الجولة تكمل من حصة إلى حصة،
+ * وتبدأ جديدة وحدها حين يأخذ كل الحاضرين دورهم. الغائب يبقى دوره حتى يرجع.
+ */
+export function hadTurn(picks: PickEvent[], k: string, present: string[], now = Date.now()): string[] {
+  const from = Math.max(weekStart(now), rounds()[k] ?? 0);
+  const n = new Map(present.map((s) => [s, 0]));
+  for (const p of picks) if (p.k === k && p.t >= from && n.has(p.s)) n.set(p.s, n.get(p.s)! + 1);
+  const least = Math.min(...n.values());
+  return present.filter((s) => n.get(s)! > least);
+}
+
+/** سجل الدرجات، وإضافة درجة أو إكس، والتراجع عن آخر ضغطة في فصل */
 
 export function useStars() {
   const [events, setEvents] = useState<StarEvent[]>(load);
@@ -330,9 +397,9 @@ export function useStars() {
       window.removeEventListener('storage', onStorage);
     };
   }, []);
-  const add = useCallback((k: string, s: string, d: 1 | -1 | 0, w?: 'team', n = 1) => {
+  const add = useCallback((k: string, s: string, d: 1 | -1 | 0, w?: 'turn' | 'group', n = 1, p = 1) => {
     // السجل كله يبقى: كل أسبوع ونجومه محفوظة، ولا يُحذف شيء مع الوقت
-    const e: StarEvent = { t: Date.now(), k, s, d };
+    const e: StarEvent = { t: Date.now(), k, s, d, ...(d > 0 ? { p } : {}) };
     if (place) e.l = place;
     if (w) e.w = w;
     const g = teamName(k, s);
@@ -350,6 +417,20 @@ export function useStars() {
     const next = [...loadPicks(), e];
     setPicks(next);
     savePicks(next);
+  }, []);
+  /** يُرجع الطالب إلى العجلة: يُلغى آخر خروج لاسمه هذا الأسبوع */
+  const unpick = useCallback((k: string, s: string) => {
+    const all = loadPicks();
+    const i = all.map((p) => p.k === k && p.s === s && p.t >= weekStart(Date.now())).lastIndexOf(true);
+    if (i < 0) return;
+    savePicks(all.filter((_, j) => j !== i));
+    // ودوره الذي بلا إجابة يذهب معه
+    const log = load();
+    const z = log.map((e) => e.k === k && e.s === s && e.w === 'turn' && e.p === 0 && e.t >= all[i].t - 1000).lastIndexOf(true);
+    if (z < 0) return;
+    const next = log.filter((_, j) => j !== z);
+    setEvents(next);
+    save(next);
   }, []);
   /** يحذف ضغطة واحدة بعينها من السجل (نجمة أُعطيت بالغلط) */
   const drop = useCallback((e: StarEvent) => {
@@ -371,35 +452,58 @@ export function useStars() {
   const undo = useCallback((k: string) => {
     const all = load();
     let i = all.length - 1;
-    while (i >= 0 && all[i].k !== k) i--;
+    while (i >= 0 && (all[i].k !== k || !pressed(all[i]))) i--;
     if (i < 0) return;
     const x = all[i];
     const next = all.filter((e, j) => j !== i && !(x.b !== undefined && e.b === x.b && e.k === x.k && e.s === x.s));
     setEvents(next);
     save(next);
   }, []);
-  /** غياب اليوم: يُسجَّل مرة في اليوم، والضغط ثانيةً يلغيه */
+  /**
+   * المشاركة مع المجموعة: درجة لكل حاضر، مرة واحدة للفصل في الدرس الواحد كل يوم. الفوز لا يزيدها.
+   * on=false يلغيها عن الجميع
+   */
+  const groupMarks = useCallback((k: string, students: string[], on = true) => {
+    const all = load();
+    const day = new Date().setHours(0, 0, 0, 0);
+    const mine = (e: StarEvent) => e.k === k && e.w === 'group' && e.t >= day && (e.l ?? '') === place;
+    if (on ? all.some(mine) : !all.some(mine)) return;
+    // وقت لا يشاركه ضغطة أخرى، فلا يختلطان عند التصحيح أو الاسترجاع
+    let t = Date.now();
+    while (all.some((e) => e.t === t)) t++;
+    const next = on
+      ? [...all, ...students.filter((s) => !absentToday(all, k, s, t)).map((s): StarEvent => ({ t, k, s, d: 1, p: 1, w: 'group', ...(place ? { l: place } : {}), ...(teamName(k, s) ? { g: teamName(k, s) } : {}) }))]
+      : all.filter((e) => !mine(e));
+    setEvents(next);
+    save(next);
+  }, []);
+  /** غياب اليوم: يُسجَّل مرة في اليوم، والضغط ثانيةً يلغيه. الغائب تُسحب منه درجة المجموعة في هذا اليوم */
   const toggleAbsent = useCallback((k: string, who: string) => {
+    // خرج اسمه ثم تبيّن أنه غائب: يبقى دوره حتى يرجع
+    const today = new Date().setHours(0, 0, 0, 0);
+    if (!absentToday(load(), k, who) && load().some((e) => e.k === k && e.s === who && e.w === 'turn' && e.p === 0 && e.t >= today)) unpick(k, who);
     const all = load();
     const day = new Date();
     day.setHours(0, 0, 0, 0);
     const i = all.findIndex((e) => e.k === k && e.s === who && e.d === 0 && e.t >= day.getTime());
-    const next = i >= 0 ? all.filter((_, j) => j !== i) : [...all, { t: Date.now(), k, s: who, d: 0 as const, ...(place ? { l: place } : {}), ...(teamName(k, who) ? { g: teamName(k, who) } : {}) }];
+    const group = all.filter((e) => e.k === k && e.w === 'group' && e.t >= day.getTime());
+    const had = [...new Set(group.map((e) => e.t))].map((t) => group.find((e) => e.t === t)!);
+    const next: StarEvent[] = i >= 0 ? [...all.filter((_, j) => j !== i), ...had.filter((e) => e.s !== who).map((e): StarEvent => ({ t: e.t, k, s: who, d: 1, p: 1, w: 'group', ...(e.l ? { l: e.l } : {}) }))].sort((a, b) => a.t - b.t) : [...all.filter((e) => !(e.s === who && group.includes(e))), { t: Date.now(), k, s: who, d: 0 as const, ...(place ? { l: place } : {}), ...(teamName(k, who) ? { g: teamName(k, who) } : {}) }];
     setEvents(next);
     save(next);
   }, []);
-  /** يحذف آخر نجمة (d=١) أو آخر غلطة (d=−١) أو آخر غياب (d=٠) لطالب في هذا الأسبوع */
+  /** يحذف آخر درجة (d=١) أو آخر إكس (d=−١) أو آخر غياب (d=٠) لطالب في هذا الأسبوع */
   const remove = useCallback((k: string, who: string, d: 1 | -1 | 0) => {
     const all = load();
     const from = weekStart(Date.now());
     let i = all.length - 1;
-    while (i >= 0 && !(all[i].k === k && all[i].s === who && all[i].d === d && all[i].t >= from)) i--;
+    while (i >= 0 && !(all[i].k === k && all[i].s === who && all[i].d === d && (d <= 0 || worth(all[i]) > 0) && all[i].t >= from)) i--;
     if (i < 0) return;
     const next = all.filter((_, j) => j !== i);
     setEvents(next);
     save(next);
   }, []);
-  return { events, picks, add, pick, drop, edit, undo, remove, toggleAbsent };
+  return { events, picks, add, pick, unpick, groupMarks, drop, edit, undo, remove, toggleAbsent };
 }
 
 /** هل سُجّل الطالب غائبًا اليوم؟ */
@@ -410,9 +514,11 @@ export function absentToday(events: StarEvent[], k: string, who: string, now = D
 }
 
 /** آخر ضغطة في الفصل خلال هذا الأسبوع، لزر «تراجع» */
+/** ضغطة من المعلم نفسه: لا درجة المجموعة ولا دور بلا إجابة، فهما يُسجَّلان وحدهما */
+const pressed = (e: StarEvent) => e.w !== 'group' && !(e.w === 'turn' && e.p === 0);
 export function lastEvent(events: StarEvent[], k: string, now = Date.now()): StarEvent | undefined {
   const from = weekStart(now);
-  for (let i = events.length - 1; i >= 0; i--) if (events[i].k === k) return events[i].t >= from ? events[i] : undefined;
+  for (let i = events.length - 1; i >= 0; i--) if (events[i].k === k && pressed(events[i])) return events[i].t >= from ? events[i] : undefined;
   return undefined;
 }
 

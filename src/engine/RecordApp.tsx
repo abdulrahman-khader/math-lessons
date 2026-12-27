@@ -1,15 +1,15 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { GRADES, classesOf, useRoster } from './classes';
 import { digits, num } from './digits';
-import { EXAM, WORK, addDays, dayKey, dayName, dayTime, hwOf, indexOf, mark, parseNum, period, put, shortDate, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
-import { AbsenceReport, Cover, FullReport, HomeworkReport, Sheet, StudentReport, type PaperClass } from './RecordPapers';
-import { backup, byName, dayEvents, dayStars, restore, useStars, type StarEvent } from './stars';
+import { EXAM, TERM_WEEKS, WORK, addDays, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, parseNum, certWeek, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
+import { AbsenceReport, CERTS, Certificate, Cover, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass } from './RecordPapers';
+import { backup, byName, dayEvents, dayStars, pastWeeks, restore, topRows, useStars, weekLabel, weekRows, weekStart, type StarEvent } from './stars';
 
 type Tab = 'day' | 'sheet' | 'reports' | 'set';
-type Report = 'full' | 'abs' | 'hw' | 'student';
+type Report = 'full' | 'abs' | 'hw' | 'student' | 'cert';
 type Update = (f: (d: RecordData) => RecordData) => void;
 const TABS: [Tab, string][] = [['sheet', 'الكشف'], ['day', 'الرصد اليومي'], ['reports', 'التقارير'], ['set', 'الإعدادات']];
-const REPORTS: [Report, string][] = [['full', 'التقرير الشامل'], ['abs', 'الغياب'], ['hw', 'الواجبات'], ['student', 'تقرير طالب']];
+const REPORTS: [Report, string][] = [['full', 'التقرير الشامل'], ['abs', 'الغياب'], ['hw', 'الواجبات'], ['student', 'تقرير طالب'], ['cert', 'شهادات نجم الأسبوع']];
 const PNAMES = ['الأولى', 'الثانية'] as const;
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const WEEKMS = 7 * 86400000;
@@ -58,6 +58,33 @@ function NumBox({ value, max, label, onSave, group }: { value: number | undefine
   );
 }
 
+/** تاريخ يُختار من التقويم ويُكتب بالأرقام العربية (المتصفح يكتب خانته بالأرقام الغربية فتُخفى) */
+function DateBox({ value, label, onSave }: { value: string; label: string; onSave: (v: string) => void }) {
+  return (
+    <span className="date">
+      <b>{value ? digits(value.split('-').map(Number).reverse().join('/')) : 'اختر'}</b>
+      <input type="date" aria-label={label} value={value} onChange={(e) => onSave(e.target.value)} />
+    </span>
+  );
+}
+
+/** صورة التوقيع: تُصغَّر ويُحذف بياضها فتظهر فوق الشهادة */
+async function readSign(file: File): Promise<string> {
+  const im = await createImageBitmap(file);
+  const c = document.createElement('canvas');
+  c.width = Math.min(700, im.width);
+  c.height = Math.round((c.width * im.height) / im.width);
+  const x = c.getContext('2d')!;
+  x.drawImage(im, 0, 0, c.width, c.height);
+  const d = x.getImageData(0, 0, c.width, c.height);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const light = (d.data[i] + d.data[i + 1] + d.data[i + 2]) / 3;
+    d.data[i + 3] = Math.min(d.data[i + 3], Math.max(0, (235 - light) * 1.2));
+  }
+  x.putImageData(d, 0, 0);
+  return c.toDataURL('image/png');
+}
+
 /** ورقة بعرض A4 تُصغَّر أو تُكبَّر لتملأ عرض الشاشة */
 function Fit({ children }: { children: ReactNode }) {
   const [z, setZ] = useState(1);
@@ -78,12 +105,15 @@ export function RecordApp() {
   const { roster } = useRoster();
   const { events, edit } = useStars();
   const { data: d, update, failed } = useRecord();
-  const [tab, setTab] = useState<Tab>('sheet');
+  const [tab, setTab] = useState<Tab>(location.hash === '#cert' ? 'reports' : 'sheet');
   const [pick, setPick] = useState('');
-  const [report, setReport] = useState<Report>('full');
+  const [report, setReport] = useState<Report>(location.hash === '#cert' ? 'cert' : 'full');
+  const [certAt, setCertAt] = useState(0);
+  const [shapes, setShapes] = useState(false);
   const [who, setWho] = useState('');
   const [cell, setCell] = useState<{ s: string; p: 0 | 1; week: string } | null>(null);
-  const [printing, setPrinting] = useState<'one' | 'all' | 'students' | null>(null);
+  const [give, setGive] = useState<{ p: 0 | 1; s?: string } | null>(null);
+  const [printing, setPrinting] = useState<'one' | 'all' | 'students' | 'certs' | null>(null);
   const term = d.terms.find((t) => t.id === d.cur)!;
 
   const classes = useMemo<PaperClass[]>(
@@ -94,7 +124,7 @@ export function RecordApp() {
           .map((c) => {
             const ix = indexOf(d, events, c.id);
             const students = [...c.students].sort(byName);
-            return { id: c.id, grade: `${g.name.replace('الصف ', '')} الابتدائي`, name: c.name.replace(/^(ال)?فصل\s+/, ''), students, ix, periods: [period(d, ix, students, term, 0), period(d, ix, students, term, 1)] };
+            return { id: c.id, gradeKey: g.k, grade: `${g.name.replace('الصف ', '')} الابتدائي`, name: c.name.replace(/^(ال)?فصل\s+/, ''), students, ix, periods: [period(d, ix, students, term, 0), period(d, ix, students, term, 1)] };
           }),
       ),
     [roster, d, events, term],
@@ -111,7 +141,7 @@ export function RecordApp() {
     let live = true;
     const end = () => setPrinting(null);
     window.addEventListener('afterprint', end);
-    document.fonts.ready.then(() => requestAnimationFrame(() => live && window.print()));
+    Promise.all([document.fonts.ready, ...[...document.querySelectorAll<HTMLImageElement>('.print img')].map((i) => i.decode().catch(() => {})), ...[...document.querySelectorAll<SVGImageElement>('.print image')].map((i) => { const m = new Image(); m.src = i.href.baseVal; return m.decode().catch(() => {}); })]).then(() => requestAnimationFrame(() => live && window.print()));
     return () => {
       live = false;
       window.removeEventListener('afterprint', end);
@@ -122,7 +152,7 @@ export function RecordApp() {
     const a = document.createElement('a');
     update((x) => ({ ...x, saved: Date.now() }));
     a.href = URL.createObjectURL(new Blob([backup()], { type: 'application/json' }));
-    a.download = `نسخة-الكشف-والنجوم-${dayKey(Date.now())}.json`;
+    a.download = `نسخة-الكشف-والدرجات-${dayKey(Date.now())}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
@@ -137,8 +167,19 @@ export function RecordApp() {
       </div>
     );
 
+  /* شهادات نجم الأسبوع: تفتح على الأسبوع الدراسي الذي نحن فيه. درجاته من الخميس قبله إلى الأربعاء، فيوم الخميس تُطبع كاملة */
+  const now = weekStart(dayTime(weekOf(dayKey(Date.now()))));
+  const weeks = [...new Set([now, weekStart(Date.now()), ...pastWeeks(events, c.id)])].sort((a, b) => b - a);
+  const week = weeks.includes(certAt) ? certAt : now;
+  const before = weeks.find((w) => w < week);
+  const certDay = dayKey(week);
+  const certNo = certWeek(d, certDay);
+  const look = certStyle(d, c.gradeKey);
+  const winners = (x: PaperClass) => topRows(weekRows(events, x.id, x.students, week).filter((r) => x.students.includes(r.name))).map((r) => r.name);
+  const certs = (x: PaperClass) => winners(x).map((s) => <Certificate key={x.id + s} d={d} c={x} s={s} no={certNo} />);
+  const mine = winners(c);
   const paper = (r: Report, x: PaperClass) =>
-    r === 'full' ? <FullReport d={d} term={term} c={x} /> : r === 'abs' ? <AbsenceReport d={d} term={term} c={x} /> : r === 'hw' ? <HomeworkReport d={d} term={term} c={x} /> : <StudentReport d={d} term={term} c={x} s={student} />;
+    r === 'cert' ? <>{certs(x)}</> : r === 'full' ? <FullReport d={d} term={term} c={x} /> : r === 'abs' ? <AbsenceReport d={d} term={term} c={x} /> : r === 'hw' ? <HomeworkReport d={d} term={term} c={x} /> : <StudentReport d={d} term={term} c={x} s={student} />;
   const stale = d.saved === undefined || Date.now() - d.saved > WEEKMS;
   const worth = d.items.length + d.bonus.length + Object.keys(d.exam).length + Object.keys(d.closed).length > 0;
 
@@ -174,7 +215,7 @@ export function RecordApp() {
           {tab === 'sheet' && (
             <>
               <div className="periods">
-                {([0, 1] as const).map((p) => <PeriodBox key={p} c={c} term={term} p={p} update={update} />)}
+                {([0, 1] as const).map((p) => <PeriodBox key={p} c={c} term={term} p={p} update={update} onGive={() => setGive({ p })} />)}
                 <div className="prints">
                   <button className="b main" onClick={() => setPrinting('one')}>اطبع هذا الفصل</button>
                   <button className="b" onClick={() => setPrinting('all')}>اطبع السجل كاملًا</button>
@@ -185,6 +226,7 @@ export function RecordApp() {
                   d={d}
                   term={term}
                   c={c}
+                  onWork={(s, p) => setGive({ s, p })}
                   onCell={(s, p, week) => setCell({ s, p, week })}
                   exam={(s, p) => {
                     const id = `${term.id}|${p}|${c.id}|${s}`;
@@ -192,7 +234,7 @@ export function RecordApp() {
                   }}
                 />
               </Fit>
-              <p className="tip">اضغط أي درجة أسبوع لترى كيف حُسبت أو تغيّرها. واكتب درجة الاختبار في خانة «التحريري»، وزر الإدخال ينقلك إلى الطالب التالي.</p>
+              <p className="tip">اضغط أي درجة أسبوع لترى كيف حُسبت أو تغيّرها، أو اضغط «المجموع» لتكتب أعمال السنة لطالب واحد. واكتب درجة الاختبار في خانة «التحريري»، وزر الإدخال ينقلك إلى الطالب التالي.</p>
             </>
           )}
           {tab === 'day' && <Daily key={c.id} d={d} c={c} events={events} edit={edit} update={update} />}
@@ -208,14 +250,39 @@ export function RecordApp() {
                   </select>
                 )}
                 <span className="sp" />
-                <button className="b main" onClick={() => setPrinting('one')}>اطبع</button>
+                {report === 'cert' && (
+                  <select aria-label="الأسبوع" value={week} onChange={(e) => setCertAt(Number(e.target.value))}>
+                    {weeks.map((w) => <option key={w} value={w}>{weekLabel(w)}{w === now ? ' (هذا الأسبوع)' : w > now ? ' (القادم)' : ''}</option>)}
+                  </select>
+                )}
+                {report === 'cert' && (
+                  <label className="fld">رقم الأسبوع <NumBox key={certDay} value={certNo} max={TERM_WEEKS} label="رقم الأسبوع" onSave={(v) => (v === undefined || (Number.isInteger(v) && v > 0)) && update((x) => ({ ...x, certNo: put(x.certNo ?? {}, certDay, v) }))} /></label>
+                )}
+                {report === 'cert' && <button className="b" aria-expanded={shapes} onClick={() => setShapes(!shapes)}>غيّر الشكل</button>}
+                {report === 'cert' && <button className="b" onClick={() => setPrinting('certs')}>اطبع شهادات كل الفصول</button>}
+                <button className="b main" disabled={report === 'cert' && !mine.length} onClick={() => setPrinting('one')}>اطبع</button>
                 {report === 'student' && <button className="b" onClick={() => setPrinting('students')}>اطبع كل طلاب الفصل</button>}
               </div>
-              <Fit>{paper(report, c)}</Fit>
+              {report === 'cert' && shapes && (
+                <section className="shapes" aria-label="أشكال الشهادة">
+                  <p>اختر شكل شهادة الصف {c.grade}، ويُحفظ لكل فصوله. لكل صف شكله.</p>
+                  <div>
+                    {[...CERTS].sort((a, b) => Number(b.grade === c.gradeKey) - Number(a.grade === c.gradeKey)).map((x) => (
+                      <button key={x.id} aria-pressed={x.id === look} onClick={() => update((r) => ({ ...r, certStyle: { ...r.certStyle, [c.gradeKey]: x.id } }))}>
+                        <span aria-hidden="true"><Certificate d={d} c={c} s={mine[0] ?? 'اسم الطالب'} no={certNo} style={x.id} /></span>
+                        {x.name}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {report === 'cert' && !d.sign && <p className="tip">توقيعك يظهر في الشهادات بعد أن تختار صورته من الإعدادات.</p>}
+              {report === 'cert' && !mine.length ? <p className="tip">لا توجد درجات في هذا الأسبوع بعد. {before !== undefined && <button className="b" onClick={() => setCertAt(before)}>اعرض الأسبوع الذي قبله</button>}</p> : <Fit>{paper(report, c)}</Fit>}
             </>
           )}
           {tab === 'set' && <Settings d={d} term={term} classes={classes} update={update} onSave={save} />}
         </main>
+        {give && <GiveBox d={d} c={c} term={term} at={give} update={update} onClose={() => setGive(null)} />}
         {cell && <CellBox d={d} c={c} at={cell} update={update} onClose={() => setCell(null)} />}
       </div>
       {printing && (
@@ -225,6 +292,8 @@ export function RecordApp() {
               <Cover d={d} term={term} classes={classes} />
               {classes.map((x) => <Sheet key={x.id} d={d} term={term} c={x} />)}
             </>
+          ) : printing === 'certs' ? (
+            classes.flatMap(certs)
           ) : printing === 'students' ? (
             c.students.map((s) => <StudentReport key={s} d={d} term={term} c={c} s={s} />)
           ) : tab === 'sheet' ? (
@@ -239,7 +308,7 @@ export function RecordApp() {
 }
 
 /** حال الفترة وزر «سجّل الفترة»: يحسب أعمال السنة من ٤٠ لكل طالب على ما رُصد، ويبقى الاختبار للمعلم */
-function PeriodBox({ c, term, p, update }: { c: PaperClass; term: Term; p: 0 | 1; update: Update }) {
+function PeriodBox({ c, term, p, update, onGive }: { c: PaperClass; term: Term; p: 0 | 1; update: Update; onGive: () => void }) {
   const per = c.periods[p];
   const id = `${term.id}|${p}|${c.id}`;
   const today = dayKey(Date.now());
@@ -267,8 +336,62 @@ function PeriodBox({ c, term, p, update }: { c: PaperClass; term: Term; p: 0 | 1
               : 'لم يُرصد فيها شيء بعد'}
         </span>
       </div>
-      {per.closed ? <button className="b" onClick={open}>إلغاء التسجيل</button> : <button className="b main" disabled={!on} onClick={close}>سجّل الفترة {PNAMES[p]}</button>}
+      <span className="bar">
+        {per.closed ? <button className="b" onClick={open}>إلغاء التسجيل</button> : <button className="b main" disabled={!on} onClick={close}>سجّل الفترة {PNAMES[p]}</button>}
+        <button className="b" aria-label={`أعطِ الكل درجة، الفترة ${PNAMES[p]}`} onClick={onGive}>أعطِ الكل درجة</button>
+      </span>
     </section>
+  );
+}
+
+/** أعمال السنة مجموعًا واحدًا، لكل طلاب الفصل أو لطالب: تُقسم على المربعات العشرة، وتُسجَّل الفترة معها */
+function GiveBox({ d, c, term, at, update, onClose }: { d: RecordData; c: PaperClass; term: Term; at: { p: 0 | 1; s?: string }; update: Update; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => ref.current?.showModal(), []);
+  const who = at.s === undefined ? c.students : [at.s];
+  const id = (s: string) => `${term.id}|${at.p}|${c.id}|${s}`;
+  const [text, setText] = useState(mark(at.s === undefined ? WORK : (c.periods[at.p].rows[at.s].work ?? WORK)));
+  const v = parseNum(text);
+  const ok = v !== null && v <= WORK;
+  const parts = ok ? spread(half(v)) : [];
+  const same = parts.every((x) => x === parts[0]);
+  const given = who.some((s) => d.flat[id(s)] !== undefined);
+  const save = (n: number | undefined) => {
+    update((x) => {
+      const flat = { ...x.flat };
+      for (const s of who) {
+        if (n === undefined) delete flat[id(s)];
+        else flat[id(s)] = n;
+      }
+      const key = `${term.id}|${at.p}|${c.id}`;
+      // «أعطِ الكل» يسجّل الفترة أيضًا؛ وتغيير طالب واحد لا يسجّلها
+      const closed = n !== undefined && at.s === undefined && !x.closed[key] ? { ...x.closed, [key]: dayKey(Date.now()) } : x.closed;
+      return { ...x, flat, closed };
+    });
+    ref.current?.close();
+  };
+  return (
+    <dialog ref={ref} className="cellbox" onClose={onClose} onClick={(e) => e.target === e.currentTarget && ref.current?.close()}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ok) save(half(v));
+        }}
+      >
+        <h2>{at.s ?? `كل طلاب ${c.grade} (${c.name})`}</h2>
+        <label className="fld">
+          أعمال السنة، الفترة {PNAMES[at.p]} (من {num(WORK)})
+          <input className={'numbox' + (ok ? '' : ' bad')} aria-invalid={!ok} inputMode="decimal" autoComplete="off" autoFocus value={text} onFocus={(e) => e.target.select()} onChange={(e) => setText(digits(e.target.value))} />
+        </label>
+        <p>{!ok ? `اكتب رقمًا من ٠ إلى ${num(WORK)}.` : same ? `تنقسم على المربعات العشرة: ${mark(parts[0])} في كل مربع.` : `تنقسم على المربعات العشرة: ${parts.map(mark).join('، ')}.`}</p>
+        <p>{at.s === undefined ? 'تحلّ محل الدرجات المحسوبة لكل الفصل، وتُسجَّل الفترة. الدرجات اليومية والغياب تبقى في السجل.' : 'تحلّ محل الدرجة المحسوبة لهذا الطالب.'}</p>
+        <div className="bar">
+          <button className="b main" disabled={!ok}>{at.s === undefined ? 'أعطِ الكل' : 'احفظ'}</button>
+          {given && <button className="b" type="button" onClick={() => save(undefined)}>رجّع الحساب التلقائي</button>}
+          <button className="b" type="button" onClick={() => ref.current?.close()}>إلغاء</button>
+        </div>
+      </form>
+    </dialog>
   );
 }
 
@@ -298,7 +421,7 @@ function CellBox({ d, c, at, update, onClose }: { d: RecordData; c: PaperClass; 
         <table>
           <tbody>
             {line('الحضور', m.absent + m.excused ? `غياب ${num(m.absent)}، بعذر ${num(m.excused)}` : 'لم يغب', m.part.att)}
-            {line('المشاركة', `نجوم: ${num(m.stars)}`, m.part.part)}
+            {line('المشاركة', m.turns === null ? `نجوم: ${num(m.stars)}` : m.turns ? `${mark(m.stars)} من ${num(m.turns)}` : m.stars ? `إضافية: ${mark(m.stars)}` : 'لم يأتِ دوره', m.part.part)}
             {line('الواجب', m.hw.length ? `${mark(m.hw.reduce((a, b) => a + b, 0))} من ${num(m.hw.length)}` : 'لم يُسجَّل واجب', m.part.hw)}
             {line('المهام', m.tasks.length ? m.tasks.map((t) => `${t.title} ${mark(t.got)}/${mark(t.out)}`).join('، ') : 'لا توجد مهمة', m.part.task)}
             <tr><th scope="row">الإكسات</th><td>{num(m.bad)}</td><td>{m.bad ? `تنقص ${mark(m.bad * d.rules.badCut)}` : ''}</td></tr>
@@ -332,7 +455,7 @@ function Daily({ d, c, events, edit, update }: { d: RecordData; c: PaperClass; e
   const attend = (s: string, to: 'here' | 'gone' | 'exc') => {
     const old = dayEvents(events, c.id, s, at).filter((e) => e.d === 0);
     if (to === 'here') edit([], old);
-    else if (!old.length) edit(dayStars(events, c.id, s, at, 1).map(({ w: _, ...e }) => ({ ...e, d: 0 as const })), []);
+    else if (!old.length) edit(dayStars(events, c.id, s, at, 1).map(({ w: _, p: __, ...e }) => ({ ...e, d: 0 as const })), []);
     update((x) => ({ ...x, exc: put(x.exc, `${c.id}|${s}|${day}`, to === 'exc' ? 1 : undefined) }));
   };
   const count = (s: string, sign: 1 | -1, n: number, name: string) => {
@@ -341,7 +464,7 @@ function Daily({ d, c, events, edit, update }: { d: RecordData; c: PaperClass; e
       <div className="cnt">
         <button aria-label={`أنقص ${name} لـ${s}`} disabled={!last} onClick={() => last && edit([], [last])}>−</button>
         <b>{num(n)}</b>
-        <button aria-label={`زد ${name} لـ${s}`} onClick={() => edit(dayStars(events, c.id, s, at, 1).map((e) => ({ ...e, d: sign })), [])}>+</button>
+        <button aria-label={`زد ${name} لـ${s}`} onClick={() => edit(dayStars(events, c.id, s, at, 1).map(({ p, ...e }) => ({ ...e, d: sign, ...(sign > 0 && p !== undefined ? { p } : {}) })), [])}>+</button>
       </div>
     );
   };
@@ -383,7 +506,7 @@ function Daily({ d, c, events, edit, update }: { d: RecordData; c: PaperClass; e
               <th>م</th>
               <th>اسم الطالب</th>
               <th>الحضور</th>
-              <th>النجوم</th>
+              <th>الدرجات</th>
               <th>الإكسات</th>
               {items.map((i) => (
                 <th key={i.id}>
@@ -399,7 +522,7 @@ function Daily({ d, c, events, edit, update }: { d: RecordData; c: PaperClass; e
           </thead>
           <tbody>
             {c.students.map((s, n) => {
-              const e = c.ix.ev.get(`${s}|${day}`) ?? { stars: 0, bad: 0, absent: false };
+              const e = c.ix.ev.get(`${s}|${day}`) ?? { stars: 0, turns: 0, bad: 0, absent: false };
               const state = !e.absent ? 'here' : d.exc[`${c.id}|${s}|${day}`] ? 'exc' : 'gone';
               const mine = c.ix.bonus.filter((b) => b.s === s && b.day === day);
               return (
@@ -413,7 +536,7 @@ function Daily({ d, c, events, edit, update }: { d: RecordData; c: PaperClass; e
                       ))}
                     </div>
                   </td>
-                  <td>{count(s, 1, e.stars, 'النجوم')}</td>
+                  <td>{count(s, 1, e.stars, 'الدرجات')}</td>
                   <td>{count(s, -1, e.bad, 'الإكسات')}</td>
                   {items.map((i) => {
                     if (i.kind === 'task') return <td key={i.id}><NumBox value={i.m[s]} max={i.out} group={i.id} label={`${i.title} ${s}`} onSave={(v) => setItem(i.id, (x) => ({ ...x, m: put(x.m, s, v) }))} /></td>;
@@ -451,7 +574,7 @@ function Daily({ d, c, events, edit, update }: { d: RecordData; c: PaperClass; e
           </tbody>
         </table>
       </div>
-      <p className="tip">النجوم والإكسات والغياب التي تسجّلها في الحصة تظهر هنا وحدها. الأسبوع الذي لا تضيف فيه واجبًا تُحسب درجة واجبه كاملة للجميع.</p>
+      <p className="tip">الدرجات والإكسات والغياب التي تسجّلها في الحصة تظهر هنا وحدها. الأسبوع الذي لا تضيف فيه واجبًا تُحسب درجة واجبه كاملة للجميع.</p>
     </>
   );
 }
@@ -470,7 +593,7 @@ function Restore() {
             e.target.value = '';
             if (!f) return;
             const n = restore(await f.text());
-            if (n === null) setMsg('هذا الملف ليس نسخة من النجوم أو الكشف.');
+            if (n === null) setMsg('هذا الملف ليس نسخة من الدرجات أو الكشف.');
             else location.reload();
           }}
         />
@@ -486,7 +609,7 @@ const RULE: [keyof Rules, string, number][] = [
   ['part', 'وزن المشاركة', 10],
   ['hw', 'وزن الواجب', 10],
   ['task', 'وزن المهام', 10],
-  ['starsFull', 'نجوم الأسبوع للمشاركة الكاملة', 50],
+  ['starsFull', 'النجوم للمشاركة الكاملة (الأسابيع القديمة)', 50],
   ['badCut', 'ما ينقصه كل إكس من درجة الأسبوع', 10],
   ['absCut', 'ما ينقصه كل غياب من الحضور (٠٫٥ يعني النصف)', 1],
 ];
@@ -499,6 +622,7 @@ function Settings({ d, term, classes, update, onSave }: { d: RecordData; term: T
     const from = addDays(weekOf(term.p[1].to), 7);
     update((x) => ({ ...x, cur: id, terms: [...x.terms, { id, name: 'الفصل الدراسي الثاني', year: term.year, p: [{ from, to: addDays(from, 67) }, { from: addDays(from, 70), to: addDays(from, 137) }] }] }));
   };
+  const [sigErr, setSigErr] = useState(false);
   const clash = term.p[1].from <= term.p[0].to;
   return (
     <div className="set">
@@ -513,8 +637,8 @@ function Settings({ d, term, classes, update, onSave }: { d: RecordData; term: T
           <label className="fld">العام <input value={term.year} onChange={(e) => setTerm((t) => ({ ...t, year: digits(e.target.value) }))} /></label>
           {([0, 1] as const).map((p) => (
             <Fragment key={p}>
-              <label className="fld">بداية الفترة {PNAMES[p]} <input type="date" value={term.p[p].from} onChange={(e) => setSpan(p, 'from', e.target.value)} /></label>
-              <label className="fld">نهاية الفترة {PNAMES[p]} <input type="date" value={term.p[p].to} onChange={(e) => setSpan(p, 'to', e.target.value)} /></label>
+              <label className="fld">بداية الفترة {PNAMES[p]} <DateBox value={term.p[p].from} label={`بداية الفترة ${PNAMES[p]}`} onSave={(v) => setSpan(p, 'from', v)} /></label>
+              <label className="fld">نهاية الفترة {PNAMES[p]} <DateBox value={term.p[p].to} label={`نهاية الفترة ${PNAMES[p]}`} onSave={(v) => setSpan(p, 'to', v)} /></label>
             </Fragment>
           ))}
         </div>
@@ -532,7 +656,7 @@ function Settings({ d, term, classes, update, onSave }: { d: RecordData; term: T
       </section>
       <section className="card">
         <h2>حساب أعمال السنة (٤٠)</h2>
-        <p>الأربعون تُقسم بالتساوي على أسابيع الفترة، ودرجة كل أسبوع تُوزّع على هذه البنود حسب أوزانها.</p>
+        <p>الأربعون تُقسم بالتساوي على أسابيع الفترة، ودرجة كل أسبوع تُوزّع على هذه البنود حسب أوزانها. المشاركة هي ما أخذه الطالب من عدد أدواره وحصص المجموعات، ومن لم يأتِ دوره لا ينقص عليه شيء.</p>
         <div className="flds">
           {RULE.map(([k, n, max]) => (
             <label key={k} className="fld">{n} <NumBox value={d.rules[k]} max={max} label={n} onSave={(v) => v !== undefined && update((x) => ({ ...x, rules: { ...x.rules, [k]: v } }))} /></label>
@@ -548,8 +672,37 @@ function Settings({ d, term, classes, update, onSave }: { d: RecordData; term: T
         </div>
       </section>
       <section className="card">
+        <h2>توقيع الشهادات</h2>
+        <p>اختر صورة توقيعك. تُحفظ في هذا المتصفح وفي نسختك الاحتياطية فقط، ولا تُنشر في الموقع.</p>
+        <div className="bar">
+          {d.sign && <img className="sigprev" src={d.sign} alt="توقيعك" />}
+          <label className="b main">
+            {d.sign ? 'غيّر التوقيع' : 'اختر صورة التوقيع'}
+            <input
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (!f) return;
+                try {
+                  const sign = await readSign(f);
+                  setSigErr(false);
+                  update((x) => ({ ...x, sign }));
+                } catch {
+                  setSigErr(true);
+                }
+              }}
+            />
+          </label>
+          {d.sign && <button className="b" onClick={() => update(({ sign: _, ...x }) => x)}>احذف التوقيع</button>}
+        </div>
+        {sigErr && <p className="note bad" role="alert">تعذّر فتح هذه الصورة. اختر صورة PNG أو JPG.</p>}
+      </section>
+      <section className="card">
         <h2>النسخة الاحتياطية</h2>
-        <p>ملف واحد فيه الفصول والنجوم والكشف كله.</p>
+        <p>ملف واحد فيه الفصول والدرجات والكشف كله.</p>
         <div className="bar">
           <button className="b main" onClick={onSave}>نزّل نسخة</button>
           <Restore />

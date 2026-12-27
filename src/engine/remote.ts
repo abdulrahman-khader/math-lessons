@@ -96,14 +96,16 @@ export type RemoteCmd =
   | { c: 'klass'; id: string }
   /** يعيد إلى العجلة كل الأسماء التي خرجت في الحصة */
   | { c: 'wheelRestore' }
-  /** نجم الأسبوع: فتح اللوحة على الشاشة، ونجمة (+١) أو غلطة (−١) لطالب من الفصل المختار، والتراجع عن آخر ضغطة */
+  /** نجم الأسبوع: فتح اللوحة على الشاشة، ودرجة (+١) أو إكس (−١) لطالب من الفصل المختار، والتراجع عن آخر ضغطة */
   | { c: 'stars'; open: boolean }
   | { c: 'star'; s: string; d: number }
   | { c: 'starUndo' }
-  /** نهاية الحصة: نجوم الفرق حسب ترتيبها */
-  | { c: 'teamStars' }
+  /** إجابة من خرج اسمه في العجلة: ١ صحيحة، ٠٫٥ ناقصة. الأخرى تحلّ محلها، والضغط على المختارة يلغيها */
+  | { c: 'answer'; s: string; p: 0.5 | 1 }
+  /** درجة المشاركة مع المجموعة لكل حاضر، أو إلغاؤها */
+  | { c: 'groupMarks'; on: boolean }
   | { c: 'teamPodium'; open: boolean }
-  /** يحذف آخر نجمة (d=١) أو آخر غلطة (d=−١) لطالب في هذا الأسبوع */
+  /** يحذف آخر درجة (d=١) أو آخر إكس (d=−١) لطالب في هذا الأسبوع */
   | { c: 'starRemove'; s: string; d: number }
   /** غياب اليوم لطالب (يُلغى بالضغط ثانيةً) */
   | { c: 'absent'; s: string }
@@ -208,9 +210,8 @@ export interface RemoteState {
   klasses?: { id: string; name: string }[];
   klass?: string;
   wheelPicked?: number;
-  /** نجم الأسبوع لطلاب الفصل المختار: [الاسم، النجوم، الأغلاط] لهذا الأسبوع */
-  /** [الاسم، النجوم، الأغلاط، أيام الغياب، غائب اليوم ١/٠] */
-  stars?: { open: boolean; list: [string, number, number, number?, number?][] } | null;
+  /** طلاب الفصل المختار هذا الأسبوع: [الاسم، الدرجات، الإكسات، أيام الغياب، غائب اليوم ١/٠، غياب بلا عذر، بنظام الدرجات ١/٠] */
+  stars?: { open: boolean; list: [string, number, number, number?, number?, number?, number?][] } | null;
   chart: RemoteChart | null;
   family?: RemoteFamily | null;
   widget?: RemoteWidget | null;
@@ -223,7 +224,7 @@ export interface RemoteState {
   mins?: number[];
   /** فريق كل طالب في stars.list بالترتيب نفسه (−١ بلا فريق) */
   teamOf?: number[];
-  /** من خرجوا من العجلة في هذه الحصة، وهل يخرج الاسم بعد ظهوره */
+  /** من أخذوا دورهم في جولة هذا الأسبوع، وهل يخرج الاسم بعد ظهوره */
   wheelOut?: string[];
   wheelRemove?: boolean;
   wheelTeam?: number;
@@ -238,8 +239,10 @@ export interface RemoteState {
   teamsShown?: boolean;
   /** الصفحة البيضاء للكتابة بقلم السبورة ظاهرة على الشاشة */
   board?: boolean;
-  /** وُزّعت نجوم الفرق في هذه الحصة */
-  teamStarsDone?: boolean;
+  /** أخذ الحاضرون درجة المشاركة مع المجموعة في هذه الحصة */
+  groupMarks?: boolean;
+  /** ما سُجّل لمن خرج اسمه الآن؛ null: لم يُسجَّل بعد */
+  wheelAnswer?: number | null;
   /** ترتيب الفرق ظاهر على الشاشة */
   teamPodium?: boolean;
   /** المؤقت. لا تُرسل الحالة كل ثانية: الجوال يعدّ تنازليًا وحده من آخر حالة وصلته */

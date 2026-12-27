@@ -5,7 +5,7 @@ import { TimerPill, V2Header, V2Progress } from './components/V2Chrome';
 import { num } from './digits';
 import { SECTION_NAMES, TEAM_COLORS, V2_TEAM_COLORS } from './sections';
 import { sBad, setMuted, sGood, sStar } from './sound';
-import { absentToday, setStarPlace, setStarTeam, teamStarCounts, useStars, tally, weekStart } from './stars';
+import { type StarEvent, absentToday, setStarPlace, setStarTeam, hadTurn, newRound, useStars, tally, weekStart } from './stars';
 import { useSaved } from './store';
 import { classesOf, gradeOf, setClass, setGrade, shuffleTeams, useRoster, type Klass } from './classes';
 import { ClassesModal, GroupsModal } from './components/Classes';
@@ -46,15 +46,13 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
   const classes = classesOf(roster, grade);
   const [klassId, setKlassId] = useState(() => roster.grades[grade]?.last ?? '');
   const klass = classes.find((c) => c.id === klassId);
-  /** أسماء خرجت من العجلة في هذه الحصة فلا تتكرر */
-  const [picked, setPicked] = useState<string[]>([]);
   /** الفرق التي خرج منها اسم في جولة العجلة الحالية */
   const [round, setRound] = useState<number[]>([]);
   /** العجلة تختار فريقًا، والفرق التي خرجت في جولتها */
   const [wheelMode, setWheelMode] = useState<WheelMode>('students');
   const [teamTurns, setTeamTurns] = useState<number[]>([]);
-  /** وُزّعت نجوم الفرق في هذه الحصة */
-  const [teamStarsDone, setTeamStarsDone] = useState(false);
+  /** من خرج اسمه الآن وما سُجّل له، ليُصحَّح إن ضغط المعلم إجابة أخرى */
+  const [answer, setAnswer] = useState<{ s: string; p: number; e: StarEvent } | null>(null);
   /** ترتيب الفرق ظاهر على الشاشة */
   const [teamPodium, setTeamPodium] = useState(false);
   const [teamFilter, setTeamFilter] = useState(-1);
@@ -68,14 +66,19 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
   const [groupsOpen, setGroupsOpen] = useState(false);
   const chooseKlass = (id: string) => {
     setKlassId(id);
-    setPicked([]);
+    setAnswer(null);
+    noGroup.current = false;
     setRound([]);
     setTeamFilter(-1);
     updateRoster((r) => setGrade(r, grade, (g) => ({ ...g, last: id })));
   };
   /* نجم الأسبوع: مشترك بين كل الدروس، لطلاب الفصل المختار */
-  const { events: starEvents, picks: starPicks, add: addStarEvent, pick: logPick, drop: dropStar, edit: editStars, undo: undoStar, remove: removeStar, toggleAbsent } = useStars();
-  useEffect(() => setStarPlace(`${lesson.meta.shortTitle} ${lesson.meta.code}`), [lesson.meta.code, lesson.meta.shortTitle]);
+  const { events: starEvents, picks: starPicks, add: addStarEvent, pick: logPick, unpick, groupMarks, drop: dropStar, edit: editStars, undo: undoStar, remove: removeStar, toggleAbsent } = useStars();
+  const starPlace = `${lesson.meta.shortTitle} ${lesson.meta.code}`;
+  useEffect(() => setStarPlace(starPlace), [starPlace]);
+  const absent = klass ? klass.students.filter((n) => absentToday(starEvents, klass.id, n)) : [];
+  /** من أخذ دوره في جولة هذا الأسبوع، ولو في حصة سابقة. مع اختيار فريق: الجولة لطلابه وحدهم */
+  const picked = klass && wheelRemove ? hadTurn(starPicks, klass.id, klass.students.filter((n) => !absent.includes(n) && (teamFilter < 0 || klass.team[n] === teamFilter))) : [];
   useEffect(() => {
     setStarTeam((k, s) => {
       const t = klass?.id === k ? klass.team[s] : undefined;
@@ -87,20 +90,17 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
   const [starsReq, setStarsReq] = useState<{ n: number; a: 'podium' | 'next' }>({ n: 0, a: 'next' });
   const [cheer, setCheer] = useState<Cheer | null>(null);
   const endCheer = useCallback(() => setCheer(null), []);
-  /** نهاية الحصة: كل طالب حاضر في الفريق الأول نجوم بعدد الفرق، والذي بعده أقل بنجمة، والمتعادلون سواء */
-  const giveTeamStars = () => {
-    if (!klass || st.nTeams < 2 || teamStarsDone) return;
-    const per = teamStarCounts(st.scores.slice(0, st.nTeams));
-    for (const s of klass.students) {
-      const t = klass.team[s];
-      if (!(s in klass.team) || t >= st.nTeams || absentToday(starEvents, klass.id, s)) continue;
-      for (let i = 0; i < per[t]; i++) addStarEvent(klass.id, s, 1, 'team');
-    }
-    setTeamStarsDone(true);
-    setTeamPodium(true);
+  /** ألغى المعلم درجة المشاركة في هذه الحصة: لا تعود مع النقطة التالية */
+  const noGroup = useRef(false);
+  /** أول نقطة لأي فريق في الحصة: كل حاضر يأخذ درجة المشاركة مع مجموعته، فاز فريقه أو لا */
+  const joinGroups = useRef(() => {});
+  joinGroups.current = () => {
+    if (klass && st.nTeams > 1 && !noGroup.current) groupMarks(klass.id, klass.students);
   };
+  const today0 = new Date().setHours(0, 0, 0, 0);
+  const grouped = !!klass && starEvents.some((e) => e.k === klass.id && e.w === 'group' && e.t >= today0 && e.l === starPlace);
   const closeTeamPodium = useCallback(() => setTeamPodium(false), []);
-  /** نجوم أُضيفت من سجل الطالب: إعلان واحد بعددها */
+  /** درجات أُضيفت من سجل الطالب: إعلان واحد بعددها */
   const cheerStars = (name: string, stars: number) => {
     setCheer((c) => ({ name, d: 1, stars, n: (c?.n ?? 0) + 1 }));
     sStar();
@@ -111,6 +111,35 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
     setCheer((c) => ({ name, d, stars, n: (c?.n ?? 0) + 1 }));
     if (d > 0) sStar();
     else sBad();
+  };
+  /** خرج الاسم: يُكتب دوره بلا درجة، فمن لم يجاوب لا يأخذ درجة دون أن يضغط المعلم شيئًا أو يظهر شيء */
+  const openTurn = (name: string) => {
+    const team = klass!.team[name];
+    const g = wheelMode !== 'none' && team !== undefined && team < st.nTeams ? { g: st.names[team] } : {};
+    const e: StarEvent = { t: Date.now(), k: klass!.id, s: name, d: 1, p: 0, w: 'turn', l: starPlace, ...g };
+    editStars([e], []);
+    setAnswer({ s: name, p: 0, e });
+  };
+  /** إجابة من خرج اسمه: درجة أو نصف له، والصحيحة نقطة لفريقه أيضًا. ضغطة ثانية تحلّ محل الأولى */
+  const giveAnswer = (name: string, p: 0 | 0.5 | 1) => {
+    if (!klass?.students.includes(name) || name !== wheelResult) return;
+    // ضغط الإجابة المختارة ثانيةً يلغيها
+    if (answer?.s === name && answer.p === p) p = 0;
+    const t = Math.max(Date.now(), (answer?.e.t ?? 0) + 1);
+    const team = klass.team[name];
+    const inTeam = wheelMode !== 'none' && team !== undefined && team < st.nTeams ? team : -1;
+    const e: StarEvent = { t, k: klass.id, s: name, d: 1, p, w: 'turn', l: starPlace, ...(inTeam >= 0 ? { g: st.names[inTeam] } : {}) };
+    editStars([e], answer?.s === name ? [answer.e] : []);
+    if (inTeam >= 0) {
+      const d = (p === 1 ? 1 : 0) - (answer?.s === name && answer.p === 1 ? 1 : 0);
+      if (d) patch((s) => ({ scores: s.scores.map((v, j) => (j === inTeam ? Math.max(0, v + d) : v)) }));
+      joinGroups.current();
+    }
+    setAnswer({ s: name, p, e });
+    if (p) {
+      setCheer((c) => ({ name, d: 1, stars: p, n: (c?.n ?? 0) + 1 }));
+      sStar();
+    }
   };
   const [pen, setPen] = useState(false);
   const [layout, setLayout] = useState({ flow: false, scale: 1 });
@@ -232,7 +261,10 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
 
   const addScore = useCallback(
     (i: number, d: number) => {
-      if (d > 0) sGood();
+      if (d > 0) {
+        sGood();
+        joinGroups.current();
+      }
       patch((s) => ({ scores: s.scores.map((v, j) => (j === i ? Math.max(0, v + d) : v)) }));
     },
     [],
@@ -304,6 +336,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         if (c.d > 0) {
           // نقطة من الجوال: إعلان على الشاشة كالنجمة، باسم الفريق ولونه
           patch((s) => ({ scores: s.scores.map((v, j) => (j === c.team ? v + 1 : v)) }));
+          joinGroups.current();
           setCheer((x) => ({ name: st.names[c.team], d: 1, n: (x?.n ?? 0) + 1, msg: 'نقطة', color: (v2 ? V2_TEAM_COLORS : TEAM_COLORS)[c.team] }));
           sStar();
         } else addScore(c.team, -1);
@@ -315,7 +348,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         if (c.id === '' || classes.some((k) => k.id === c.id)) chooseKlass(c.id);
         break;
       case 'wheelRestore':
-        setPicked([]);
+        if (klass) newRound(klass.id);
         setRound([]);
         setTeamTurns([]);
         break;
@@ -332,8 +365,12 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
       case 'starUndo':
         if (klass) undoStar(klass.id);
         break;
-      case 'teamStars':
-        giveTeamStars();
+      case 'answer':
+        if (c.p === 0.5 || c.p === 1) giveAnswer(c.s, c.p);
+        break;
+      case 'groupMarks':
+        noGroup.current = !c.on;
+        if (klass) groupMarks(klass.id, klass.students, !!c.on);
         break;
       case 'teamPodium':
         setTeamPodium(c.open && st.nTeams > 1);
@@ -345,7 +382,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         if (klass?.students.includes(c.s)) removeStar(klass.id, c.s, c.d > 0 ? 1 : -1);
         break;
       case 'wheelReturn':
-        setPicked((p) => p.filter((n) => n !== c.s));
+        if (klass) unpick(klass.id, c.s);
         break;
       case 'wheelRemove':
         setWheelRemove(!!c.on);
@@ -468,7 +505,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         klass: klass?.id ?? '',
         wheelPicked: picked.length,
         stars: klass
-          ? { open: starsOpen, list: tally(starEvents, klass.id, klass.students, weekStart(Date.now())).map((r) => [r.name, r.stars, r.mistakes, r.absences, absentToday(starEvents, klass.id, r.name) ? 1 : 0] as [string, number, number, number, number]) }
+          ? { open: starsOpen, list: tally(starEvents, klass.id, klass.students, weekStart(Date.now())).map((r) => [r.name, r.stars, r.mistakes, r.absences, absentToday(starEvents, klass.id, r.name) ? 1 : 0, r.cut, r.marks ? 1 : 0] as [string, number, number, number, number, number, number]) }
           : null,
         chart: slideApis.current[cur]?.chart()?.get() ?? null,
         family: slideApis.current[cur]?.family()?.get() ?? null,
@@ -486,7 +523,8 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         v2,
         teamsShown,
         board,
-        teamStarsDone,
+        groupMarks: grouped,
+        wheelAnswer: answer && answer.s === wheelResult && answer.p ? answer.p : null,
         teamPodium,
       };
       if (klass && state.stars) state.teamOf = state.stars.list.map(([n]) => (n in klass.team && klass.team[n] < st.nTeams ? klass.team[n] : -1));
@@ -499,7 +537,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
       // عبر الخادم (بلا اتصال مباشر) تُجمَّع التحديثات أكثر حفاظًا على حصة الرسائل
     }, direct ? 40 : 1500);
     return () => clearTimeout(t);
-  }, [remoteOn, phoneSeen, direct, cur, slideTick, timer.show, timer.run, timer.gen, timer.left, st.scores, st.names, st.nTeams, st.timerView, plan, wheelOpen, wheelResult, slides, sections, lesson, classes, klass, picked, round, wheelMode, teamTurns, starsOpen, starEvents, wheelRemove, teamFilter, teamsShown, board, teamStarsDone, teamPodium]);
+  }, [remoteOn, phoneSeen, direct, cur, slideTick, timer.show, timer.run, timer.gen, timer.left, st.scores, st.names, st.nTeams, st.timerView, plan, wheelOpen, wheelResult, slides, sections, lesson, classes, klass, starPicks, answer, round, wheelMode, teamTurns, starsOpen, starEvents, wheelRemove, teamFilter, teamsShown, board, teamPodium]);
 
   const enableRemote = (on: boolean) => {
     setRemoteEnabled(on);
@@ -653,7 +691,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
       </button>
       <button className={toolBtn(starsOpen)} title="نجم الأسبوع" aria-label="نجم الأسبوع" onClick={() => setStarsOpen(true)}>
         <IconStar />
-        <span className="lbl">النجوم</span>
+        <span className="lbl">الدرجات</span>
       </button>
       <button className={toolBtn(st.muted)} title={st.muted ? 'تشغيل الصوت' : 'كتم الصوت'} aria-label="كتم الصوت" onClick={() => patch({ muted: !st.muted })}>
         <IconSound muted={st.muted} />
@@ -805,17 +843,16 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
           <WheelModal open={wheelOpen} onClose={() => setWheelOpen(false)} names={st.wheel} onNames={(w) => patch({ wheel: w })} spinReq={spinReq}
             onResult={(n) => {
               setWheelResult(n);
-              if (klass?.students.includes(n)) logPick(klass.id, n);
+              setAnswer(null);
+              if (klass?.students.includes(n)) {
+                logPick(klass.id, n);
+                openTurn(n);
+              }
             }}
             klass={klass}
             nTeams={wheelMode === 'none' ? 0 : st.nTeams}
             teamFilter={teamFilter}
             picked={picked}
-            onPick={(n) => setPicked((p) => (p.includes(n) ? p : [...p, n]))}
-            onRestore={() => {
-              setPicked([]);
-              setRound([]);
-            }}
             round={round}
             onRound={setRound}
             teamNames={wheelMode === 'team' && st.nTeams > 1 ? st.names.slice(0, st.nTeams) : undefined}
@@ -823,7 +860,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
             onTeamTurns={setTeamTurns}
             remove={wheelRemove}
             autoClose={2500}
-            absent={klass ? klass.students.filter((n) => absentToday(starEvents, klass.id, n)) : []}
+            absent={absent}
           />
           {board && <div className="whiteboard" role="dialog" aria-label="صفحة الكتابة" onClick={() => setBoard(false)} />}
           {teamsShown && klass && st.nTeams > 0 && <TeamsBoard klass={klass} names={st.names.slice(0, st.nTeams)} colors={v2 ? V2_TEAM_COLORS : TEAM_COLORS} onClose={() => setTeamsShown(false)} />}
@@ -844,10 +881,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
           <StarCheer cheer={cheer} klass={klass} onDone={endCheer} />
           {teamPodium && !cheer && st.nTeams > 1 && (
             <TeamPodium
-              teams={(() => {
-                const per = teamStarCounts(st.scores.slice(0, st.nTeams));
-                return Array.from({ length: st.nTeams }, (_, i) => ({ name: st.names[i], score: st.scores[i], color: (v2 ? V2_TEAM_COLORS : TEAM_COLORS)[i], stars: per[i] }));
-              })()}
+              teams={Array.from({ length: st.nTeams }, (_, i) => ({ name: st.names[i], score: st.scores[i], color: (v2 ? V2_TEAM_COLORS : TEAM_COLORS)[i] }))}
               onClose={closeTeamPodium}
             />
           )}

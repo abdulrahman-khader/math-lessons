@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { GRADES, classesOf, useRoster } from './classes';
 import { digits, num } from './digits';
 import { EXAM, TERM_WEEKS, WORK, addDays, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, parseNum, certWeek, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
-import { AbsenceReport, CERTS, Certificate, Cover, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass } from './RecordPapers';
+import { AbsenceReport, CERTS, Certificate, Cover, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass, full, section } from './RecordPapers';
 import { backup, byName, dayEvents, dayStars, lostNames, pastWeeks, restore, topRows, useStars, weekLabel, weekRows, weekStart, type StarEvent } from './stars';
 
 type Tab = 'day' | 'sheet' | 'reports' | 'set';
@@ -123,10 +123,10 @@ export function RecordApp() {
       GRADES.flatMap((g) =>
         classesOf(roster, g.k)
           .filter((c) => c.students.length)
-          .map((c) => {
+          .map((c, _, all) => {
             const ix = indexOf(d, events, c.id);
             const students = [...c.students].sort(byName);
-            return { id: c.id, gradeKey: g.k, grade: `${g.name.replace('الصف ', '')} الابتدائي`, name: c.name.replace(/^(ال)?فصل\s+/, ''), students, ix, periods: [period(d, ix, students, term, 0), period(d, ix, students, term, 1)] };
+            return { id: c.id, gradeKey: g.k, grade: `${g.name.replace('الصف ', '')} الابتدائي`, name: section(c.name, g.name, all.length === 1), students, ix, periods: [period(d, ix, students, term, 0), period(d, ix, students, term, 1)] };
           }),
       ),
     [roster, d, events, term],
@@ -212,7 +212,7 @@ export function RecordApp() {
           <div className="bar" role="group" aria-label="الفصل">
             {classes.map((x) => (
               <button key={x.id} className="b" aria-pressed={x.id === c.id} onClick={() => setPick(x.id)}>
-                {x.grade} ({x.name})
+                {full(x)}
               </button>
             ))}
           </div>
@@ -411,7 +411,7 @@ function GiveBox({ d, c, term, at, update, onClose }: { d: RecordData; c: PaperC
           if (ok) save(half(v));
         }}
       >
-        <h2>{at.s ?? `كل طلاب ${c.grade} (${c.name})`}</h2>
+        <h2>{at.s ?? `كل طلاب ${full(c)}`}</h2>
         <label className="fld">
           أعمال السنة، الفترة {PNAMES[at.p]} (من {num(WORK)})
           <input className={'numbox' + (ok ? '' : ' bad')} aria-invalid={!ok} inputMode="decimal" autoComplete="off" autoFocus value={text} onFocus={(e) => e.target.select()} onChange={(e) => setText(digits(e.target.value))} />

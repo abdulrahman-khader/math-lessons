@@ -223,6 +223,25 @@ test('شهادات نجم الأسبوع: رقم الأسبوع بالكلمات
   await who.getByRole('button', { name: 'نجوم الأسبوع' }).click();
   await expect(week).toHaveAttribute('aria-label', /: سعد، ثاني ب/);
 
+  // فصل وحيد اسمه اسم الصف: لا يتكرر «ثاني ثاني»، ومع فصل آخر يبقى الاسم للتمييز
+  const rename = async (names: string[]) => {
+    await page.evaluate((names) => {
+      const f = JSON.parse(localStorage.getItem('classes')!);
+      const one = f.grades.g2.classes[0];
+      f.grades.g2.classes = names.map((name, i) => ({ ...one, id: i ? 'z' + i : one.id, name }));
+      localStorage.setItem('classes', JSON.stringify(f));
+    }, names);
+    await open('2026-10-15');
+  };
+  await rename(['ثاني']);
+  await expect(week).toHaveAttribute('aria-label', /: سعد، ثاني$/);
+  await expect(page.getByRole('button', { name: 'الثاني الابتدائي', exact: true })).toBeVisible();
+  await rename(['ثاني أ']);
+  await expect(week).toHaveAttribute('aria-label', /: سعد، ثاني أ$/);
+  await rename(['ثاني', 'أول']);
+  await expect(week).toHaveAttribute('aria-label', /: سعد، ثاني ثاني$/);
+  await rename(['فصل ب']);
+
   // لكل صف شكله، ويبقى بعد الإغلاق
   await page.getByRole('button', { name: 'غيّر الشكل' }).click();
   const shapes = page.getByLabel('أشكال الشهادة').getByRole('button');

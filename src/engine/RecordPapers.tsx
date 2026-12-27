@@ -12,12 +12,21 @@ export interface PaperClass {
   gradeKey: string;
   /** «الرابع الابتدائي» */
   grade: string;
-  /** «أ» */
+  /** «أ»، وفارغ إن كان للصف فصل واحد اسمه اسم الصف */
   name: string;
   students: string[];
   ix: Index;
   periods: [Period, Period];
 }
+/** اسم الفصل بلا «فصل» ولا اسم الصف: «فصل أ» و«ثاني أ» ← «أ». و«ثاني» وحده يعني الصف نفسه إن لم يكن له فصل غيره */
+export const section = (name: string, grade: string, only: boolean) => {
+  const word = grade.replace(/^الصف\s+/, '').replace(/^ال/, '');
+  const bare = name.trim().replace(/^(ال)?فصل\s+/, '');
+  const rest = bare.replace(new RegExp(`^(الصف\\s+)?(ال)?${word}(\\s+(ال)?[اإ]بتدائي)?(?=\\s|$)\\s*`), '');
+  return rest || (only ? '' : bare);
+};
+/** «الرابع الابتدائي (أ)» */
+export const full = (c: PaperClass) => c.grade + (c.name ? ` (${c.name})` : '');
 const PERIODS = ['الفترة الأولى', 'الفترة الثانية'] as const;
 /** صفوف الكشف الورقي، ويزيد إن زاد الطلاب */
 const ROWS = 23;
@@ -117,7 +126,7 @@ export function Cover({ d, term, classes }: { d: RecordData; term: Term; classes
       <div className="cclasses">
         {classes.map((c) => (
           <span key={c.id}>
-            {c.grade} ({c.name})
+            {full(c)}
           </span>
         ))}
       </div>
@@ -386,7 +395,7 @@ export const certStyle = (d: RecordData, grade: string) => {
   return CERTS.some((x) => x.id === id) ? id! : /^g[123]$/.test(grade) ? 'crown' : 'royal';
 };
 /** «رابع أ» */
-const short = (c: PaperClass) => `${c.grade.replace(/^ال/, '').replace(/ الابتدائي$/, '')} ${c.name}`;
+const short = (c: PaperClass) => `${c.grade.replace(/^ال/, '').replace(/ الابتدائي$/, '')} ${c.name}`.trim();
 
 /** شهادة نجم الأسبوع. اسم المعلم من إعدادات الكشف، والتوقيع صورة يختارها هناك */
 export function Certificate({ d, c, s, no, style = certStyle(d, c.gradeKey) }: { d: RecordData; c: PaperClass; s: string; no: number; style?: string }) {

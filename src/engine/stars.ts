@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { digits } from './digits';
+import { mergeRecord } from './record';
 
 /**
  * نجم الأسبوع: نجمة (+١) أو غلطة (−١) لطالب في فصل. يُحفظ كل ضغط مع وقته تحت مفتاح واحد للموقع كله
@@ -204,7 +205,7 @@ export function starCounts(events: StarEvent[], k: string, students: string[], n
   return [...m].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || byName(a.name, b.name));
 }
 
-/** نسخة احتياطية من النجوم والفصول معًا، تُنزَّل ملفًا وتُسترجع منه */
+/** نسخة احتياطية من النجوم والفصول وكشف الدرجات معًا، تُنزَّل ملفًا وتُسترجع منه */
 export function backup(): string {
   const get = (key: string) => {
     try {
@@ -213,7 +214,7 @@ export function backup(): string {
       return null;
     }
   };
-  return JSON.stringify({ kind: 'math-lessons-stars', at: Date.now(), stars: get(KEY), picks: get(PICKS), classes: get('classes') });
+  return JSON.stringify({ kind: 'math-lessons-stars', at: Date.now(), stars: get(KEY), picks: get(PICKS), classes: get('classes'), record: get('record') });
 }
 
 /**
@@ -221,7 +222,7 @@ export function backup(): string {
  * ويعيد الفصول إن لم يكن على هذا الجهاز فصول. يعيد عدد النجوم والأغلاط المضافة، أو null إن لم يكن الملف نسخة نجوم.
  */
 export function restore(text: string): number | null {
-  let data: { kind?: string; stars?: { events?: StarEvent[] }; picks?: { events?: PickEvent[] }; classes?: unknown };
+  let data: { kind?: string; stars?: { events?: StarEvent[] }; picks?: { events?: PickEvent[] }; classes?: unknown; record?: unknown };
   try {
     data = JSON.parse(text);
   } catch {
@@ -239,6 +240,7 @@ export function restore(text: string): number | null {
     const seen = new Set(old.map(pid));
     savePicks([...old, ...data.picks.events.filter((e) => e && typeof e.t === 'number' && !seen.has(pid(e)))].sort((a, b) => a.t - b.t));
   }
+  mergeRecord(data.record);
   try {
     if (data.classes && !localStorage.getItem('classes')) localStorage.setItem('classes', JSON.stringify(data.classes));
   } catch {

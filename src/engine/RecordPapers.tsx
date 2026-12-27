@@ -1,0 +1,365 @@
+import type { ReactNode } from 'react';
+import { digits, num } from './digits';
+import { COLS, EXAM, WORK, dayName, mark, shortDate, summary, type Index, type Period, type RecordData, type Span, type Term } from './record';
+
+/** أوراق A4 بالعرض: كشف المتابعة كشكل المدرسة، والغلاف، والتقارير. ما على الشاشة هو ما يُطبع */
+export interface PaperClass {
+  id: string;
+  /** «الرابع الابتدائي» */
+  grade: string;
+  /** «أ» */
+  name: string;
+  students: string[];
+  ix: Index;
+  periods: [Period, Period];
+}
+const PERIODS = ['الفترة الأولى', 'الفترة الثانية'] as const;
+/** صفوف الكشف الورقي، ويزيد إن زاد الطلاب */
+const ROWS = 23;
+const whole = (t: Term): Span => ({ from: t.p[0].from, to: t.p[1].to > t.p[0].to ? t.p[1].to : t.p[0].to });
+const title = (n: string) => (n ? `أ. ${n}` : '');
+
+function Head({ d, term, name }: { d: RecordData; term: Term; name: string }) {
+  const s = d.school;
+  return (
+    <div className="phead">
+      <div>
+        <b>المملكة العربية السعودية</b>
+        <span>وزارة التعليم</span>
+        <span>{s.region}</span>
+      </div>
+      <div className="ptitle">
+        <b>{name}</b>
+        <span>
+          {term.name} — العام الدراسي {digits(term.year)}
+        </span>
+      </div>
+      <div className="pend">
+        <b>{s.office}</b>
+        <span>{s.school}</span>
+      </div>
+    </div>
+  );
+}
+function Info({ d, c, student }: { d: RecordData; c: PaperClass; student?: string }) {
+  const cells: [string, string][] = [['المادة', d.school.subject], ['الصف', c.grade], ['الفصل', c.name], student ? ['الطالب', student] : ['معلم المادة', d.school.teacher]];
+  return (
+    <div className="pinfo">
+      {cells.map(([a, b]) => (
+        <div key={a}>
+          <b>{a}</b>
+          <span>{b}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+function Foot({ d }: { d: RecordData }) {
+  const s = d.school;
+  return (
+    <div className="pfoot">
+      <span><b>معلم المادة:</b> {title(s.teacher)}</span>
+      <span><b>وكيل المدرسة:</b> {title(s.deputy)}</span>
+      <span><b>مدير المدرسة:</b> {title(s.principal)}</span>
+    </div>
+  );
+}
+function Paper({ d, term, name, c, student, children }: { d: RecordData; term: Term; name: string; c: PaperClass; student?: string; children: ReactNode }) {
+  return (
+    <section className="paper">
+      <Head d={d} term={term} name={name} />
+      <Info d={d} c={c} student={student} />
+      <div className="pbody">{children}</div>
+      <Foot d={d} />
+    </section>
+  );
+}
+
+/** مربعات دفتر الرياضيات وعلاماتها خلف الغلاف */
+function CoverArt() {
+  const lines = Array.from({ length: 44 }, (_, i) => `M${i * 24 + 12} 0V739`).join('') + Array.from({ length: 31 }, (_, i) => `M0 ${i * 24 + 10}H1069`).join('');
+  const marks: [string, number, number, string][] = [['+', 880, 230, '#a9bfd8'], ['×', 850, 440, '#b6d2c6'], ['÷', 950, 350, '#e6c4bb'], ['−', 70, 480, '#ead5b0'], ['=', 80, 260, '#e6c4bb'], ['٧', 800, 170, '#ead5b0'], ['٣', 930, 150, '#b6d2c6'], ['٥', 90, 160, '#a9bfd8'], ['٢', 210, 190, '#e6c4bb'], ['٩', 90, 590, '#a9bfd8']];
+  return (
+    <svg className="cgrid" viewBox="0 0 1069 739" aria-hidden="true">
+      <path d={lines} stroke="#eef2f5" fill="none" />
+      {marks.map(([t, x, y, c]) => <text key={t} x={x} y={y} fill={c} fontSize="54" fontWeight="700" textAnchor="middle">{t}</text>)}
+      <path d="M915 600h110l-55-95z" fill="none" stroke="#ead5b0" strokeWidth="6" />
+      <circle cx="840" cy="545" r="28" fill="none" stroke="#a9bfd8" strokeWidth="5" />
+      <path d="M190 490l56 12-12 56-56-12z" fill="none" stroke="#b6d2c6" strokeWidth="6" />
+    </svg>
+  );
+}
+
+export function Cover({ d, term, classes }: { d: RecordData; term: Term; classes: PaperClass[] }) {
+  const s = d.school;
+  return (
+    <section className="paper cover">
+      <CoverArt />
+      <Head d={d} term={term} name="" />
+      <div className="cbox">
+        <span>سجل متابعة الطلاب في مادة</span>
+        <b>{s.subject}</b>
+        <i aria-hidden="true">
+          <em>+</em>
+          <em>−</em>
+          <em>×</em>
+          <em>÷</em>
+        </i>
+        <span>
+          {term.name} | العام الدراسي {digits(term.year)}
+        </span>
+      </div>
+      <div className="cclasses">
+        {classes.map((c) => (
+          <span key={c.id}>
+            {c.grade} ({c.name})
+          </span>
+        ))}
+      </div>
+      <div className="csign">
+        <div><span>معلم المادة</span><b>{title(s.teacher)}</b></div>
+        <div><span>وكيل المدرسة</span><b>{title(s.deputy)}</b></div>
+        <div><span>مدير المدرسة</span><b>{title(s.principal)}</b></div>
+      </div>
+    </section>
+  );
+}
+
+/** الكشف. على الشاشة: لمس خانة أسبوع يفتح تفصيلها، وخانة التحريري تُكتب مباشرة.
+ *  المطبوع لا يكتب مجموعًا لفترة لم تُسجَّل، حتى لا يُسلَّم مجموع ناقص */
+export function Sheet({ d, term, c, onCell, exam }: { d: RecordData; term: Term; c: PaperClass; onCell?: (s: string, p: 0 | 1, week: string) => void; exam?: (s: string, p: 0 | 1, row: number) => ReactNode }) {
+  const rows = Math.max(ROWS, c.students.length);
+  const used = c.periods.map((p) => p.weeks.map((w, i) => ({ ...w, i })).filter((w) => w.state === 'on' || w.state === 'wait'));
+  const cols = used.map((u) => Math.max(COLS, u.length));
+  return (
+    <Paper d={d} term={term} c={c} name="كشف متابعة الطلاب">
+      <table className={'sheet' + (rows > ROWS ? ' many' : '')}>
+        <colgroup>
+          <col style={{ width: '2.9%' }} />
+          <col style={{ width: '18.3%' }} />
+          {cols.map((n, p) => [
+            ...Array.from({ length: n }, (_, i) => <col key={`${p}${i}`} style={{ width: `${24.8 / n}%` }} />),
+            <col key={`${p}w`} style={{ width: '4.7%' }} />,
+            <col key={`${p}e`} style={{ width: '5.2%' }} />,
+            <col key={`${p}t`} style={{ width: '4.7%' }} />,
+          ])}
+        </colgroup>
+        <thead>
+          <tr>
+            <th rowSpan={2}>م</th>
+            <th rowSpan={2}>اسم الطالب</th>
+            {PERIODS.map((n, p) => (
+              <th key={n} colSpan={cols[p] + 3} className="pstart">
+                {n}
+              </th>
+            ))}
+          </tr>
+          <tr className="sub">
+            {cols.map((n, p) => [
+              <th key={`${p}a`} colSpan={n} className="pstart">
+                المهام الأدائية والمشاركة والتفاعل
+              </th>,
+              <th key={`${p}w`} className="sum">
+                المجموع<small>{num(WORK)}</small>
+              </th>,
+              <th key={`${p}e`} className="two">
+                <span>تقويم تراكمي</span>
+                <span>
+                  التحريري<small>{num(EXAM)}</small>
+                </span>
+              </th>,
+              <th key={`${p}t`} className="sum">
+                المجموع<small>{num(WORK + EXAM)}</small>
+              </th>,
+            ])}
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: rows }, (_, i) => {
+            const s = c.students[i] as string | undefined;
+            return (
+              <tr key={i}>
+                <td className="no">{num(i + 1)}</td>
+                <th scope="row">{s}</th>
+                {c.periods.map((per, p) => {
+                  const r = s === undefined ? undefined : per.rows[s];
+                  return [
+                    ...Array.from({ length: cols[p] }, (_, j) => {
+                      const w = used[p][j] as (typeof used)[number][number] | undefined;
+                      const v = w && r ? r.cells[w.i] : null;
+                      const go = w && s !== undefined && w.state === 'on' && onCell;
+                      const text = mark(v);
+                      return (
+                        <td key={`${p}${j}`} className={'cell' + (j ? '' : ' pstart') + (w && r?.hand[w.i] ? ' hand' : '')}>
+                          {go ? (
+                            <button aria-label={`${s}، أسبوع ${shortDate(w.id)}، ${text}`} onClick={() => go(s, p as 0 | 1, w.id)}>
+                              {text}
+                            </button>
+                          ) : (
+                            text
+                          )}
+                        </td>
+                      );
+                    }),
+                    <td key={`${p}w`} className={'sum' + (per.closed ? '' : ' live')}>{per.closed || onCell ? mark(r?.work) : ''}</td>,
+                    <td key={`${p}e`}>{s !== undefined && exam ? exam(s, p as 0 | 1, i) : mark(r?.exam)}</td>,
+                    <td key={`${p}t`} className="sum tot">{mark(r?.total)}</td>,
+                  ];
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Paper>
+  );
+}
+
+const dates = (list: string[]) => list.map(shortDate).join('، ');
+
+export function FullReport({ d, term, c }: { d: RecordData; term: Term; c: PaperClass }) {
+  const span = whole(term);
+  return (
+    <Paper d={d} term={term} c={c} name="التقرير الشامل">
+      <table className="rep">
+        <thead>
+          <tr>
+            {['م', 'اسم الطالب', 'غياب', 'بعذر', 'نجوم', 'إكسات', 'الواجبات', 'المهام', 'إضافية'].map((x) => <th key={x}>{x}</th>)}
+            {PERIODS.map((x) => <th key={x}>{x}<small>{num(WORK + EXAM)}</small></th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {c.students.map((s, i) => {
+            const r = summary(d, c.ix, s, span);
+            const got = r.tasks.reduce((a, t) => a + t.got, 0);
+            const out = r.tasks.reduce((a, t) => a + t.out, 0);
+            return (
+              <tr key={s}>
+                <td className="no">{num(i + 1)}</td>
+                <th scope="row">{s}</th>
+                <td>{num(r.absent.length)}</td>
+                <td>{num(r.excused.length)}</td>
+                <td>{num(r.stars)}</td>
+                <td>{num(r.bad)}</td>
+                <td>{r.hwAll ? `${mark(r.hwDone)} من ${num(r.hwAll)}` : 'كاملة'}</td>
+                <td>{out ? `${mark(got)} من ${mark(out)}` : '—'}</td>
+                <td>{r.bonus.length ? mark(r.bonus.reduce((a, b) => a + b.n, 0)) : '—'}</td>
+                {c.periods.map((p, j) => <td key={j} className="sum">{mark(p.rows[s].total) || '—'}</td>)}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Paper>
+  );
+}
+
+export function AbsenceReport({ d, term, c }: { d: RecordData; term: Term; c: PaperClass }) {
+  const span = whole(term);
+  return (
+    <Paper d={d} term={term} c={c} name="كشف الغياب">
+      <table className="rep">
+        <thead>
+          <tr>
+            {['م', 'اسم الطالب', 'المجموع', 'بلا عذر', 'أيام الغياب بلا عذر', 'بعذر', 'أيام الغياب بعذر'].map((x) => <th key={x}>{x}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {c.students.map((s, i) => {
+            const r = summary(d, c.ix, s, span);
+            return (
+              <tr key={s}>
+                <td className="no">{num(i + 1)}</td>
+                <th scope="row">{s}</th>
+                <td className="sum">{num(r.absent.length + r.excused.length)}</td>
+                <td>{num(r.absent.length)}</td>
+                <td className="long">{dates(r.absent)}</td>
+                <td>{num(r.excused.length)}</td>
+                <td className="long">{dates(r.excused)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Paper>
+  );
+}
+
+export function HomeworkReport({ d, term, c }: { d: RecordData; term: Term; c: PaperClass }) {
+  const span = whole(term);
+  return (
+    <Paper d={d} term={term} c={c} name="كشف الواجبات">
+      <table className="rep">
+        <thead>
+          <tr>
+            {['م', 'اسم الطالب', 'المحلول', 'من', 'الواجبات الناقصة أو غير المحلولة'].map((x) => <th key={x}>{x}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {c.students.map((s, i) => {
+            const r = summary(d, c.ix, s, span);
+            return (
+              <tr key={s}>
+                <td className="no">{num(i + 1)}</td>
+                <th scope="row">{s}</th>
+                <td className="sum">{r.hwAll ? mark(r.hwDone) : 'كاملة'}</td>
+                <td>{r.hwAll ? num(r.hwAll) : '—'}</td>
+                <td className="long">{r.hwMissed.map((m) => `${m.title} ${shortDate(m.day)}${m.v ? ' (ناقص)' : ''}`).join('، ')}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Paper>
+  );
+}
+
+export function StudentReport({ d, term, c, s }: { d: RecordData; term: Term; c: PaperClass; s: string }) {
+  const r = summary(d, c.ix, s, whole(term));
+  const list = (name: string, items: string[]) => (
+    <div className="sbox">
+      <b>{name}</b>
+      <p>{items.length ? items.join('، ') : 'لا يوجد'}</p>
+    </div>
+  );
+  const full = (day: string) => `${dayName(day)} ${shortDate(day)}`;
+  return (
+    <Paper d={d} term={term} c={c} student={s} name="تقرير الطالب">
+      <div className="snums">
+        {([['غياب بلا عذر', num(r.absent.length)], ['غياب بعذر', num(r.excused.length)], ['نجوم', num(r.stars)], ['إكسات', num(r.bad)], ['الواجبات', r.hwAll ? `${mark(r.hwDone)} من ${num(r.hwAll)}` : 'كاملة']] as const).map(([a, b]) => (
+          <div key={a}><b>{b}</b><span>{a}</span></div>
+        ))}
+      </div>
+      <table className="rep">
+        <thead>
+          <tr>
+            <th>الفترة</th>
+            <th>أعمال السنة<small>{num(WORK)}</small></th>
+            <th>التحريري<small>{num(EXAM)}</small></th>
+            <th>المجموع<small>{num(WORK + EXAM)}</small></th>
+          </tr>
+        </thead>
+        <tbody>
+          {c.periods.map((p, i) => {
+            const x = p.rows[s];
+            return (
+              <tr key={i}>
+                <th scope="row">{PERIODS[i]}</th>
+                <td>{x.work === null ? '—' : p.closed ? mark(x.work) : `${mark(x.work)} من ${mark(p.soFar)} حتى الآن`}</td>
+                <td>{mark(x.exam) || '—'}</td>
+                <td className="sum">{mark(x.total) || '—'}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <div className="sgrid">
+        {list('أيام الغياب بلا عذر', r.absent.map(full))}
+        {list('أيام الغياب بعذر', r.excused.map(full))}
+        {list('واجبات ناقصة أو غير محلولة', r.hwMissed.map((m) => `${m.title} ${shortDate(m.day)}${m.v ? ' (ناقص)' : ''}`))}
+        {list('المهام', r.tasks.map((t) => `${t.title}: ${mark(t.got)} من ${mark(t.out)}`))}
+        {list('درجات إضافية', r.bonus.map((b) => `${mark(b.n)}${b.why ? ` (${b.why})` : ''}`))}
+      </div>
+    </Paper>
+  );
+}

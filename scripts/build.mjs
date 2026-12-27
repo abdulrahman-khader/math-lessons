@@ -52,12 +52,12 @@ if (part || chosen.length < 4 || jobs < 2) {
   if (codes.some((c) => c !== 0)) process.exit(1);
 }
 if (part) process.exit(0);
-// صفحة نجم الأسبوع: تُفتح من قائمة الدروس دون درس
-{
-  const tmp = path.join(root, '.lesson-build', '_stars');
-  await build(starsConfig(tmp));
-  copyFileSync(path.join(tmp, 'stars.html'), path.join(dist, 'stars.html'));
-  console.log('✓ dist/stars.html (نجم الأسبوع)');
+// صفحتان تُفتحان من قائمة الدروس دون درس: نجم الأسبوع وكشف المتابعة
+for (const page of ['stars', 'record']) {
+  const tmp = path.join(root, '.lesson-build', '_' + page);
+  await build(starsConfig(tmp, page));
+  copyFileSync(path.join(tmp, `${page}.html`), path.join(dist, `${page}.html`));
+  console.log(`✓ dist/${page}.html`);
 }
 rmSync(path.join(root, '.lesson-build'), { recursive: true, force: true });
 
@@ -177,6 +177,7 @@ h3 { margin: 26px 0 10px; color: var(--muted); font-size: 1.15rem; font-weight: 
 <header><div class="in"><b>دروس الرياضيات التفاعلية</b><span>عروض للسبورة الذكية</span></div></header>
 <main>
 <a class="tile stars" href="stars.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.95 6.2 6.8.86-5 4.7 1.28 6.74L12 17.4l-6.03 3.3 1.28-6.74-5-4.7 6.8-.86z"/></svg><span><b>نجم الأسبوع</b><small>النجوم والترتيب والعجلة لكل فصولك</small></span></a>
+<a class="tile stars" href="record.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5h14a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 20V4A1.5 1.5 0 0 1 5 2.5z"/><path d="M7 8h10M7 12h10M7 16h10" fill="none" stroke="#fff" stroke-width="1.8"/></svg><span><b>كشف المتابعة</b><small>الحضور والواجبات والدرجات والتقارير والطباعة</small></span></a>
 <div id="picker">
 <h2>اختر الصف</h2>
 <div class="grades">
@@ -195,8 +196,8 @@ function show() {
     if (s.id === id) found = true;
   }
   document.getElementById('picker').hidden = found;
-  // نجم الأسبوع في الصفحة الأولى فقط، فتبدأ دروس الصف من أعلى الصفحة
-  document.querySelector('.stars').hidden = found;
+  // نجم الأسبوع والكشف في الصفحة الأولى فقط، فتبدأ دروس الصف من أعلى الصفحة
+  for (const s of document.querySelectorAll('.stars')) s.hidden = found;
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', show);

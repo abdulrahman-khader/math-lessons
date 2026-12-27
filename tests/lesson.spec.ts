@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 const dist = path.resolve(process.cwd(), 'dist');
 // LESSONS (يضبطه scripts/test.mjs): أسماء ملفات الدروس المطلوبة فقط، مفصولة بفواصل. بدونه: كل الدروس المبنية
 const only = process.env.LESSONS ? new Set(process.env.LESSONS.split(',')) : null;
-const files = readdirSync(dist).filter((f) => f.endsWith('.html') && f !== 'index.html' && f !== 'stars.html' && (!only || only.has(f)));
+const files = readdirSync(dist).filter((f) => f.endsWith('.html') && f !== 'index.html' && f !== 'stars.html' && f !== 'record.html' && (!only || only.has(f)));
 
 // الحركة متوقفة في الاختبارات (الدروس تحترم prefers-reduced-motion)، فلا ننتظر انتهاء الحركات
 test.beforeEach(async ({ page }) => {

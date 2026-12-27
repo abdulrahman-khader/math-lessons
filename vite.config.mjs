@@ -75,13 +75,14 @@ export function lessonConfig(lessonDir, outDir) {
 }
 
 /**
- * صفحة نجم الأسبوع (stars.html): المحرك نفسه دون درس.
+ * صفحة بلا درس: نجم الأسبوع (stars.html) أو كشف المتابعة (record.html).
  * @param {string} outDir
+ * @param {string} [page]
  * @returns {import('vite').InlineConfig}
  */
-export function starsConfig(outDir) {
+export function starsConfig(outDir, page = 'stars') {
   const c = lessonConfig('g4/ch3/3-4-line-graphs', outDir);
-  return { ...c, build: { ...c.build, rollupOptions: { input: path.join(root, 'stars.html') } } };
+  return { ...c, build: { ...c.build, rollupOptions: { input: path.join(root, `${page}.html`) } } };
 }
 
 export default defineConfig(lessonConfig(process.env.LESSON ?? 'g4/ch3/3-4-line-graphs'));

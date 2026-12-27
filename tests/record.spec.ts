@@ -1,0 +1,131 @@
+import { test, expect, type Page } from '@playwright/test';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { indexOf, period, weekMark, weekOf, type RecordData, type Term } from '../src/engine/record';
+import type { StarEvent } from '../src/engine/stars';
+
+// كشف المتابعة: حساب الأربعين، وتسجيل الفترة، والاختبار، والطباعة
+const url = pathToFileURL(path.resolve(process.cwd(), 'dist', 'record.html')).href;
+const at = (day: string, i = 0) => new Date(`${day}T10:00:00`).getTime() + i;
+const term: Term = { id: 't', name: 'الأول', year: '', p: [{ from: '2026-08-23', to: '2026-10-29' }, { from: '2026-11-01', to: '2027-01-07' }] };
+const data = (over: Partial<RecordData> = {}): RecordData => ({
+  v: 1,
+  school: { region: '', office: '', school: '', subject: '', teacher: '', deputy: '', principal: '' },
+  terms: [term],
+  cur: 't',
+  rules: { att: 1, part: 1, hw: 1, task: 1, starsFull: 2, badCut: 0.5, absCut: 0.5 },
+  exc: {}, items: [], bonus: [], over: {}, exam: {}, off: {}, closed: {},
+  ...over,
+});
+const stars = (s: string, day: string, n: number, d: 1 | -1 | 0 = 1): StarEvent[] => Array.from({ length: n }, (_, i) => ({ t: at(day, i + (d + 1) * 100), k: 'a', s, d }));
+
+test('درجة الأسبوع: الواجب غير المسجّل كامل، والعذر لا ينقص، والإكس والغياب ينقصان', () => {
+  const w = '2026-08-23';
+  expect(weekOf('2026-08-27')).toBe(w);
+  const ev = [...stars('كامل', '2026-08-24', 2), ...stars('غائب', '2026-08-24', 2), ...stars('غائب', '2026-08-25', 1, 0), ...stars('إكس', '2026-08-24', 2), ...stars('إكس', '2026-08-24', 1, -1)];
+  const d = data();
+  const raw = (x: RecordData, s: string) => weekMark(x, indexOf(x, ev, 'a'), s, w, 6).raw;
+  expect(raw(d, 'كامل')).toBe(6);
+  expect(raw(d, 'غائب')).toBe(5);
+  expect(raw(data({ exc: { 'a|غائب|2026-08-25': 1 } }), 'غائب')).toBe(6);
+  expect(raw(d, 'إكس')).toBe(5.5);
+  expect(raw(d, 'ساكت')).toBe(4); // حضور وواجب بلا مشاركة
+  const hw = data({ items: [{ id: '1', k: 'a', day: '2026-08-24', kind: 'hw', title: '', out: 1, m: { كامل: 0 } }] });
+  expect(raw(hw, 'كامل')).toBe(4);
+});
+
+test('مجموع الخانات هو المجموع المكتوب، والطالب الكامل يأخذ ٤٠ أيًّا كان عدد الأسابيع', () => {
+  const days = ['2026-08-24', '2026-08-31', '2026-09-07', '2026-09-14', '2026-09-21', '2026-09-28', '2026-10-05'];
+  const names = ['كامل', 'متوسط'];
+  const ev = days.flatMap((x, i) => [...stars('كامل', x, 2), ...stars('متوسط', x, i % 2), ...stars('متوسط', x, i % 3 ? 0 : 1, 0)]);
+  for (let n = 1; n <= days.length; n++) {
+    const d = data({ closed: { 't|0|a': '2026-10-29' } });
+    const some = ev.filter((e) => e.t < at(days[n - 1]) + 1000);
+    const p = period(d, indexOf(d, some, 'a'), names, term, 0, '2026-12-27');
+    expect(p.weeks.filter((w) => w.state === 'on')).toHaveLength(n);
+    expect(p.rows['كامل'].work).toBe(40);
+    for (const s of names) expect(p.rows[s].cells.reduce<number>((a, b) => a + (b ?? 0), 0)).toBe(p.rows[s].work);
+  }
+});
+
+test('التسجيل المبكر يحسب الأربعين على ما رُصد، وقبله لا مجموع نهائي', () => {
+  const ev = stars('كامل', '2026-08-24', 2);
+  const run = (d: RecordData) => period(d, indexOf(d, ev, 'a'), ['كامل'], term, 0, '2026-08-27');
+  const before = run(data({ exam: { 't|0|a|كامل': 18 } }));
+  expect(before.rows['كامل']).toMatchObject({ work: 4, total: null });
+  const after = run(data({ exam: { 't|0|a|كامل': 18 }, closed: { 't|0|a': '2026-08-27' } }));
+  expect(after.rows['كامل']).toMatchObject({ work: 40, exam: 18, total: 58 });
+});
+
+async function open(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('dialog', (x) => x.accept());
+  await page.clock.setFixedTime(new Date('2026-12-27T09:00:00'));
+  await page.goto(url);
+  await page.evaluate(() => {
+    localStorage.clear();
+    const students = ['أحمد', 'باسم', 'خالد'];
+    localStorage.setItem('classes', JSON.stringify({ grades: { g4: { classes: [{ id: 'a', name: 'فصل أ', students, team: {} }] } } }));
+    const t = new Date('2026-12-21T10:00:00').getTime();
+    localStorage.setItem('stars', JSON.stringify({ events: [{ t, k: 'a', s: 'أحمد', d: 1 }, { t: t + 1, k: 'a', s: 'أحمد', d: 1 }] }));
+  });
+  await page.reload();
+  return errors;
+}
+const row = (page: Page, name: string) => page.locator('.screen .sheet tbody tr', { has: page.locator('th', { hasText: name }) });
+
+test('سجّل الفترة ثم اكتب الاختبار: يظهر المجموع ويبقى بعد إعادة الفتح', async ({ page }) => {
+  const errors = await open(page);
+  await expect(page.getByRole('button', { name: 'سجّل الفترة الأولى' })).toBeDisabled();
+  await page.getByRole('button', { name: 'سجّل الفترة الثانية' }).click();
+  const exam = page.getByLabel('تحريري أحمد، الفترة الثانية');
+  await exam.fill('25');
+  await exam.press('Enter');
+  await expect(exam).toHaveClass(/bad/);
+  await exam.fill('17.5');
+  await exam.press('Enter');
+  await expect(page.getByLabel('تحريري باسم، الفترة الثانية')).toBeFocused();
+  await expect(row(page, 'أحمد').locator('.tot').nth(1)).toHaveText('٥٧٫٥');
+  await page.reload();
+  await expect(row(page, 'أحمد').locator('.tot').nth(1)).toHaveText('٥٧٫٥');
+  // درجة أسبوع باليد
+  await row(page, 'خالد').locator('.cell button').first().click();
+  await page.getByLabel('درجة الأسبوع بيدي').fill('30');
+  await page.getByRole('button', { name: 'تم' }).click();
+  await expect(row(page, 'خالد').locator('.sum').nth(2)).toHaveText('٣٠');
+  expect(errors).toEqual([]);
+});
+
+test('الرصد اليومي: غياب بعذر وواجب ودرجة، وتظهر في التقارير', async ({ page }) => {
+  const errors = await open(page);
+  await page.getByRole('button', { name: 'الرصد اليومي' }).click();
+  await page.getByRole('group', { name: 'حضور خالد' }).getByRole('button', { name: 'بعذر' }).click();
+  await page.getByRole('button', { name: 'زد النجوم لـباسم' }).click();
+  await page.getByRole('button', { name: 'أضف واجبًا' }).click();
+  await expect(page.getByRole('button', { name: 'واجب خالد: معفى' })).toBeVisible();
+  await page.getByRole('button', { name: 'واجب باسم: حلّه' }).click();
+  await page.getByRole('button', { name: 'واجب باسم: ناقص' }).click();
+  await page.getByRole('button', { name: 'التقارير' }).click();
+  const r = page.locator('.rep tbody tr');
+  await expect(r.nth(2).locator('td').nth(2)).toHaveText('١');
+  await expect(r.nth(1).locator('td').nth(3)).toHaveText('١');
+  await expect(r.nth(1).locator('td').nth(5)).toHaveText('٠ من ١');
+  await page.getByRole('button', { name: 'الرصد اليومي' }).click();
+  await page.getByRole('group', { name: 'حضور خالد' }).getByRole('button', { name: 'حاضر' }).click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('stars')!).events.filter((e: { d: number }) => e.d === 0).length)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('الطباعة: السجل كامل بورقة لكل فصل ومعه الغلاف، ولا رقم غربي', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => (window.print = () => {}));
+  await page.getByRole('button', { name: 'اطبع السجل كاملًا' }).click();
+  await expect(page.locator('.print .paper')).toHaveCount(2);
+  await page.emulateMedia({ media: 'print' });
+  // فترة لم تُسجَّل: لا مجموع ناقص على الورق
+  await expect(page.locator('.print .sheet .live', { hasText: /\S/ })).toHaveCount(0);
+  expect(await page.locator('.print').innerText()).not.toMatch(/[0-9]/);
+  const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
+  expect(pdf.match(/\/Type\s*\/Page\b(?!s)/g)).toHaveLength(2);
+});

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { digits, num } from './digits';
+import type { Link } from './classes';
 import type { StarEvent } from './stars';
 
 /**
@@ -72,6 +73,8 @@ export interface RecordData {
   certNo?: Record<string, number>;
   /** شكل الشهادة لكل صف: g2 ← معرّف الشكل في certs.js */
   certStyle?: Record<string, string>;
+  /** آخر فصل دراسي انتقل إليه الكشف وحده حين بدأ */
+  auto?: string;
   rules: Rules;
   /** غياب بعذر: فصل|طالب|يوم */
   exc: Record<string, 1>;
@@ -448,18 +451,45 @@ function saveRecord(d: RecordData): boolean {
     return false;
   }
 }
+/** ينقل كشفًا من معرّفات فصول ملف وأسمائه إلى ما على هذا الجهاز */
+function relink(d: RecordData, { k, s }: Link): RecordData {
+  const keys = <T,>(o: Record<string, T>, f: (p: string[]) => string[]) => Object.fromEntries(Object.entries(o).map(([x, v]) => [f(x.split('|')).join('|'), v]));
+  const first = ([c, n, ...r]: string[]) => [k(c), s(c, n), ...r];
+  const third = ([t, p, c, n]: string[]) => [t, p, k(c), s(c, n)];
+  return {
+    ...d,
+    items: d.items.map((i) => ({ ...i, k: k(i.k), m: Object.fromEntries(Object.entries(i.m).map(([n, v]) => [s(i.k, n), v])) })),
+    bonus: d.bonus.map((b) => ({ ...b, k: k(b.k), s: s(b.k, b.s) })),
+    exc: keys(d.exc, first),
+    over: keys(d.over, first),
+    exam: keys(d.exam, third),
+    flat: keys(d.flat, third),
+    closed: keys(d.closed, ([t, p, c]) => [t, p, k(c)]),
+  };
+}
 /**
  * يضيف كشفًا من نسخة احتياطية إلى الموجود: ما رُصد على هذا الجهاز يبقى كما هو، ويُكمَل ما ينقصه من النسخة.
- * جهاز بلا كشف يأخذ النسخة كاملة بإعداداتها.
+ * جهاز بلا كشف يأخذ النسخة كاملة بإعداداتها. `link` يربط فصول النسخة بفصول هذا الجهاز.
+ * `sheet`: ملف كشف رسمي جاهز، فدرجات فتراته وتواريخه تحل محل الموجود.
  */
-export function mergeRecord(from: unknown) {
+export function mergeRecord(from: unknown, link: Link = { k: (x) => x, s: (_, x) => x, lost: [] }, sheet = false) {
   if (!from || typeof from !== 'object') return;
-  const file = complete(from as Partial<RecordData>);
+  const file = relink(complete(from as Partial<RecordData>), link);
   if (!localStorage.getItem(KEY)) {
     saveRecord(file);
     return;
   }
   const me = loadRecord();
+  if (sheet) {
+    // الفصل الدراسي نفسه قد يكون هنا بمعرّف آخر
+    const mine = (t: Term) => me.terms.find((x) => x.id === t.id) ?? me.terms.find((x) => x.name === t.name);
+    const ids = new Map(file.terms.map((t) => [t.id, mine(t)?.id ?? t.id]));
+    const move = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).map(([x, v]) => [x.replace(/^[^|]+/, (t) => ids.get(t) ?? t), v]));
+    for (const f of ['exam', 'flat', 'closed'] as const) Object.assign(me[f], move(file[f] as Record<string, never>));
+    me.terms = me.terms.map((x) => { const t = file.terms.find((y) => ids.get(y.id) === x.id); return t ? { ...t, id: x.id } : x; });
+    file.terms = file.terms.filter((t) => !mine(t));
+    file.exam = file.flat = file.closed = {};
+  }
   const add = <T extends { id: string }>(a: T[], b: T[]) => [...a, ...b.filter((x) => !a.some((y) => y.id === x.id))];
   const school = Object.fromEntries(Object.entries(me.school).map(([f, v]) => [f, v || file.school[f as keyof School]])) as unknown as School;
   const items = add(me.items, file.items).map((i) => {

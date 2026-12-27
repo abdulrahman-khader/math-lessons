@@ -222,3 +222,39 @@ test('شهادات نجم الأسبوع: رقم الأسبوع بالكلمات
   await page.getByLabel('رقم الأسبوع').press('Enter');
   await expect(week).toHaveAttribute('aria-label', /الأسبوع الخامس عشر/);
 });
+
+test('ملف كشف جاهز: يرتبط بالفصول من الأسماء، ودرجاته هي المعتمدة، والفصل الدراسي الثاني يفتح يوم يبدأ', async ({ page }) => {
+  const cls = (id: string, name: string, students: string[]) => ({ id, name, students, team: {} });
+  const file = {
+    kind: 'math-lessons-stars', sheet: true, stars: { events: [] },
+    classes: { grades: { g4: { classes: [cls('x', 'فصل أ', ['أنور إياس', 'عبدالله علي', 'غريب'])] } } },
+    record: {
+      v: 1, cur: 't1',
+      terms: [{ ...term, id: 't1' }, { id: 't2', name: 'الفصل الدراسي الثاني', year: '', p: [{ from: '2027-01-17', to: '2027-04-01' }, { from: '2027-04-04', to: '2027-07-01' }] }],
+      flat: { 't1|0|x|أنور إياس': 40, 't1|0|x|عبدالله علي': 40 }, exam: { 't1|0|x|أنور إياس': 12, 't1|0|x|عبدالله علي': 17 }, closed: { 't1|0|x': '2026-10-29' }, off: { '2026-11-22': 1 },
+    },
+  };
+  await page.clock.setFixedTime(new Date('2026-12-27T10:00:00'));
+  await page.goto(url);
+  await page.evaluate((c) => {
+    localStorage.clear();
+    localStorage.setItem('classes', JSON.stringify({ grades: { g4: { classes: [c] } } }));
+    localStorage.setItem('record', JSON.stringify({ v: 1, exam: { 't1|0|mine|انور اياس': 3 } }));
+  }, cls('mine', 'فصل أ', ['انور اياس', 'عبد الله علي']));
+  await page.goto('about:blank');
+  await page.goto(url);
+  await page.getByRole('button', { name: 'الإعدادات' }).click();
+  await page.getByLabel('استرجع نسخة').setInputFiles({ name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await expect(page.getByRole('alert')).toContainText('لم أجدها في فصولك: غريب.');
+  const rec = await page.evaluate(() => JSON.parse(localStorage.getItem('record')!));
+  expect(rec.exam).toEqual({ 't1|0|mine|انور اياس': 12, 't1|0|mine|عبد الله علي': 17 });
+  expect([rec.closed, rec.cur, rec.terms.length]).toEqual([{ 't1|0|mine': '2026-10-29' }, 't1', 2]);
+  await page.getByRole('button', { name: 'الكشف', exact: true }).click();
+  await expect(page.getByLabel('تحريري انور اياس، الفترة الأولى')).toHaveValue('١٢');
+  await expect(page.locator('.fit')).toContainText('٥٢');
+  await page.clock.setFixedTime(new Date('2027-01-17T10:00:00'));
+  await page.goto('about:blank');
+  await page.goto(url);
+  await expect(page.locator('.fit')).toContainText('الفصل الدراسي الثاني');
+  await expect(page.getByLabel('تحريري انور اياس، الفترة الأولى')).toHaveValue('');
+});

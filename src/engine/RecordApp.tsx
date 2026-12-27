@@ -3,7 +3,7 @@ import { GRADES, classesOf, useRoster } from './classes';
 import { digits, num } from './digits';
 import { EXAM, TERM_WEEKS, WORK, addDays, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, parseNum, certWeek, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
 import { AbsenceReport, CERTS, Certificate, Cover, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass } from './RecordPapers';
-import { backup, byName, dayEvents, dayStars, pastWeeks, restore, topRows, useStars, weekLabel, weekRows, weekStart, type StarEvent } from './stars';
+import { backup, byName, dayEvents, dayStars, lostNames, pastWeeks, restore, topRows, useStars, weekLabel, weekRows, weekStart, type StarEvent } from './stars';
 
 type Tab = 'day' | 'sheet' | 'reports' | 'set';
 type Report = 'full' | 'abs' | 'hw' | 'student' | 'cert';
@@ -136,6 +136,11 @@ export function RecordApp() {
     // يطلب من المتصفح ألّا يمسح الدرجات حين تضيق المساحة
     navigator.storage?.persist?.().catch(() => {});
   }, []);
+  useEffect(() => {
+    // حين يبدأ فصل دراسي جديد ينتقل الكشف إليه مرة واحدة، وبعدها يختار المعلم ما يشاء
+    const t = d.terms.filter((x) => x.p[0].from <= dayKey(Date.now()) && x.p[0].from > term.p[0].from).pop();
+    if (t && d.auto !== t.id) update((x) => ({ ...x, cur: t.id, auto: t.id }));
+  }, [d, term, update]);
   useEffect(() => {
     if (!printing) return;
     let live = true;
@@ -592,8 +597,11 @@ function Restore() {
             const f = e.target.files?.[0];
             e.target.value = '';
             if (!f) return;
-            const n = restore(await f.text());
-            if (n === null) setMsg('هذا الملف ليس نسخة من الدرجات أو الكشف.');
+            const text = await f.text();
+            const lost = lostNames(text);
+            const n = restore(text);
+            if (n !== null && lost.length) setMsg(`دخلت الدرجات ما عدا أسماء لم أجدها في فصولك: ${lost.join('، ')}. عدّل أسماءهم في الفصول لتطابق الملف، ثم استرجعه مرة ثانية.`);
+            else if (n === null) setMsg('هذا الملف ليس نسخة من الدرجات أو الكشف.');
             else location.reload();
           }}
         />

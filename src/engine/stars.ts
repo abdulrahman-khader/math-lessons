@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { digits } from './digits';
+import { linkRoster } from './classes';
 import { currentRecord, dayKey, hwOf, mergeRecord } from './record';
 
 /**
@@ -259,30 +260,41 @@ export function backup(): string {
   return JSON.stringify({ kind: 'math-lessons-stars', at: Date.now(), stars: get(KEY), picks: get(PICKS), classes: get('classes'), record: get('record') });
 }
 
+/** أسماء في نسخة احتياطية لا توجد في فصول هذا الجهاز */
+export function lostNames(text: string): string[] {
+  try {
+    return linkRoster(JSON.parse(text)?.classes).lost;
+  } catch {
+    return [];
+  }
+}
+
 /**
  * يسترجع نسخة احتياطية: يضيف ما فيها من نجوم إلى السجل دون تكرار ودون حذف شيء موجود،
  * ويعيد الفصول إن لم يكن على هذا الجهاز فصول. يعيد عدد النجوم والأغلاط المضافة، أو null إن لم يكن الملف نسخة نجوم.
  */
 export function restore(text: string): number | null {
-  let data: { kind?: string; stars?: { events?: StarEvent[] }; picks?: { events?: PickEvent[] }; classes?: unknown; record?: unknown };
+  let data: { kind?: string; sheet?: boolean; stars?: { events?: StarEvent[] }; picks?: { events?: PickEvent[] }; classes?: unknown; record?: unknown };
   try {
     data = JSON.parse(text);
   } catch {
     return null;
   }
   if (data?.kind !== 'math-lessons-stars' || !Array.isArray(data.stars?.events)) return null;
+  const link = linkRoster(data.classes);
+  const here = <T extends { k: string; s: string }>(e: T): T => ({ ...e, k: link.k(e.k), s: link.s(e.k, e.s) });
   const all = load();
   const id = (e: StarEvent) => `${e.t}|${e.k}|${e.s}|${e.d}`;
   const have = new Set(all.map(id));
-  const add = data.stars.events.filter((e) => e && typeof e.t === 'number' && !have.has(id(e)));
+  const add = data.stars.events.filter((e) => e && typeof e.t === 'number').map(here).filter((e) => !have.has(id(e)));
   save([...all, ...add].sort((a, b) => a.t - b.t));
   if (Array.isArray(data.picks?.events)) {
     const pid = (e: PickEvent) => `${e.t}|${e.k}|${e.s}`;
     const old = loadPicks();
     const seen = new Set(old.map(pid));
-    savePicks([...old, ...data.picks.events.filter((e) => e && typeof e.t === 'number' && !seen.has(pid(e)))].sort((a, b) => a.t - b.t));
+    savePicks([...old, ...data.picks.events.filter((e) => e && typeof e.t === 'number').map(here).filter((e) => !seen.has(pid(e)))].sort((a, b) => a.t - b.t));
   }
-  mergeRecord(data.record);
+  mergeRecord(data.record, link, data.sheet === true);
   try {
     if (data.classes && !localStorage.getItem('classes')) localStorage.setItem('classes', JSON.stringify(data.classes));
   } catch {

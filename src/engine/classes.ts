@@ -85,6 +85,41 @@ export function useRoster() {
   return { roster, update };
 }
 
+/** الاسم دون فروق الكتابة: الهمزات والتاء المربوطة والتشكيل والمسافات (عبد الله = عبدالله) */
+const plain = (s: string) => s.replace(/[\u064B-\u0652\u0640\s]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+
+export interface Link {
+  /** معرّف الفصل في الملف ← معرّفه هنا */
+  k: (id: string) => string;
+  /** اسم الطالب كما كُتب هنا */
+  s: (id: string, name: string) => string;
+  /** أسماء في الملف لا توجد في فصول هذا الجهاز */
+  lost: string[];
+}
+/** يربط فصول نسخة احتياطية بفصول هذا الجهاز من أسماء الطلاب، لأن معرّف الفصل يختلف من جهاز لآخر */
+export function linkRoster(file: unknown): Link {
+  const from = (file as Roster | null)?.grades ?? {};
+  const me = load().grades;
+  const ids = new Map<string, string>();
+  const names = new Map<string, string>();
+  const lost: string[] = [];
+  if (Object.values(me).some((g) => g.classes.some((c) => c.students.length)))
+    for (const [g, { classes }] of Object.entries(from))
+      for (const c of classes) {
+        const mine = me[g]?.classes ?? [];
+        const common = (x: Klass) => c.students.filter((s) => x.students.some((y) => plain(y) === plain(s))).length;
+        const best = [...mine].sort((a, b) => common(b) - common(a))[0];
+        const to = mine.find((x) => x.id === c.id) ?? (best && common(best) * 2 > c.students.length ? best : undefined);
+        if (to) ids.set(c.id, to.id);
+        for (const s of c.students) {
+          const y = to?.students.find((n) => n === s) ?? to?.students.find((n) => plain(n) === plain(s));
+          if (y) names.set(`${c.id}|${s}`, y);
+          else lost.push(s);
+        }
+      }
+  return { k: (id) => ids.get(id) ?? id, s: (id, n) => names.get(`${id}|${n}`) ?? n, lost };
+}
+
 /** فصول صف واحد */
 export const classesOf = (r: Roster, grade: string) => r.grades[grade]?.classes ?? [];
 

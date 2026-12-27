@@ -2,7 +2,9 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { GRADES, classesOf, useRoster } from './classes';
 import { NumBox } from './components/NumBox';
 import { digits, num } from './digits';
-import { EXAM, TERM_WEEKS, WORK, addDays, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, newId, parseNum, certWeek, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
+import { unseal, type Sealed } from './sealed';
+import term1 from './assets/term1.sealed.txt?raw';
+import { EXAM, TERM_WEEKS, WORK, addDays, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, newId, parseNum, certWeek, currentRecord, markGiven, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
 import { AbsenceReport, CERTS, Certificate, Cover, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass, full, section } from './RecordPapers';
 import { backup, byName, dayEvents, dayStars, lostNames, pastWeeks, restore, topRows, useStars, weekLabel, weekRows, weekStart, type StarEvent } from './stars';
 
@@ -12,6 +14,7 @@ type Update = (f: (d: RecordData) => RecordData) => void;
 const TABS: [Tab, string][] = [['sheet', 'الكشف'], ['day', 'الرصد اليومي'], ['reports', 'التقارير'], ['set', 'الإعدادات']];
 const REPORTS: [Report, string][] = [['full', 'التقرير الشامل'], ['abs', 'الغياب'], ['hw', 'الواجبات'], ['student', 'تقرير طالب'], ['cert', 'شهادات نجم الأسبوع']];
 const PNAMES = ['الأولى', 'الثانية'] as const;
+const GIVEN = '1448-1';
 const WEEKMS = 7 * 86400000;
 
 /** تاريخ يُختار من التقويم ويُكتب بالأرقام العربية (المتصفح يكتب خانته بالأرقام الغربية فتُخفى) */
@@ -94,6 +97,25 @@ export function RecordApp() {
     // يطلب من المتصفح ألّا يمسح الدرجات حين تضيق المساحة
     navigator.storage?.persist?.().catch(() => {});
   }, []);
+  /** درجات الفصل الأول محفوظة في الموقع مشفّرة، وتُفتح وتُضاف مرة واحدة في متصفح المعلم وحده */
+  const [given, setGiven] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!crypto.subtle || currentRecord().given === GIVEN) return;
+    const ids = [...Object.values(roster.grades).flatMap((g) => g.classes.map((x) => x.id)), ...events.map((e) => e.k)];
+    unseal(JSON.parse(term1) as Sealed, ids)
+      .then((text) => {
+        if (!text || currentRecord().given === GIVEN) return;
+        const has = Object.keys(currentRecord().exam).length >= Object.keys(JSON.parse(text).record.exam).length;
+        if (!has) {
+          const lost = lostNames(text);
+          if (restore(text) === null) return;
+          setGiven(lost);
+        }
+        markGiven(GIVEN);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     // حين يبدأ فصل دراسي جديد ينتقل الكشف إليه مرة واحدة، وبعدها يختار المعلم ما يشاء
     const t = d.terms.filter((x) => x.p[0].from <= dayKey(Date.now()) && x.p[0].from > term.p[0].from).pop();
@@ -172,6 +194,12 @@ export function RecordApp() {
               </button>
             ))}
           </div>
+        )}
+        {given && (
+          <p className="note" role="status">
+            أُضيفت درجات الفصل الأول إلى كشفك.
+            {given.length > 0 && ` أسماء لم أجدها في فصولك: ${given.join('، ')}.`} <button className="b" onClick={() => setGiven(null)}>حسنًا</button>
+          </p>
         )}
         {failed && <p className="note bad" role="alert">لم يُحفظ آخر تغيير: المتصفح يمنع الحفظ. نزّل نسخة احتياطية الآن.</p>}
         {worth && stale && (

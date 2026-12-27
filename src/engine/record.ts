@@ -75,6 +75,8 @@ export interface RecordData {
   certStyle?: Record<string, string>;
   /** آخر فصل دراسي انتقل إليه الكشف وحده حين بدأ */
   auto?: string;
+  /** الكشف الجاهز المشفّر الذي أُضيف من الموقع، فلا يُضاف مرة أخرى */
+  given?: string;
   rules: Rules;
   /** غياب بعذر: فصل|طالب|يوم */
   exc: Record<string, 1>;
@@ -498,6 +500,8 @@ export function mergeRecord(from: unknown, link: Link = { k: (x) => x, s: (_, x)
   });
   saveRecord({ ...me, school, sign: me.sign ?? file.sign, certNo: { ...file.certNo, ...me.certNo }, certStyle: { ...file.certStyle, ...me.certStyle }, terms: add(me.terms, file.terms), items, bonus: add(me.bonus, file.bonus), exc: { ...file.exc, ...me.exc }, over: { ...file.over, ...me.over }, exam: { ...file.exam, ...me.exam }, off: { ...file.off, ...me.off }, closed: { ...file.closed, ...me.closed }, flat: { ...file.flat, ...me.flat } });
 }
+
+export const markGiven = (id: string) => saveRecord({ ...loadRecord(), given: id });
 
 export function useRecord() {
   const [data, setData] = useState<RecordData>(loadRecord);

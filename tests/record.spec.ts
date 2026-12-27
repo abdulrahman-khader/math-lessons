@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { certWeek, indexOf, ordinal, period, schoolWeek, spread, weekMark, weekOf, type RecordData, type Term } from '../src/engine/record';
+import { seal, unseal } from '../src/engine/sealed';
 import type { StarEvent } from '../src/engine/stars';
 
 // كشف المتابعة: حساب الأربعين، وتسجيل الفترة، والاختبار، والطباعة
@@ -295,4 +296,22 @@ test('ملف كشف جاهز: يرتبط بالفصول من الأسماء، و
   await page.goto(url);
   await expect(page.locator('.fit')).toContainText('الفصل الدراسي الثاني');
   await expect(page.getByLabel('تحريري انور اياس، الفترة الأولى')).toHaveValue('');
+});
+
+test('الكشف المشفّر في الموقع: لا تفتحه إلا معرّفات فصول صاحبه، ومن سواه لا يتغير كشفه', async ({ page }) => {
+  const box = await seal('درجات', [['aaa', 'bbb', 'ccc'], ['aaa', 'bbb', 'ccd']], 1000);
+  expect(await unseal(box, ['zzz', 'ccc', 'aaa', 'bbb'])).toBe('درجات');
+  expect(await unseal(box, ['aaa', 'bbb', 'zzz', 'yyy'])).toBeNull();
+  expect(await unseal(box, ['aaa', 'bbb'])).toBeNull();
+  expect(JSON.stringify(box)).not.toContain('aaa');
+  await page.goto(url);
+  await page.evaluate(() => {
+    localStorage.clear();
+    const cls = (id: string) => ({ id, name: 'فصل ' + id, students: ['سعد', 'باسم'], team: {} });
+    localStorage.setItem('classes', JSON.stringify({ grades: { g4: { classes: [cls('a'), cls('b'), cls('c')] } } }));
+  });
+  await page.reload();
+  await page.waitForTimeout(1500);
+  await expect(page.getByText('أُضيفت درجات الفصل الأول')).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('record') ?? '{}').exam ?? {}))).toEqual([]);
 });

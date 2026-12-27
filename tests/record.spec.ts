@@ -204,6 +204,25 @@ test('شهادات نجم الأسبوع: رقم الأسبوع بالكلمات
   await page.getByRole('button', { name: 'اعرض الأسبوع الذي قبله' }).click();
   await expect(week).toHaveAttribute('aria-label', /الأسبوع الثامن: سعد، ثاني ب/);
 
+  // المعلم يحدد من تُطبع شهادته: يضيف ويحذف، ثم يعود إلى نجوم الأسبوع
+  const who = page.getByLabel('الطلاب الذين تُطبع شهاداتهم');
+  const all = page.getByRole('button', { name: /^اطبع كل الفصول/ });
+  await expect(who.getByRole('checkbox', { name: 'سعد' })).toBeChecked();
+  await expect(all).toHaveText('اطبع كل الفصول (٢)');
+  await who.getByRole('checkbox', { name: 'باسم' }).check();
+  await who.getByRole('checkbox', { name: 'سعد' }).uncheck();
+  await expect(week).toHaveAttribute('aria-label', /: باسم، ثاني ب/);
+  await page.evaluate(() => (window.print = () => {}));
+  await all.click();
+  await expect(page.locator('.print .cname')).toHaveText(['باسم', 'أحمد <b>']);
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await who.getByRole('button', { name: 'لا أحد' }).click();
+  await expect(page.getByRole('button', { name: /^اطبع هذا الفصل/ })).toBeDisabled();
+  await who.getByRole('button', { name: 'كل الفصل' }).click();
+  await expect(page.locator('.fit .cert')).toHaveCount(2);
+  await who.getByRole('button', { name: 'نجوم الأسبوع' }).click();
+  await expect(week).toHaveAttribute('aria-label', /: سعد، ثاني ب/);
+
   // لكل صف شكله، ويبقى بعد الإغلاق
   await page.getByRole('button', { name: 'غيّر الشكل' }).click();
   const shapes = page.getByLabel('أشكال الشهادة').getByRole('button');

@@ -110,6 +110,8 @@ export function RecordApp() {
   const [report, setReport] = useState<Report>(location.hash === '#cert' ? 'cert' : 'full');
   const [certAt, setCertAt] = useState(0);
   const [shapes, setShapes] = useState(false);
+  /** من تُطبع شهاداتهم: أسبوع|فصل ← أسماء. ما لم يغيّره المعلم فهم نجوم الأسبوع */
+  const [chosen, setChosen] = useState<Record<string, string[]>>({});
   const [who, setWho] = useState('');
   const [cell, setCell] = useState<{ s: string; p: 0 | 1; week: string } | null>(null);
   const [give, setGive] = useState<{ p: 0 | 1; s?: string } | null>(null);
@@ -181,8 +183,14 @@ export function RecordApp() {
   const certNo = certWeek(d, certDay);
   const look = certStyle(d, c.gradeKey);
   const winners = (x: PaperClass) => topRows(weekRows(events, x.id, x.students, week).filter((r) => x.students.includes(r.name))).map((r) => r.name);
-  const certs = (x: PaperClass) => winners(x).map((s) => <Certificate key={x.id + s} d={d} c={x} s={s} no={certNo} />);
+  const picked = (x: PaperClass) => {
+    const own = chosen[`${week}|${x.id}`];
+    return own ? x.students.filter((s) => own.includes(s)) : winners(x);
+  };
+  const choose = (list?: string[]) => setChosen(({ [`${week}|${c.id}`]: _, ...rest }) => (list ? { ...rest, [`${week}|${c.id}`]: list } : rest));
+  const certs = (x: PaperClass) => picked(x).map((s) => <Certificate key={x.id + s} d={d} c={x} s={s} no={certNo} />);
   const mine = winners(c);
+  const mineOut = picked(c);
   const paper = (r: Report, x: PaperClass) =>
     r === 'cert' ? <>{certs(x)}</> : r === 'full' ? <FullReport d={d} term={term} c={x} /> : r === 'abs' ? <AbsenceReport d={d} term={term} c={x} /> : r === 'hw' ? <HomeworkReport d={d} term={term} c={x} /> : <StudentReport d={d} term={term} c={x} s={student} />;
   const stale = d.saved === undefined || Date.now() - d.saved > WEEKMS;
@@ -264,10 +272,29 @@ export function RecordApp() {
                   <label className="fld">رقم الأسبوع <NumBox key={certDay} value={certNo} max={TERM_WEEKS} label="رقم الأسبوع" onSave={(v) => (v === undefined || (Number.isInteger(v) && v > 0)) && update((x) => ({ ...x, certNo: put(x.certNo ?? {}, certDay, v) }))} /></label>
                 )}
                 {report === 'cert' && <button className="b" aria-expanded={shapes} onClick={() => setShapes(!shapes)}>غيّر الشكل</button>}
-                {report === 'cert' && <button className="b" onClick={() => setPrinting('certs')}>اطبع شهادات كل الفصول</button>}
-                <button className="b main" disabled={report === 'cert' && !mine.length} onClick={() => setPrinting('one')}>اطبع</button>
+                {report === 'cert' && <button className="b" disabled={!classes.some((x) => picked(x).length)} onClick={() => setPrinting('certs')}>اطبع كل الفصول ({num(classes.reduce((n, x) => n + picked(x).length, 0))})</button>}
+                <button className="b main" disabled={report === 'cert' && !mineOut.length} onClick={() => setPrinting('one')}>{report === 'cert' ? `اطبع هذا الفصل (${num(mineOut.length)})` : 'اطبع'}</button>
                 {report === 'student' && <button className="b" onClick={() => setPrinting('students')}>اطبع كل طلاب الفصل</button>}
               </div>
+              {report === 'cert' && (
+                <section className="who" aria-label="الطلاب الذين تُطبع شهاداتهم">
+                  <div className="bar">
+                    <b>من تُطبع شهادته؟</b>
+                    <button className="b" aria-pressed={!chosen[`${week}|${c.id}`]} onClick={() => choose()}>نجوم الأسبوع</button>
+                    <button className="b" onClick={() => choose(c.students)}>كل الفصل</button>
+                    <button className="b" onClick={() => choose([])}>لا أحد</button>
+                  </div>
+                  <div className="names">
+                    {c.students.map((s) => (
+                      <label key={s}>
+                        <input type="checkbox" checked={mineOut.includes(s)} onChange={(e) => choose(e.target.checked ? [...mineOut, s] : mineOut.filter((x) => x !== s))} />
+                        {s}
+                        {mine.includes(s) && <i title="من نجوم الأسبوع">★</i>}
+                      </label>
+                    ))}
+                  </div>
+                </section>
+              )}
               {report === 'cert' && shapes && (
                 <section className="shapes" aria-label="أشكال الشهادة">
                   <p>اختر شكل شهادة الصف {c.grade}، ويُحفظ لكل فصوله. لكل صف شكله.</p>
@@ -282,7 +309,8 @@ export function RecordApp() {
                 </section>
               )}
               {report === 'cert' && !d.sign && <p className="tip">توقيعك يظهر في الشهادات بعد أن تختار صورته من الإعدادات.</p>}
-              {report === 'cert' && !mine.length ? <p className="tip">لا توجد درجات في هذا الأسبوع بعد. {before !== undefined && <button className="b" onClick={() => setCertAt(before)}>اعرض الأسبوع الذي قبله</button>}</p> : <Fit>{paper(report, c)}</Fit>}
+              {report === 'cert' && !mine.length && <p className="tip">لا توجد درجات في هذا الأسبوع بعد. {before !== undefined && <button className="b" onClick={() => setCertAt(before)}>اعرض الأسبوع الذي قبله</button>}</p>}
+              {(report !== 'cert' || mineOut.length > 0) && <Fit>{paper(report, c)}</Fit>}
             </>
           )}
           {tab === 'set' && <Settings d={d} term={term} classes={classes} update={update} onSave={save} />}

@@ -204,6 +204,13 @@ input.short { width: 72px; }
 .cert .csig { width: 250px; }
 .c2 .csig { inset-block-start: 676px; }
 .c4 .csig { inset-block-start: 670px; }
+.who { margin-block-end: 18px; padding: 14px 16px; border: 1px solid #c3ced9; border-radius: 14px; background: #fff; }
+.who .bar { padding: 0; margin-block-end: 10px; }
+.names { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.names label { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 4px 10px; border: 1px solid #d9e1e8; border-radius: 9px; cursor: pointer; }
+.names label:has(:checked) { border-color: #14733f; background: #eef8f1; font-weight: 600; }
+.names input { width: 19px; height: 19px; margin: 0; accent-color: #14733f; }
+.names i { margin-inline-start: auto; color: #b9862a; font-style: normal; }
 .shapes { margin-block-end: 18px; padding: 16px; border: 1px solid #c3ced9; border-radius: 14px; background: #fff; }
 .shapes p { margin: 0 0 12px; color: var(--soft); }
 .shapes > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); gap: 14px; }

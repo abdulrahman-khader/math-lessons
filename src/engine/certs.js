@@ -14,7 +14,7 @@ const t=(x,y,s,txt,f,w=600,fam=NS,ex='')=>`<text x="${x}" y="${y}" font-size="${
 // اسم الطالب: يصغر إن طال حتى لا يخرج عن إطاره
 const nm=(x,y,s,f,w,fam)=>t(x,y,Math.min(s,Math.round(1500/N.length)),N,f,w,fam,'class="cname"');
 const gold=(id,x2=1,y2=0)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="#9c6b1a"/><stop offset=".22" stop-color="#e9c86d"/><stop offset=".42" stop-color="#fdf1bd"/><stop offset=".6" stop-color="#d7a53d"/><stop offset=".8" stop-color="#a8741d"/><stop offset="1" stop-color="#eccf7c"/></linearGradient>`;
-const defs=`<defs>${gold('g')}${gold('gv',0,1)}${gold('gd',1,1)}<linearGradient id="gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9e7a6"/><stop offset=".55" stop-color="#dcae49"/><stop offset="1" stop-color="#b9862a"/></linearGradient><linearGradient id="gk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0902f"/><stop offset="1" stop-color="#83570f"/></linearGradient></defs>`;
+const defs=`<defs>${gold('g')}${gold('gv',0,1)}${gold('gd',1,1)}<linearGradient id="gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f9e7a6"/><stop offset=".55" stop-color="#dcae49"/><stop offset="1" stop-color="#b9862a"/></linearGradient></defs>`;
 // ختم مسنّن بشريط
 const seal=(x,y,s,dark,rib)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-34 34L-52 132L-26 114L-6 136L4 40Z" fill="${rib}"/><path d="M34 34L52 132L26 114L6 136L-4 40Z" fill="${rib}"/><path d="M-28 46L-43 118M28 46L43 118" stroke="url(#g)" stroke-width="4"/>${star(0,0,70,'url(#gd)',.9,36)}<circle r="57" fill="none" stroke="#8a5d14" stroke-width="1.5"/><circle r="50" fill="${dark}" stroke="url(#gv)" stroke-width="4"/>${Array.from({length:14},(_,i)=>{const a=Math.PI*(.62+i*.133)+ (i>6?.0:0);return `<ellipse cx="${(38*Math.cos(a)).toFixed(1)}" cy="${(38*Math.sin(a)).toFixed(1)}" rx="8" ry="3.4" fill="url(#gt)" transform="rotate(${(a*180/Math.PI+62).toFixed(0)} ${(38*Math.cos(a)).toFixed(1)} ${(38*Math.sin(a)).toFixed(1)})"/>`}).join('')}${star(0,0,23,'url(#gt)')}</g>`;
 // حزمة خطوط موجية تنتقل بين منحنيين
@@ -24,8 +24,10 @@ const body=(x,y,c,sc=1)=>t(x,y,25,'تقديرًا لاجتهاده ومشارك�
 
 const L2=(x,y,w,c)=>`<path d="M${x-w} ${y}H${x-24}M${x+24} ${y}H${x+w}" stroke="${c}" stroke-width="2"/><path d="M${x} ${y-9}L${x+11} ${y}L${x} ${y+9}L${x-11} ${y}Z" fill="url(#gd)"/>`;
 const G='#c39232';
+// لون رقم الأسبوع ثابت: الكتابة بلون متدرّج تقصّها بعض الطابعات وإن ظهرت كاملة في PDF
+const WG='#99691c';
 // كل النصوص معًا: العنوان بالثلث، والاسم بالنسخ حتى يُقرأ بسهولة
-const text=(x,c,o={})=>{const y=o.y??0;return t(x,150+y,o.s??78,'شهادة نجم الأسبوع',o.t??c,400,TH)+t(x,238+y,64,WK,'url(#gk)',400,TH)+L2(x,282+y,190,G)+t(x,326+y,24,'في مادة الرياضيات — '+CL,'#4d5058',500)+t(x,372+y,25,'تُمنح هذه الشهادة للطالب','#4d5058',500)+nm(x,452+y,62,c,700,NS)+`<path d="M${x-230} ${486+y}H${x+230}" stroke="${G}" stroke-width="2"/>`+body(x,536+y,'#2c2f36')+sign(x,634+y,'#2c2f36')};
+const text=(x,c,o={})=>{const y=o.y??0;return t(x,150+y,o.s??78,'شهادة نجم الأسبوع',o.t??c,400,TH)+t(x,238+y,64,WK,WG,400,TH)+L2(x,282+y,190,G)+t(x,326+y,24,'في مادة الرياضيات — '+CL,'#4d5058',500)+t(x,372+y,25,'تُمنح هذه الشهادة للطالب','#4d5058',500)+nm(x,452+y,62,c,700,NS)+`<path d="M${x-230} ${486+y}H${x+230}" stroke="${G}" stroke-width="2"/>`+body(x,536+y,'#2c2f36')+sign(x,634+y,'#2c2f36')};
 const bg=`<rect width="${W}" height="${H}" fill="#fff"/>`;
 
 const BL="'Baloo Bhaijaan 2',sans-serif";
@@ -62,7 +64,7 @@ const medal=(x,y,s,c,inner)=>`<g transform="translate(${x} ${y}) scale(${s})">${
 const ops4=c=>`<path d="M-31 0H31M0 -31V31" stroke="${G}" stroke-width="1.4"/>${op(-14,-14,.78,'+',c)}${op(14,-14,.78,'-',c)}${op(-14,14,.72,'×',c)}${op(14,14,.72,'÷',c)}`;
 // النص الرسمي: توقيع يسارًا، ختم وسطًا، المادة والصف يمينًا
 const formal=(c,o={})=>{const x=561,y=o.y??0,k=o.kid,cl=CL,m='#4d5058',d='#2c2f36',f=o.fx??258;
-return t(x,212+y,k?58:o.s??84,'شهادة نجم الأسبوع',o.t??c,k?800:400,k?BL:TH)+t(x,(k?274:284)+y,k?42:56,WK,o.w??'url(#gk)',k?800:400,k?BL:TH)+under(x,312+y,170)
+return t(x,212+y,k?58:o.s??84,'شهادة نجم الأسبوع',o.t??c,k?800:400,k?BL:TH)+t(x,(k?274:284)+y,k?42:56,WK,o.w??WG,k?800:400,k?BL:TH)+under(x,312+y,170)
 +t(x,356+y,24,'تُمنح هذه الشهادة للطالب',m,500)+nm(x,434+y,66,c,k?800:700,k?BL:NS)+under(x,466+y,250)
 +t(x,512+y,24,'تقديرًا لاجتهاده ومشاركته الفعّالة وحسن تعامله',d,500)+t(x,549+y,24,'مع أطيب الأمنيات بمزيد من النجاح والتميّز',d,500)
 +t(W-f,594+y+(o.fy??0),18,'المادة والصف',m,500)+t(W-f,626+y+(o.fy??0),23,'الرياضيات — '+cl,c,700)+`<path d="M${W-f-95} ${642+y+(o.fy??0)}h190M${f-95} ${642+y+(o.fy??0)}h190" stroke="${G}" stroke-width="1.4"/>`

@@ -245,6 +245,9 @@ test('شهادات نجم الأسبوع: رقم الأسبوع بالكلمات
 
   // لكل صف شكله، ويبقى بعد الإغلاق
   await page.getByRole('button', { name: 'غيّر الشكل' }).click();
+  // لا كتابة بلون متدرّج في أي شكل: بعض الطابعات تقصّ حروفها
+  expect(await page.locator('.shapes svg text').count()).toBeGreaterThan(50);
+  await expect(page.locator('.shapes svg text[fill^="url"], .fit .cert svg text[fill^="url"]')).toHaveCount(0);
   const shapes = page.getByLabel('أشكال الشهادة').getByRole('button');
   await expect(shapes).toHaveCount(16);
   for (const b of await shapes.all()) await expect(b.locator('.cert > *').first()).toBeVisible();

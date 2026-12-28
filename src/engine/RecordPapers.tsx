@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import cert2 from './assets/cert-g2.webp';
 import cert4 from './assets/cert-g4.webp';
-import { DESIGNS, drawCert, drawFinal } from './certs';
+import { DESIGNS, FINALS, drawCert, drawFinal } from './certs';
 import { LEVELS, finalWords, levelOf, type Level } from './finals';
 import { digits, num } from './digits';
 import { COLS, EXAM, WORK, dayName, mark, shortDate, ordinal, summary, type Index, type Period, type RecordData, type Span, type Term } from './record';
@@ -445,12 +445,19 @@ export function finalsOf(d: RecordData, term: Term, c: PaperClass): Final[] {
     return [{ s, sum: a + b, level, own: own !== undefined, turn: seen[level]++ }];
   });
 }
-/** الشهادة النهائية: شكلها ولونها وعباراتها من مستوى الطالب */
-export function FinalCertificate({ d, term, c, f }: { d: RecordData; term: Term; c: PaperClass; f: Final }) {
+/** أشكال الشهادة النهائية: أشكال المستويات الأربعة ثم أشكال نجم الأسبوع */
+export const FINAL_CERTS = [...FINALS, ...DESIGNS];
+/** شكل المستوى الذي اختاره المعلم للصف، أو شكله الأصلي */
+export const finalStyle = (d: RecordData, grade: string, level: Level) => {
+  const id = d.finals?.look?.[`${grade}|${level}`];
+  return FINAL_CERTS.some((x) => x.id === id) ? id! : `lv${level}`;
+};
+/** الشهادة النهائية: كلامها وميدالياتها من مستوى الطالب، وشكلها من اختيار المعلم */
+export function FinalCertificate({ d, term, c, f, look = finalStyle(d, c.gradeKey, f.level) }: { d: RecordData; term: Term; c: PaperClass; f: Final; look?: string }) {
   const cls = short(c);
   const art = useMemo(
-    () => drawFinal({ level: f.level, kid: /^g[123]$/.test(c.gradeKey), title: LEVELS[f.level], term: digits(`${term.name} ${term.year}`.trim()), name: f.s, cls, words: finalWords(f.level, f.turn), teacher: d.school.teacher, sign: d.sign }),
-    [f.level, f.turn, f.s, c.gradeKey, cls, term.name, term.year, d.school.teacher, d.sign],
+    () => drawFinal({ look, level: f.level, kid: /^g[123]$/.test(c.gradeKey), title: LEVELS[f.level], term: digits(`${term.name} ${term.year}`.trim()), name: f.s, cls, words: finalWords(f.level, f.turn), teacher: d.school.teacher, sign: d.sign }),
+    [look, f.level, f.turn, f.s, c.gradeKey, cls, term.name, term.year, d.school.teacher, d.sign],
   );
   return (
     <section className="paper cert">

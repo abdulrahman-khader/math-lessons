@@ -363,6 +363,26 @@ test('الشهادة النهائية: أربعة مستويات من مجموع
   await page.getByRole('button', { name: 'اطبع كل الفصول (٣)' }).click();
   await expect(page.locator('.print .cname')).toHaveText(['بدر', 'تامر', 'ثامر']);
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  // شكل لمستوى واحد أو لكل المستويات، من كل الأشكال، والكلام والميداليات تبقى للمستوى
+  await page.getByRole('button', { name: 'غيّر الشكل' }).click();
+  const looks = page.getByLabel('أشكال الشهادة النهائية');
+  const pick = (name: RegExp) => looks.getByRole('button', { name }).click();
+  await expect(looks.locator('.cert')).toHaveCount(19);
+  await expect(looks.locator('svg text[fill^="url"]')).toHaveCount(0);
+  // بلا بقايا نجم الأسبوع، وميداليات في كل شكل
+  expect((await looks.locator('svg').allTextContents()).join(' ')).not.toContain('نجم الأسبوع');
+  expect(await looks.locator('svg').evaluateAll((l) => l.map((x) => x.querySelectorAll('.medal').length))).toEqual(Array(19).fill(4));
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('record')!).finals.look);
+  await looks.getByRole('button', { name: 'تميّز', exact: true }).click();
+  await pick(/القوس الأندلسي$/);
+  expect(await saved()).toEqual({ 'g4|1': 'arch' });
+  await expect(certs.first()).toContainText('شهادة تميز');
+  expect(await certs.first().evaluate((x) => x.querySelectorAll('.medal').length)).toBe(3);
+  await looks.getByRole('button', { name: 'كل المستويات' }).click();
+  await pick(/الكأس$/);
+  expect(await saved()).toEqual({ 'g4|1': 'lv0', 'g4|2': 'lv0', 'g4|3': 'lv0' });
+  await looks.getByRole('button', { name: 'أرجع الأشكال الأصلية' }).click();
+  expect(await saved()).toEqual({});
   // المستوى المختار يبقى، والعودة إلى مستوى الدرجة تمسحه
   await open();
   await expect(page.getByLabel('مستوى ثامر')).toHaveValue('2');

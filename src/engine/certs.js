@@ -5,6 +5,11 @@
 const W=1123,H=793;
 // ما يُكتب في الشهادة الجاري رسمها
 let N='',WK='',CL='',T='',sig='';
+// حين يُرسم الشكل شهادةً نهائية: العنوان والفصل الدراسي والعبارتان وعدد الميداليات بدل كلام نجم الأسبوع
+let FN=null;
+// خط النسخ يرفع الشدّة بعيدًا عن حرفها
+const ttl=(kid)=>FN?'شهادة '+(kid?FN.title:FN.title.replace(/\u0651/g,'')):'شهادة نجم الأسبوع';
+const say=(i,s)=>FN?FN.words[i]:s;
 export const DESIGNS=[];
 const add=(id,grade,name,art)=>DESIGNS.push({id,grade,name,art});
 const TH="'DecoType Naskh','Noto Naskh Arabic',serif",NS="'Noto Naskh Arabic',serif";
@@ -19,19 +24,20 @@ const defs=`<defs>${gold('g')}${gold('gv',0,1)}${gold('gd',1,1)}<linearGradient 
 const seal=(x,y,s,dark,rib)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-34 34L-52 132L-26 114L-6 136L4 40Z" fill="${rib}"/><path d="M34 34L52 132L26 114L6 136L-4 40Z" fill="${rib}"/><path d="M-28 46L-43 118M28 46L43 118" stroke="url(#g)" stroke-width="4"/>${star(0,0,70,'url(#gd)',.9,36)}<circle r="57" fill="none" stroke="#8a5d14" stroke-width="1.5"/><circle r="50" fill="${dark}" stroke="url(#gv)" stroke-width="4"/>${Array.from({length:14},(_,i)=>{const a=Math.PI*(.62+i*.133)+ (i>6?.0:0);return `<ellipse cx="${(38*Math.cos(a)).toFixed(1)}" cy="${(38*Math.sin(a)).toFixed(1)}" rx="8" ry="3.4" fill="url(#gt)" transform="rotate(${(a*180/Math.PI+62).toFixed(0)} ${(38*Math.cos(a)).toFixed(1)} ${(38*Math.sin(a)).toFixed(1)})"/>`}).join('')}${star(0,0,23,'url(#gt)')}</g>`;
 // حزمة خطوط موجية تنتقل بين منحنيين
 const waves=(a,b,n,o='.8',w=1)=>`<g fill="none" stroke="url(#gd)" stroke-width="${w}" opacity="${o}">${Array.from({length:n},(_,i)=>{const q=i/(n-1);const v=a.map((x,k)=>(x+(b[k]-x)*q).toFixed(1));return `<path d="M${v[0]} ${v[1]}C${v[2]} ${v[3]} ${v[4]} ${v[5]} ${v[6]} ${v[7]}"/>`}).join('')}</g>`;
-const sign=(x,y,c)=>t(x,y,18,'معلم المادة',c,500)+t(x,y+29,22,T,c,700)+(sig&&`<image href="${sig}" x="${x-105}" y="${y+26}" width="210" height="71" />`);
-const body=(x,y,c,sc=1)=>t(x,y,25,'تقديرًا لاجتهاده ومشاركته الفعّالة وحسن تعامله',c,500)+t(x,y+40,25,'مع أطيب الأمنيات بمزيد من النجاح والتميّز',c,500);
+const sign=(x,y,c,mc,k)=>FN?sign1(x-140,y-4,c,160,54)+medals(FN.n,x+116,y+12,mc,k,60):sign1(x,y,c);
+const sign1=(x,y,c,w=210,h=71)=>t(x,y,18,'معلم المادة',c,500)+t(x,y+29,22,T,c,700)+(sig&&`<image href="${sig}" x="${x-w/2}" y="${y+(h>60?26:32)}" width="${w}" height="${h}" />`);
+const body=(x,y,c,sc=1)=>t(x,y,25,say(0,'تقديرًا لاجتهاده ومشاركته الفعّالة وحسن تعامله'),c,500)+t(x,y+40,25,say(1,'مع أطيب الأمنيات بمزيد من النجاح والتميّز'),c,500);
 
 const L2=(x,y,w,c)=>`<path d="M${x-w} ${y}H${x-24}M${x+24} ${y}H${x+w}" stroke="${c}" stroke-width="2"/><path d="M${x} ${y-9}L${x+11} ${y}L${x} ${y+9}L${x-11} ${y}Z" fill="url(#gd)"/>`;
 const G='#c39232';
 // لون رقم الأسبوع ثابت: الكتابة بلون متدرّج تقصّها بعض الطابعات وإن ظهرت كاملة في PDF
 const WG='#99691c';
 // كل النصوص معًا: العنوان بالثلث، والاسم بالنسخ حتى يُقرأ بسهولة
-const text=(x,c,o={})=>{const y=o.y??0;return t(x,150+y,o.s??78,'شهادة نجم الأسبوع',o.t??c,400,TH)+t(x,238+y,64,WK,WG,400,TH)+L2(x,282+y,190,G)+t(x,326+y,24,'في مادة الرياضيات — '+CL,'#4d5058',500)+t(x,372+y,25,'تُمنح هذه الشهادة للطالب','#4d5058',500)+nm(x,452+y,62,c,700,NS)+`<path d="M${x-230} ${486+y}H${x+230}" stroke="${G}" stroke-width="2"/>`+body(x,536+y,'#2c2f36')+sign(x,634+y,'#2c2f36')};
+const text=(x,c,o={})=>{const y=o.y??0;return t(x,150+y,o.s??78,ttl(0),o.t??c,400,TH)+(FN?t(x,232+y,29,FN.term,WG,700):t(x,238+y,64,WK,WG,400,TH))+L2(x,282+y,190,G)+t(x,326+y,24,'في مادة الرياضيات — '+CL,'#4d5058',500)+t(x,372+y,25,'تُمنح هذه الشهادة للطالب','#4d5058',500)+nm(x,452+y,62,c,700,NS)+`<path d="M${x-230} ${486+y}H${x+230}" stroke="${G}" stroke-width="2"/>`+body(x,536+y,'#2c2f36')+sign(x,634+y,'#2c2f36',c)};
 const bg=`<rect width="${W}" height="${H}" fill="#fff"/>`;
 
 const BL="'Baloo Bhaijaan 2',sans-serif";
-const kid=(x,c,o={})=>{const y=o.y??0;return t(x,150+y,58,'شهادة نجم الأسبوع',c,800,BL)+t(x,222+y,50,WK,o.c2??'#d9952b',800,BL)+L2(x,254+y,180,G)+t(x,302+y,25,'في مادة الرياضيات — '+CL,'#4d5058',600)+t(x,346+y,25,'تُمنح هذه الشهادة للطالب','#4d5058',600)+nm(x,430+y,62,c,800,BL)+`<path d="M${x-230} ${462+y}H${x+230}" stroke="${G}" stroke-width="3" stroke-dasharray="1 11" stroke-linecap="round"/>`+body(x,512+y,'#2c2f36')+sign(x,612+y,'#2c2f36')};
+const kid=(x,c,o={})=>{const y=o.y??0;return t(x,150+y,58,ttl(1),c,800,BL)+(FN?t(x,212+y,28,FN.term,WG,700):t(x,222+y,50,WK,o.c2??'#d9952b',800,BL))+L2(x,254+y,180,G)+t(x,302+y,25,'في مادة الرياضيات — '+CL,'#4d5058',600)+t(x,346+y,25,'تُمنح هذه الشهادة للطالب','#4d5058',600)+nm(x,430+y,62,c,800,BL)+`<path d="M${x-230} ${462+y}H${x+230}" stroke="${G}" stroke-width="3" stroke-dasharray="1 11" stroke-linecap="round"/>`+body(x,512+y,'#2c2f36')+sign(x,612+y,'#2c2f36',c,1)};
 const face=(x,y,s,c='#3a3328')=>`<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${c}" stroke-width="3.4" stroke-linecap="round"><path d="M-17 0q5-8 10 0M7 0q5-8 10 0M-8 9q8 9 16 0"/><g stroke="none" fill="#f7a8a0"><circle cx="-23" cy="9" r="4.5"/><circle cx="23" cy="9" r="4.5"/></g></g>`;
 const op=(x,y,s,k,c)=>{const p={'+':'M-9 0H9M0 -9V9','-':'M-9 0H9','×':'M-7 -7L7 7M7 -7L-7 7','÷':'M-9 0H9M0 -8.5V-8M0 8V8.5','=':'M-8 -4H8M-8 4H8'}[k];return `<path transform="translate(${x} ${y}) scale(${s})" d="${p}" stroke="${c}" stroke-width="4" stroke-linecap="round" fill="none"/>`};
 // ختم العمليات الأربع
@@ -64,24 +70,24 @@ const medal=(x,y,s,c,inner)=>`<g transform="translate(${x} ${y}) scale(${s})">${
 const ops4=c=>`<path d="M-31 0H31M0 -31V31" stroke="${G}" stroke-width="1.4"/>${op(-14,-14,.78,'+',c)}${op(14,-14,.78,'-',c)}${op(-14,14,.72,'×',c)}${op(14,14,.72,'÷',c)}`;
 // النص الرسمي: توقيع يسارًا، ختم وسطًا، المادة والصف يمينًا
 const formal=(c,o={})=>{const x=561,y=o.y??0,k=o.kid,cl=CL,m='#4d5058',d='#2c2f36',f=o.fx??258;
-return t(x,212+y,k?58:o.s??84,'شهادة نجم الأسبوع',o.t??c,k?800:400,k?BL:TH)+t(x,(k?274:284)+y,k?42:56,WK,o.w??WG,k?800:400,k?BL:TH)+under(x,312+y,170)
+return t(x,212+y,k?58:o.s??84,ttl(k),o.t??c,k?800:400,k?BL:TH)+(FN?t(x,274+y,28,FN.term,WG,700):t(x,(k?274:284)+y,k?42:56,WK,o.w??WG,k?800:400,k?BL:TH))+under(x,312+y,170)
 +t(x,356+y,24,'تُمنح هذه الشهادة للطالب',m,500)+nm(x,434+y,66,c,k?800:700,k?BL:NS)+under(x,466+y,250)
-+t(x,512+y,24,'تقديرًا لاجتهاده ومشاركته الفعّالة وحسن تعامله',d,500)+t(x,549+y,24,'مع أطيب الأمنيات بمزيد من النجاح والتميّز',d,500)
++t(x,512+y,24,say(0,'تقديرًا لاجتهاده ومشاركته الفعّالة وحسن تعامله'),d,500)+t(x,549+y,24,say(1,'مع أطيب الأمنيات بمزيد من النجاح والتميّز'),d,500)
 +t(W-f,594+y+(o.fy??0),18,'المادة والصف',m,500)+t(W-f,626+y+(o.fy??0),23,'الرياضيات — '+cl,c,700)+`<path d="M${W-f-95} ${642+y+(o.fy??0)}h190M${f-95} ${642+y+(o.fy??0)}h190" stroke="${G}" stroke-width="1.4"/>`
-+t(f,594+y+(o.fy??0),18,'معلم المادة',m,500)+t(f,626+y+(o.fy??0),23,T,c,700)+(sig&&`<image href="${sig}" x="${f-80}" y="${640+y+(o.fy??0)}" width="160" height="54"/>`)};
++(FN?medals(FN.n,x,624+y+(o.fy??0),c,k):'')+t(f,594+y+(o.fy??0),18,'معلم المادة',m,500)+t(f,626+y+(o.fy??0),23,T,c,700)+(sig&&`<image href="${sig}" x="${f-80}" y="${640+y+(o.fy??0)}" width="160" height="54"/>`)};
 // ١ الوثيقة الملكية
 {const c='#0e2348';
 add('royal','g4','الوثيقة الملكية',()=>`${bg}${rect(20,c,3)}${rect(27,G,1.2)}${frameBand(50,15,56,9,G,.8)}${rect(73,G,1.2)}${rect(79,c,1.6)}
 ${corners(50,(x,y)=>`<circle cx="${x}" cy="${y}" r="40" fill="#fff"/>${rose(x,y,39,12,7,G,.34,.8)}<circle cx="${x}" cy="${y}" r="15" fill="#fff" stroke="${c}" stroke-width="2.4"/>`)}
 ${[[50,50,'+'],[W-50,50,'-'],[50,H-50,'×'],[W-50,H-50,'÷']].map(([x,y,k])=>op(x,y,.62,k,c)).join('')}
-<g transform="translate(561 118) scale(.6)">${laurel(56,9,'url(#gd)')}${star(0,0,30,'url(#gd)')}</g>${formal(c,{y:12,s:80,fy:-6})}${medal(561,646,.88,c,ops4(c))}`);}
+<g transform="translate(561 118) scale(.6)">${laurel(56,9,'url(#gd)')}${star(0,0,30,'url(#gd)')}</g>${formal(c,{y:12,s:80,fy:-6})}${FN?'':medal(561,646,.88,c,ops4(c))}`);}
 // ٢ النسبة الذهبية
 {const c='#17181c';const gold2=(x,y,w,n)=>{let h=w/1.618034,q='',a='';for(let i=0;i<n;i++){const s=Math.min(w,h);if(i%4==0){q+=`M${x+s} ${y}v${s}`;a+=`M${x} ${y+s}A${s} ${s} 0 0 1 ${x+s} ${y}`;x+=s;w-=s}else if(i%4==1){q+=`M${x} ${y+s}h${s}`;a+=`M${x} ${y}A${s} ${s} 0 0 1 ${x+s} ${y+s}`;y+=s;h-=s}else if(i%4==2){q+=`M${x+w-s} ${y}v${s}`;a+=`M${x+w} ${y}A${s} ${s} 0 0 1 ${x+w-s} ${y+s}`;w-=s}else{q+=`M${x} ${y+h-s}h${s}`;a+=`M${x+s} ${y+h}A${s} ${s} 0 0 1 ${x} ${y+h-s}`;h-=s}}return [q,a]};
 const [q,a]=gold2(0,0,250,8);const sp=`<rect width="250" height="154.5" fill="none" stroke="${G}" stroke-width="1.2"/><path d="${q}" stroke="${G}" stroke-width="1" fill="none" opacity=".75"/><path d="${a}" stroke="url(#gd)" stroke-width="4" fill="none" stroke-linecap="round"/>`;
 const deco=`<path d="M24 210V24H210M34 190V34H190M44 170V44H170" fill="none" stroke="${G}" stroke-width="1.6"/><path d="M24 24L64 64M24 24L52 74M24 24L74 52" stroke="${G}" stroke-width="1.4"/><path d="M64 52L76 64L64 76L52 64Z" fill="url(#gd)"/>`;
 add('golden','g4','النسبة الذهبية',()=>`${bg}<path d="M210 24H${W-210}M210 ${H-24}H${W-210}M24 210V${H-210}M${W-24} 210V${H-210}" stroke="${c}" stroke-width="4"/><path d="M190 34H${W-190}M190 ${H-34}H${W-190}M34 190V${H-190}M${W-34} 190V${H-190}" stroke="${G}" stroke-width="1.4"/>${four(deco)}
 <g transform="translate(84 92) scale(.8)">${sp}</g><g transform="translate(${W-84} 92) scale(-.8 .8)">${sp}</g>
-<g transform="translate(561 98) scale(.95)">${crown()}</g>${formal(c)}${medal(561,646,.92,c,ops4(c))}`);}
+<g transform="translate(561 98) scale(.95)">${crown()}</g>${formal(c)}${FN?'':medal(561,646,.92,c,ops4(c))}`);}
 // ٣ النجمة الأندلسية
 {const c='#0c5a45';const oct=(x,y,r)=>{const s=a=>'M'+[0,1,2,3].map(i=>pt(x,y,r,a+i*PI/2)).join('L')+'Z';return s(0)+s(PI/4)};
 const xs=[],n=19,m=50,st=(W-2*m)/n,ny=13,sy=(H-2*m)/ny;let p='',l='',dt='';const P=[];for(let i=0;i<=n;i++)P.push([m+i*st,m],[m+i*st,H-m]);for(let j=1;j<ny;j++)P.push([m,m+j*sy],[W-m,m+j*sy]);
@@ -89,11 +95,11 @@ P.forEach(([x,y],i)=>{p+=oct(x,y,24.5);l+=oct(x,y,13);dt+=`<circle cx="${x}" cy=
 add('andalus','g4','النجمة الأندلسية',()=>`${bg}${rect(18,c,4)}<path d="${p}" fill="none" stroke="${c}" stroke-width="3.6" stroke-linejoin="round"/><path d="${p}" fill="none" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="${l}" fill="none" stroke="${G}" stroke-width="1.2"/><g fill="${G}">${dt}</g>${rect(81,G,2.4)}${rect(87,c,1)}
 ${corners(50,(x,y)=>`<g>${star(x,y,34,'#fff',.78,8,`stroke="${c}" stroke-width="3.4"`)}${star(x,y,25,'url(#gd)',.78,8)}<circle cx="${x}" cy="${y}" r="14" fill="#fff"/></g>`)}
 ${[[50,50,'+'],[W-50,50,'-'],[50,H-50,'×'],[W-50,H-50,'÷']].map(([x,y,k])=>op(x,y,.6,k,c)).join('')}
-<g transform="translate(561 122)">${star(0,0,30,'url(#gd)',.78,8)}<circle r="17" fill="#fff"/>${star(0,0,14,c,.5)}</g>${formal(c,{y:12,s:78,fx:262,fy:-6})}${medal(561,652,.82,c,ops4(c))}`);}
+<g transform="translate(561 122)">${star(0,0,30,'url(#gd)',.78,8)}<circle r="17" fill="#fff"/>${star(0,0,14,c,.5)}</g>${formal(c,{y:12,s:78,fx:262,fy:-6})}${FN?'':medal(561,652,.82,c,ops4(c))}`);}
 // ٤ الدرع والغار
 {const c='#6b1626';const fl=`<g fill="none" stroke="url(#gd)" stroke-linecap="round"><path stroke-width="4.4" d="M36 250C36 120 120 36 250 36"/><path stroke-width="3" d="M62 214C40 190 50 160 76 164C96 168 94 194 78 192M214 62C190 40 160 50 164 76C168 96 194 94 192 78M44 44C84 48 112 76 116 116C76 112 48 84 44 44ZM54 54L108 108"/><path stroke-width="2.2" d="M116 116C150 112 168 128 160 146C152 158 138 150 142 140M116 116C112 150 128 168 146 160M250 36C290 36 300 52 330 44M36 250C36 290 52 300 44 330"/></g><g fill="url(#gd)"><circle cx="116" cy="116" r="6.5"/><circle cx="338" cy="42" r="4"/><circle cx="42" cy="338" r="4"/><path d="M250 36q16-12 30 0q-14 12-30 0zM36 250q-12 16 0 30q12-14 0-30z"/></g>`;
 add('shield','g4','الدرع والغار',()=>`${bg}${rect(20,c,3.4)}${rect(28,G,1.2)}${four(fl)}<path d="M352 42H430M${W-430} 42H${W-352}M352 ${H-42}H${W-352}M42 352V${H-352}M${W-42} 352V${H-352}" stroke="${G}" stroke-width="2"/>
-<rect x="470" y="14" width="183" height="30" fill="#fff"/><g transform="translate(561 104) scale(.92)">${laurel(66,11,'url(#gd)',.1,.8,17)}<g transform="translate(0 2)">${shield(c)}</g><g transform="translate(0 -62) scale(.72)">${crown()}</g></g>${formal(c,{y:18,s:80,fx:304})}${seal(561,642,.6,c,c)}`);}
+<rect x="470" y="14" width="183" height="30" fill="#fff"/><g transform="translate(561 104) scale(.92)">${laurel(66,11,'url(#gd)',.1,.8,17)}<g transform="translate(0 2)">${shield(c)}</g><g transform="translate(0 -62) scale(.72)">${crown()}</g></g>${formal(c,{y:18,s:80,fx:304})}${FN?'':seal(561,642,.6,c,c)}`);}
 // الثاني ١ التاج والنجمة
 {const c='#23407c',b='#8fb8e6';let sc='';const nx=26,ny=18,dx=(W-80)/nx,dy=(H-80)/ny;let a=`M40 40`;for(let i=0;i<nx;i++)a+=`a${dx/2} ${dx/2} 0 0 1 ${dx} 0`;for(let i=0;i<ny;i++)a+=`a${dy/2} ${dy/2} 0 0 1 0 ${dy}`;for(let i=0;i<nx;i++)a+=`a${dx/2} ${dx/2} 0 0 1 ${-dx} 0`;for(let i=0;i<ny;i++)a+=`a${dy/2} ${dy/2} 0 0 1 0 ${-dy}`;
 const st5=(x,y,r)=>star(x,y,r,'#ffe9a8',.55,5,'stroke="#d9a32c" stroke-width="2.4" stroke-linejoin="round"');
@@ -103,14 +109,14 @@ add('crown','g2','التاج والنجمة',()=>`${bg}<path d="${a}Z" fill="non
 ${mir(`<path d="M480 120Q400 74 330 104T190 112" fill="none" stroke="${G}" stroke-width="1.8"/>`)}
 ${[[452,104,'١','#d9594c'],[386,92,'٢','#cf8f16'],[322,108,'٣','#2f8f58'],[256,120,'٤','#2f74bd']].map(([x,y,n,k])=>`<g><circle cx="${W-x}" cy="${y-2}" r="19" fill="#fff" stroke="${k}" stroke-width="2.6"/>${t(W-x,y+7,25,n,k,800,BL)}</g>`).join('')}${[[452,104,'+','#d9594c'],[386,92,'-','#cf8f16'],[322,108,'×','#2f8f58'],[256,120,'=','#2f74bd']].map(([x,y,n,k])=>`<circle cx="${x}" cy="${y-2}" r="19" fill="#fff" stroke="${k}" stroke-width="2.6"/>${op(x,y-2,.75,n,k)}`).join('')}
 ${mir(st5(112,300,16)+st5(150,372,10)+st5(104,440,12)+st5(162,250,8))}${formal(c,{kid:1,y:14,w:'#c98a1c',fx:262})}
-<g transform="translate(561 640) scale(.86)">${star(0,0,60,'url(#gd)',.93,44)}<circle r="50" fill="#fff" stroke="${b}" stroke-width="3"/>${star(0,1,40,'#ffe9a8',.56,5,'stroke="#d9a32c" stroke-width="3" stroke-linejoin="round"')}${face(0,3,.66)}</g>`);}
+${FN?'':`<g transform="translate(561 640) scale(.86)">${star(0,0,60,'url(#gd)',.93,44)}<circle r="50" fill="#fff" stroke="${b}" stroke-width="3"/>${star(0,1,40,'#ffe9a8',.56,5,'stroke="#d9a32c" stroke-width="3" stroke-linejoin="round"')}${face(0,3,.66)}</g>`}`);}
 // الثاني ٢ عقد الأرقام
 {const c='#6a2c6f';const E=['#d9594c','#cf8f16','#2f8f58','#2f74bd','#7a55b8'],F=['#ffe3df','#fff0c4','#dff2e4','#dcebfb','#ece3fa'],Z='٠١٢٣٤٥٦٧٨٩';const dg=n=>String(n).replace(/\d/g,d=>Z[d]);
 let bd='';const nb=10,x1=W-206,x0=206;for(let i=0;i<nb;i++){const x=x1-(x1-x0)*i/(nb-1);bd+=`<circle cx="${x}" cy="44" r="18" fill="${F[i%5]}" stroke="${E[i%5]}" stroke-width="2.6"/>`+t(x,53,24,dg(i+1),E[i%5],800,BL);const k=['+','-','=','+','-','=','+','-','=','+'][i];bd+=`<circle cx="${x}" cy="${H-44}" r="18" fill="${F[i%5]}" stroke="${E[i%5]}" stroke-width="2.6"/>`+op(x,H-44,.72,k,E[i%5])}
 const curl=`<g fill="none" stroke="url(#gd)" stroke-linecap="round"><path stroke-width="4" d="M44 210V104Q44 44 104 44H176"/><path stroke-width="2.8" d="M62 176C62 110 110 62 176 66M104 104C132 98 150 114 142 132C134 144 120 138 124 126M104 104C98 132 114 150 132 142"/></g><circle cx="104" cy="104" r="6" fill="url(#gd)"/><circle cx="176" cy="66" r="4" fill="url(#gd)"/><circle cx="62" cy="176" r="4" fill="url(#gd)"/>`;
 add('beads','g2','عقد الأرقام',()=>`${bg}${rect(16,'#c9a7d6',2.4,26)}<path d="M176 44H${W-176}M176 ${H-44}H${W-176}M44 210V${H-210}M${W-44} 210V${H-210}" stroke="${G}" stroke-width="3"/>${four(curl)}${bd}
 <g transform="translate(561 124) scale(.86)">${laurel(48,9,'url(#gd)',.12,.8,15)}${star(0,2,32,'#ffe9a8',.56,5,'stroke="#d9a32c" stroke-width="3" stroke-linejoin="round"')}${face(0,4,.52)}</g>
-${formal(c,{kid:1,y:16,w:'#c98a1c',fx:292})}${medal(561,640,.84,c,ops4(c))}`);}
+${formal(c,{kid:1,y:16,w:'#c98a1c',fx:292})}${FN?'':medal(561,640,.84,c,ops4(c))}`);}
 // ——— الرابع ١: أدوات الهندسة ———
 {const c='#0e2348';
 add('tools','g4','أدوات الهندسة',()=>`${bg}<rect x="20" y="20" width="${W-40}" height="${H-40}" fill="none" stroke="${c}" stroke-width="3"/><g transform="translate(${W-20} 20)">${ruler(W-40,12,c)}</g><g transform="translate(20 ${H-20}) rotate(180)">${ruler(W-40,12,c,false)}</g>
@@ -183,6 +189,10 @@ ${star(561,88,18,'url(#gd)',.72,8)}${text(561,'#7a1c2e',{y:38,s:70})}`);}
 const esc=(s)=>String(s).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 let serial=0;
 export function drawCert(id,o){
+  FN=null;
+  return paint(id,o);
+}
+function paint(id,o){
   const d=DESIGNS.find((x)=>x.id===id)??DESIGNS[0];
   [N,WK,CL,T,sig]=[o.name,o.week,o.cls,o.teacher,o.sign??''].map(esc);
   // معرّفات الألوان تخص كل شهادة، فلا تعتمد شهادة على أخرى مخفية
@@ -219,17 +229,26 @@ const emblems=[
 // زينة الصغار على الجانبين: فقاعات أرقام وعمليات ونجوم
 const fun=v=>[[118,250,'+','#d9534a'],[150,352,'','#e0a030'],[112,452,'×','#2f7fc1'],[v===2?205:158,150,'','#e0a030']].map(([x,y,k,f],i)=>[x,W-x].map((q,j)=>k?`<circle cx="${q}" cy="${y}" r="19" fill="#fff" stroke="${f}" stroke-width="3"/>${op(q,y,.72,j?(k==='+'?'-':'÷'):k,f)}`:star(q,y,15,'url(#gd)',.54,5,`stroke="${O}" stroke-width="1"`)).join('')).join('');
 // ميداليات المستوى: أربع للتفوّق، ثم ثلاث، فاثنتان، فواحدة
-const medals=(n,x,y,c,k)=>Array.from({length:n},(_,i)=>`<g class="medal" transform="translate(${x+(i-(n-1)/2)*76} ${y})"><path d="M-22 -46H-6L8 -14H-8Z" fill="${c}"/><path d="M22 -46H6L-8 -14H8Z" fill="${c}" stroke="#fff" stroke-width="1.4"/><circle cy="8" r="27" fill="url(#gd)" stroke="${O}" stroke-width="1.4"/><circle cy="8" r="20.5" fill="#fff" stroke="${G}" stroke-width="1.6"/>${star(0,9,k?17:15,'url(#gd)',k?.56:.45,5,`stroke="${O}" stroke-width=".9" stroke-linejoin="round"`)}${k?face(0,9.5,.3,'#4a3410'):''}</g>`).join('');
+const medals=(n,x,y,c,k,gap=76)=>Array.from({length:n},(_,i)=>`<g class="medal" transform="translate(${x+(i-(n-1)/2)*gap} ${y})"><path d="M-22 -46H-6L8 -14H-8Z" fill="${c}"/><path d="M22 -46H6L-8 -14H8Z" fill="${c}" stroke="#fff" stroke-width="1.4"/><circle cy="8" r="27" fill="url(#gd)" stroke="${O}" stroke-width="1.4"/><circle cy="8" r="20.5" fill="#fff" stroke="${G}" stroke-width="1.6"/>${star(0,9,k?17:15,'url(#gd)',k?.56:.45,5,`stroke="${O}" stroke-width=".9" stroke-linejoin="round"`)}${k?face(0,9.5,.3,'#4a3410'):''}</g>`).join('');
+/** أشكال المستويات الأربعة، وتُختار لأي مستوى مثل بقية الأشكال */
+export const FINALS=[['lv0','الكأس'],['lv1','الوسام'],['lv2','النجمة المضيئة'],['lv3','الدرج والراية']].map(([id,name])=>({id,grade:'',name}));
 export function drawFinal(o){
-  const v=o.level,k=o.kid,c=(k?FK:FC)[v],x=W/2,F=k?BL:TH,m='#4d5058',d='#2c2f36';
+  const own=FINALS.findIndex((x)=>x.id===o.look);
+  if(own<0&&DESIGNS.some((x)=>x.id===o.look)){
+    FN={title:esc(o.title),term:esc(o.term),words:o.words.map(esc),n:4-o.level};
+    const art=paint(o.look,{...o,week:''});
+    FN=null;
+    return art;
+  }
+  const v=own<0?o.level:own,k=o.kid,c=(k?FK:FC)[v],x=W/2,F=k?BL:TH,m='#4d5058',d='#2c2f36';
   const [name,cls,teacher,sg,l1,l2,term]=[o.name,o.cls,o.teacher,o.sign??'',o.words[0],o.words[1],o.term].map(esc);N=name;
   const n=++serial,f=250;
   const art=`${bg}${frames[v](c)}${k?fun(v):''}<g transform="translate(${x} ${v===3?160:166}) scale(${k?.98:.92})">${emblems[v](c,k)}</g>
 ${t(x,k?296:300,k?60:80,'شهادة '+(k?esc(o.title):esc(o.title).replace(/\u0651/g,'')),c,k?800:400,F)}${t(x,342,22,term,WG,700)}${under(x,362,190)}
 ${t(x,400,23,'تُمنح هذه الشهادة للطالب',m,500)}${nm(x,472,62,c,k?800:700,k?BL:NS)}${under(x,500,250)}
-${t(x,546,26,l1,d,600)}${t(x,586,26,l2,d,600)}
-${t(W-f,630,18,'المادة والصف',m,500)}${t(W-f,661,23,'الرياضيات — '+cls,c,700)}<path d="M${W-f-95} 675h190M${f-95} 675h190" stroke="${G}" stroke-width="1.4"/>
-${t(f,630,18,'معلم المادة',m,500)}${t(f,661,23,teacher,c,700)}${sg&&`<image href="${sg}" x="${f-80}" y="676" width="160" height="54"/>`}
-${medals(4-v,x,660,c,k)}`;
+${t(x,540,26,l1,d,600)}${t(x,577,26,l2,d,600)}
+${t(W-f,611,18,'المادة والصف',m,500)}${t(W-f,640,23,'الرياضيات — '+cls,c,700)}<path d="M${W-f-95} 652h190M${f-95} 652h190" stroke="${G}" stroke-width="1.4"/>
+${t(f,611,18,'معلم المادة',m,500)}${t(f,640,23,teacher,c,700)}${sg&&`<image href="${sg}" x="${f-80}" y="651" width="160" height="54"/>`}
+${medals(4-o.level,x,652,c,k)}`;
   return (defs+`<rect width="${W}" height="${H}" fill="#fff"/><g transform="translate(${W/2} ${H/2}) scale(.965) translate(${-W/2} ${-H/2})">${art}</g>`).replace(/(id="|url\(#)(g|gv|gd|gt)(?=["\)])/g,`$1c${n}$2`);
 }

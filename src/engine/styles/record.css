@@ -214,9 +214,10 @@ input.short { width: 72px; }
 .shapes { margin-block-end: 18px; padding: 16px; border: 1px solid #c3ced9; border-radius: 14px; background: #fff; }
 .shapes p { margin: 0 0 12px; color: var(--soft); }
 .shapes > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); gap: 14px; }
-.shapes button { display: grid; gap: 8px; justify-items: center; padding: 8px; border: 2px solid #d9e1e8; border-radius: 12px; background: #fff; color: inherit; font: 600 15px/1.6 'IBM Plex Sans Arabic', sans-serif; cursor: pointer; }
-.shapes button:hover { border-color: #8fa6bb; }
-.shapes button[aria-pressed='true'] { border-color: #14733f; background: #eef8f1; }
+.shapes .bar { padding: 0; margin-block-end: 14px; }
+.shapes > div > button { display: grid; gap: 8px; justify-items: center; padding: 8px; border: 2px solid #d9e1e8; border-radius: 12px; background: #fff; color: inherit; font: 600 15px/1.6 'IBM Plex Sans Arabic', sans-serif; cursor: pointer; }
+.shapes > div > button:hover { border-color: #8fa6bb; }
+.shapes > div > button[aria-pressed='true'] { border-color: #14733f; background: #eef8f1; }
 .shapes button span { display: block; width: 194px; height: 137px; overflow: hidden; pointer-events: none; }
 .shapes button .paper { zoom: .1727; margin: 0; box-shadow: none; }
 .who .cuts { margin: 0 0 10px; color: #4d5a66; }

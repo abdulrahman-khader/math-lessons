@@ -5,8 +5,8 @@ import { digits, num } from './digits';
 import { unseal, type Sealed } from './sealed';
 import term1 from './assets/term1.sealed.txt?raw';
 import { EXAM, TERM_WEEKS, WORK, addDays, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, newId, parseNum, certWeek, currentRecord, markGiven, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
-import { CUTS, FULL, LEVELS, levelOf } from './finals';
-import { AbsenceReport, CERTS, Certificate, Cover, FinalCertificate, finalsOf, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass, full, section } from './RecordPapers';
+import { CUTS, FULL, LEVELS, levelOf, type Level } from './finals';
+import { AbsenceReport, CERTS, Certificate, Cover, FINAL_CERTS, FinalCertificate, finalStyle, finalsOf, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass, full, section } from './RecordPapers';
 import { backup, byName, dayEvents, dayStars, lostNames, pastWeeks, restore, topRows, useStars, weekLabel, weekRows, weekStart, type StarEvent } from './stars';
 
 type Tab = 'day' | 'sheet' | 'reports' | 'set';
@@ -71,6 +71,8 @@ export function RecordApp() {
   const [certAt, setCertAt] = useState(0);
   const [shapes, setShapes] = useState(false);
   /** من تُطبع شهاداتهم: أسبوع|فصل ← أسماء. ما لم يغيّره المعلم فهم نجوم الأسبوع */
+  /** المستوى الذي يُختار شكله، أو كل المستويات */
+  const [lookFor, setLookFor] = useState<Level | 'all'>('all');
   const [skip, setSkip] = useState<string[]>([]);
   const [chosen, setChosen] = useState<Record<string, string[]>>({});
   const [who, setWho] = useState('');
@@ -176,6 +178,16 @@ export function RecordApp() {
   const finalKey = (s: string) => `${term.id}|${c.id}|${s}`;
   const finalOut = (x: PaperClass) => finalsOf(d, term, x).filter((f) => !skip.includes(`${term.id}|${x.id}|${f.s}`));
   const finalPapers = (x: PaperClass) => finalOut(x).map((f) => <FinalCertificate key={x.id + f.s} d={d} term={term} c={x} f={f} />);
+  const lookLevels: Level[] = lookFor === 'all' ? [0, 1, 2, 3] : [lookFor];
+  const setLook = (id?: string) =>
+    update((x) => {
+      const look = { ...x.finals?.look };
+      for (const l of lookLevels) {
+        if (id && id !== `lv${l}`) look[`${c.gradeKey}|${l}`] = id;
+        else delete look[`${c.gradeKey}|${l}`];
+      }
+      return { ...x, finals: { ...x.finals, look } };
+    });
   const otherTerm = d.terms.find((t) => t.id !== term.id && Object.keys(d.exam).some((k) => k.startsWith(t.id + '|')));
   const mineOut = picked(c);
   const paper = (r: Report, x: PaperClass) =>
@@ -264,7 +276,7 @@ export function RecordApp() {
                 {report === 'cert' && (
                   <label className="fld">رقم الأسبوع <NumBox key={certDay} value={certNo} max={TERM_WEEKS} label="رقم الأسبوع" onSave={(v) => (v === undefined || (Number.isInteger(v) && v > 0)) && update((x) => ({ ...x, certNo: put(x.certNo ?? {}, certDay, v) }))} /></label>
                 )}
-                {report === 'cert' && <button className="b" aria-expanded={shapes} onClick={() => setShapes(!shapes)}>غيّر الشكل</button>}
+                {(report === 'cert' || (report === 'final' && finals.length > 0)) && <button className="b" aria-expanded={shapes} onClick={() => setShapes(!shapes)}>غيّر الشكل</button>}
                 {report === 'cert' && <button className="b" disabled={!classes.some((x) => picked(x).length)} onClick={() => setPrinting('certs')}>اطبع كل الفصول ({num(classes.reduce((n, x) => n + picked(x).length, 0))})</button>}
                 {report === 'final' && <button className="b" disabled={!classes.some((x) => finalOut(x).length)} onClick={() => setPrinting('finals')}>اطبع كل الفصول ({num(classes.reduce((n, x) => n + finalOut(x).length, 0))})</button>}
                 <button className="b main" disabled={(report === 'cert' && !mineOut.length) || (report === 'final' && !finalOut(c).length)} onClick={() => setPrinting('one')}>{report === 'cert' || report === 'final' ? `اطبع هذا الفصل (${num(report === 'cert' ? mineOut.length : finalOut(c).length)})` : 'اطبع'}</button>
@@ -323,6 +335,29 @@ export function RecordApp() {
               )}
               {report === 'final' && finals.length > 0 && without.length > 0 && <p className="tip">بلا شهادة حتى تكتمل درجات الفترتين: {without.join('، ')}</p>}
               {report === 'final' && !finals.length && <p className="tip">لا توجد درجات للفترتين في {digits(term.name)} لهذا الفصل. تظهر الشهادات بعد «سجّل الفترة» للفترتين وكتابة درجات التحريري. {otherTerm && <button className="b" onClick={() => update((x) => ({ ...x, cur: otherTerm.id }))}>اعرض {digits(otherTerm.name)}</button>}</p>}
+              {report === 'final' && shapes && finals.length > 0 && (
+                <section className="shapes" aria-label="أشكال الشهادة النهائية">
+                  <p>اختر المستوى ثم شكل شهادته للصف {c.grade}. الاسم والعبارات والميداليات تبقى حسب مستوى الطالب.</p>
+                  <nav className="bar" aria-label="المستوى">
+                    <button className="b" aria-pressed={lookFor === 'all'} onClick={() => setLookFor('all')}>كل المستويات</button>
+                    {LEVELS.map((l, i) => <button key={l} className="b" aria-pressed={lookFor === i} onClick={() => setLookFor(i as Level)}>{l}</button>)}
+                    <span className="sp" />
+                    <button className="b" onClick={() => setLook()}>{lookFor === 'all' ? 'أرجع الأشكال الأصلية' : 'أرجع الشكل الأصلي'}</button>
+                  </nav>
+                  <div>
+                    {FINAL_CERTS.map((x) => {
+                      const level = lookLevels[0];
+                      const f = finals.find((y) => y.level === level) ?? { ...finals[0], level, turn: 0 };
+                      return (
+                        <button key={x.id} aria-pressed={lookLevels.every((l) => finalStyle(d, c.gradeKey, l) === x.id)} onClick={() => setLook(x.id)}>
+                          <span aria-hidden="true"><FinalCertificate d={d} term={term} c={c} f={f} look={x.id} /></span>
+                          {x.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
               {report === 'cert' && shapes && (
                 <section className="shapes" aria-label="أشكال الشهادة">
                   <p>اختر شكل شهادة الصف {c.grade}، ويُحفظ لكل فصوله. لكل صف شكله.</p>

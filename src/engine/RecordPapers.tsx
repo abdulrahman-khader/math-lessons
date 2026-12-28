@@ -1,7 +1,8 @@
 import { useMemo, type ReactNode } from 'react';
 import cert2 from './assets/cert-g2.webp';
 import cert4 from './assets/cert-g4.webp';
-import { DESIGNS, drawCert } from './certs';
+import { DESIGNS, drawCert, drawFinal } from './certs';
+import { LEVELS, finalWords, levelOf, type Level } from './finals';
 import { digits, num } from './digits';
 import { COLS, EXAM, WORK, dayName, mark, shortDate, ordinal, summary, type Index, type Period, type RecordData, type Span, type Term } from './record';
 
@@ -420,6 +421,40 @@ export function Certificate({ d, c, s, no, style = certStyle(d, c.gradeKey) }: {
       <b className="cname" style={s.length > 24 ? { fontSize: 38 } : undefined}>{s}</b>
       <span className="cteach">{d.school.teacher}</span>
       {d.sign && <img className="csig" src={d.sign} alt="توقيع المعلم" />}
+    </section>
+  );
+}
+
+export interface Final {
+  s: string;
+  sum: number;
+  level: Level;
+  /** غيّر المعلم مستواه بنفسه */
+  own: boolean;
+  /** ترتيبه بين طلاب مستواه، لتتنوع العبارات */
+  turn: number;
+}
+/** طلاب الفصل ومستوياتهم من مجموع الفترتين. من نقصت له درجة فترة لا شهادة له حتى تُكتب */
+export function finalsOf(d: RecordData, term: Term, c: PaperClass): Final[] {
+  const seen = [0, 0, 0, 0];
+  return c.students.flatMap((s) => {
+    const [a, b] = c.periods.map((p) => p.rows[s]?.total ?? null);
+    if (a === null || b === null) return [];
+    const own = d.finals?.level?.[`${term.id}|${c.id}|${s}`];
+    const level = (own ?? levelOf(a + b)) as Level;
+    return [{ s, sum: a + b, level, own: own !== undefined, turn: seen[level]++ }];
+  });
+}
+/** الشهادة النهائية: شكلها ولونها وعباراتها من مستوى الطالب */
+export function FinalCertificate({ d, term, c, f }: { d: RecordData; term: Term; c: PaperClass; f: Final }) {
+  const cls = short(c);
+  const art = useMemo(
+    () => drawFinal({ level: f.level, kid: /^g[123]$/.test(c.gradeKey), title: LEVELS[f.level], term: digits(`${term.name} ${term.year}`.trim()), name: f.s, cls, words: finalWords(f.level, f.turn), teacher: d.school.teacher, sign: d.sign }),
+    [f.level, f.turn, f.s, c.gradeKey, cls, term.name, term.year, d.school.teacher, d.sign],
+  );
+  return (
+    <section className="paper cert">
+      <svg viewBox="0 0 1123 793" role="img" aria-label={`شهادة ${LEVELS[f.level]}: ${f.s}، ${cls}`} dangerouslySetInnerHTML={{ __html: art }} />
     </section>
   );
 }

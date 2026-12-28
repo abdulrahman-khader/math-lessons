@@ -219,6 +219,12 @@ input.short { width: 72px; }
 .shapes button[aria-pressed='true'] { border-color: #14733f; background: #eef8f1; }
 .shapes button span { display: block; width: 194px; height: 137px; overflow: hidden; pointer-events: none; }
 .shapes button .paper { zoom: .1727; margin: 0; box-shadow: none; }
+.who .cuts { margin: 0 0 10px; color: #4d5a66; }
+.names.finals { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+.finals > div { display: flex; align-items: center; gap: 8px; }
+.finals label { flex: 1; min-width: 0; }
+.finals b { min-width: 34px; text-align: center; }
+.finals select { min-height: 40px; }
 .fit .cert + .cert { margin-block-start: 20px; }
 
 .print { display: none; }

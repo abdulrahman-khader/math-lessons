@@ -5,14 +5,15 @@ import { digits, num } from './digits';
 import { unseal, type Sealed } from './sealed';
 import term1 from './assets/term1.sealed.txt?raw';
 import { EXAM, TERM_WEEKS, WORK, addDays, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, newId, parseNum, certWeek, currentRecord, markGiven, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
-import { AbsenceReport, CERTS, Certificate, Cover, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass, full, section } from './RecordPapers';
+import { CUTS, FULL, LEVELS, levelOf } from './finals';
+import { AbsenceReport, CERTS, Certificate, Cover, FinalCertificate, finalsOf, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass, full, section } from './RecordPapers';
 import { backup, byName, dayEvents, dayStars, lostNames, pastWeeks, restore, topRows, useStars, weekLabel, weekRows, weekStart, type StarEvent } from './stars';
 
 type Tab = 'day' | 'sheet' | 'reports' | 'set';
-type Report = 'full' | 'abs' | 'hw' | 'student' | 'cert';
+type Report = 'full' | 'abs' | 'hw' | 'student' | 'cert' | 'final';
 type Update = (f: (d: RecordData) => RecordData) => void;
 const TABS: [Tab, string][] = [['sheet', 'الكشف'], ['day', 'الرصد اليومي'], ['reports', 'التقارير'], ['set', 'الإعدادات']];
-const REPORTS: [Report, string][] = [['full', 'التقرير الشامل'], ['abs', 'الغياب'], ['hw', 'الواجبات'], ['student', 'تقرير طالب'], ['cert', 'شهادات نجم الأسبوع']];
+const REPORTS: [Report, string][] = [['full', 'التقرير الشامل'], ['abs', 'الغياب'], ['hw', 'الواجبات'], ['student', 'تقرير طالب'], ['cert', 'شهادات نجم الأسبوع'], ['final', 'الشهادات النهائية']];
 const PNAMES = ['الأولى', 'الثانية'] as const;
 const GIVEN = '1448-1';
 const WEEKMS = 7 * 86400000;
@@ -70,11 +71,12 @@ export function RecordApp() {
   const [certAt, setCertAt] = useState(0);
   const [shapes, setShapes] = useState(false);
   /** من تُطبع شهاداتهم: أسبوع|فصل ← أسماء. ما لم يغيّره المعلم فهم نجوم الأسبوع */
+  const [skip, setSkip] = useState<string[]>([]);
   const [chosen, setChosen] = useState<Record<string, string[]>>({});
   const [who, setWho] = useState('');
   const [cell, setCell] = useState<{ s: string; p: 0 | 1; week: string } | null>(null);
   const [give, setGive] = useState<{ p: 0 | 1; s?: string } | null>(null);
-  const [printing, setPrinting] = useState<'one' | 'all' | 'students' | 'certs' | null>(null);
+  const [printing, setPrinting] = useState<'one' | 'all' | 'students' | 'certs' | 'finals' | null>(null);
   const term = d.terms.find((t) => t.id === d.cur)!;
 
   const classes = useMemo<PaperClass[]>(
@@ -168,9 +170,16 @@ export function RecordApp() {
   const choose = (list?: string[]) => setChosen(({ [`${week}|${c.id}`]: _, ...rest }) => (list ? { ...rest, [`${week}|${c.id}`]: list } : rest));
   const certs = (x: PaperClass) => picked(x).map((s) => <Certificate key={x.id + s} d={d} c={x} s={s} no={certNo} />);
   const mine = winners(c);
+  /* الشهادات النهائية: كل طالب له مجموع الفترتين، إلا من أزال المعلم علامته */
+  const finals = finalsOf(d, term, c);
+  const without = c.students.filter((s) => !finals.some((f) => f.s === s));
+  const finalKey = (s: string) => `${term.id}|${c.id}|${s}`;
+  const finalOut = (x: PaperClass) => finalsOf(d, term, x).filter((f) => !skip.includes(`${term.id}|${x.id}|${f.s}`));
+  const finalPapers = (x: PaperClass) => finalOut(x).map((f) => <FinalCertificate key={x.id + f.s} d={d} term={term} c={x} f={f} />);
+  const otherTerm = d.terms.find((t) => t.id !== term.id && Object.keys(d.exam).some((k) => k.startsWith(t.id + '|')));
   const mineOut = picked(c);
   const paper = (r: Report, x: PaperClass) =>
-    r === 'cert' ? <>{certs(x)}</> : r === 'full' ? <FullReport d={d} term={term} c={x} /> : r === 'abs' ? <AbsenceReport d={d} term={term} c={x} /> : r === 'hw' ? <HomeworkReport d={d} term={term} c={x} /> : <StudentReport d={d} term={term} c={x} s={student} />;
+    r === 'cert' ? <>{certs(x)}</> : r === 'final' ? <>{finalPapers(x)}</> : r === 'full' ? <FullReport d={d} term={term} c={x} /> : r === 'abs' ? <AbsenceReport d={d} term={term} c={x} /> : r === 'hw' ? <HomeworkReport d={d} term={term} c={x} /> : <StudentReport d={d} term={term} c={x} s={student} />;
   const stale = d.saved === undefined || Date.now() - d.saved > WEEKMS;
   const worth = d.items.length + d.bonus.length + Object.keys(d.exam).length + Object.keys(d.closed).length > 0;
 
@@ -257,7 +266,8 @@ export function RecordApp() {
                 )}
                 {report === 'cert' && <button className="b" aria-expanded={shapes} onClick={() => setShapes(!shapes)}>غيّر الشكل</button>}
                 {report === 'cert' && <button className="b" disabled={!classes.some((x) => picked(x).length)} onClick={() => setPrinting('certs')}>اطبع كل الفصول ({num(classes.reduce((n, x) => n + picked(x).length, 0))})</button>}
-                <button className="b main" disabled={report === 'cert' && !mineOut.length} onClick={() => setPrinting('one')}>{report === 'cert' ? `اطبع هذا الفصل (${num(mineOut.length)})` : 'اطبع'}</button>
+                {report === 'final' && <button className="b" disabled={!classes.some((x) => finalOut(x).length)} onClick={() => setPrinting('finals')}>اطبع كل الفصول ({num(classes.reduce((n, x) => n + finalOut(x).length, 0))})</button>}
+                <button className="b main" disabled={(report === 'cert' && !mineOut.length) || (report === 'final' && !finalOut(c).length)} onClick={() => setPrinting('one')}>{report === 'cert' || report === 'final' ? `اطبع هذا الفصل (${num(report === 'cert' ? mineOut.length : finalOut(c).length)})` : 'اطبع'}</button>
                 {report === 'student' && <button className="b" onClick={() => setPrinting('students')}>اطبع كل طلاب الفصل</button>}
               </div>
               {report === 'cert' && (
@@ -279,6 +289,40 @@ export function RecordApp() {
                   </div>
                 </section>
               )}
+              {report === 'final' && finals.length > 0 && (
+                <section className="who" aria-label="مستويات الطلاب في الشهادات النهائية">
+                  <div className="bar">
+                    <b>مجموع الفترتين من {num(FULL)}، ومستوى كل طالب</b>
+                    <button className="b" onClick={() => setSkip(skip.filter((k) => !finals.some((f) => finalKey(f.s) === k)))}>كل الفصل</button>
+                    <button className="b" onClick={() => setSkip([...new Set([...skip, ...finals.map((f) => finalKey(f.s))])])}>لا أحد</button>
+                  </div>
+                  <p className="cuts">{LEVELS.map((l, i) => `${l}: ${i < 3 ? `${num(CUTS[i])} فأكثر` : `أقل من ${num(CUTS[2])}`}`).join('، ')}</p>
+                  <div className="names finals">
+                    {finals.map((f) => (
+                      <div key={f.s} data-level={f.level}>
+                        <label>
+                          <input type="checkbox" checked={!skip.includes(finalKey(f.s))} onChange={(e) => setSkip(e.target.checked ? skip.filter((k) => k !== finalKey(f.s)) : [...skip, finalKey(f.s)])} />
+                          {f.s}
+                        </label>
+                        <b>{num(f.sum)}</b>
+                        <select
+                          aria-label={`مستوى ${f.s}`}
+                          value={f.level}
+                          onChange={(e) => {
+                            const v = Number(e.target.value);
+                            // العودة إلى مستوى درجته تمسح اختيار المعلم، فيتبع المستوى الدرجة من جديد
+                            update((x) => ({ ...x, finals: { ...x.finals, level: put(x.finals?.level ?? {}, finalKey(f.s), v === levelOf(f.sum) ? undefined : v) } }));
+                          }}
+                        >
+                          {LEVELS.map((l, i) => <option key={l} value={i}>{l}</option>)}
+                        </select>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {report === 'final' && finals.length > 0 && without.length > 0 && <p className="tip">بلا شهادة حتى تكتمل درجات الفترتين: {without.join('، ')}</p>}
+              {report === 'final' && !finals.length && <p className="tip">لا توجد درجات للفترتين في {digits(term.name)} لهذا الفصل. تظهر الشهادات بعد «سجّل الفترة» للفترتين وكتابة درجات التحريري. {otherTerm && <button className="b" onClick={() => update((x) => ({ ...x, cur: otherTerm.id }))}>اعرض {digits(otherTerm.name)}</button>}</p>}
               {report === 'cert' && shapes && (
                 <section className="shapes" aria-label="أشكال الشهادة">
                   <p>اختر شكل شهادة الصف {c.grade}، ويُحفظ لكل فصوله. لكل صف شكله.</p>
@@ -292,9 +336,9 @@ export function RecordApp() {
                   </div>
                 </section>
               )}
-              {report === 'cert' && !d.sign && <p className="tip">توقيعك يظهر في الشهادات بعد أن تختار صورته من الإعدادات.</p>}
+              {(report === 'cert' || report === 'final') && !d.sign && <p className="tip">توقيعك يظهر في الشهادات بعد أن تختار صورته من الإعدادات.</p>}
               {report === 'cert' && !mine.length && <p className="tip">لا توجد درجات في هذا الأسبوع بعد. {before !== undefined && <button className="b" onClick={() => setCertAt(before)}>اعرض الأسبوع الذي قبله</button>}</p>}
-              {(report !== 'cert' || mineOut.length > 0) && <Fit>{paper(report, c)}</Fit>}
+              {(report !== 'cert' || mineOut.length > 0) && (report !== 'final' || finalOut(c).length > 0) && <Fit>{paper(report, c)}</Fit>}
             </>
           )}
           {tab === 'set' && <Settings d={d} term={term} classes={classes} update={update} onSave={save} />}
@@ -311,6 +355,8 @@ export function RecordApp() {
             </>
           ) : printing === 'certs' ? (
             classes.flatMap(certs)
+          ) : printing === 'finals' ? (
+            classes.flatMap(finalPapers)
           ) : printing === 'students' ? (
             c.students.map((s) => <StudentReport key={s} d={d} term={term} c={c} s={s} />)
           ) : tab === 'sheet' ? (

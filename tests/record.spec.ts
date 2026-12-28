@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { certWeek, indexOf, ordinal, period, schoolWeek, spread, weekMark, weekOf, type RecordData, type Term } from '../src/engine/record';
+import { finalWords, levelOf } from '../src/engine/finals';
 import { seal, unseal } from '../src/engine/sealed';
 import type { StarEvent } from '../src/engine/stars';
 
@@ -317,4 +318,54 @@ test('الكشف المشفّر في الموقع: لا تفتحه إلا معر
   await page.waitForTimeout(1500);
   await expect(page.getByText('أُضيفت درجات الفصل الأول')).toHaveCount(0);
   expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('record') ?? '{}').exam ?? {}))).toEqual([]);
+});
+
+test('الشهادة النهائية: أربعة مستويات من مجموع الفترتين، والمعلم يغيّر المستوى ويختار من تُطبع له', async ({ page }) => {
+  expect([120, 115, 114.5, 110, 109, 105, 104, 50].map((n) => levelOf(n))).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+  // العبارات مدح فقط، لا درجة فيها، ولا تتكرر بين المستويات
+  const words = ([0, 1, 2, 3] as const).flatMap((l) => [0, 1, 2].map((i) => finalWords(l, i).join(' ')));
+  expect(new Set(words).size).toBe(12);
+  expect(words.join(' ')).not.toMatch(/درج|مسائل|مسألة|دروس|[٠-٩]/);
+  const names = ['أنور', 'بدر', 'تامر', 'ثامر', 'جابر'];
+  const marks = [[60, 60], [55, 55], [53, 53], [50, 50]];
+  const exam: Record<string, number> = { 't|0|a|جابر': 18 };
+  const flat: Record<string, number> = { 't|0|a|جابر': 40, 't|1|a|جابر': 40 };
+  marks.forEach((m, i) => m.forEach((v, p) => { exam[`t|${p}|a|${names[i]}`] = v - 40; flat[`t|${p}|a|${names[i]}`] = 40; }));
+  const d = data({ exam, flat, closed: { 't|0|a': '2026-10-29', 't|1|a': '2026-12-20' } });
+  await page.addInitScript(([d, names]) => {
+    if (localStorage.getItem('record')) return;
+    localStorage.setItem('record', JSON.stringify(d));
+    localStorage.setItem('classes', JSON.stringify({ version: 2, grades: { g4: { name: 'الصف الرابع', classes: [{ id: 'a', name: 'أ', students: names }] } } }));
+  }, [d, names] as const);
+  const open = async () => {
+    await page.goto(url);
+    await page.getByRole('button', { name: 'التقارير' }).click();
+    await page.getByRole('button', { name: 'الشهادات النهائية' }).click();
+  };
+  await open();
+  const certs = page.locator('.fit .cert svg');
+  const labels = () => certs.evaluateAll((l) => l.map((x) => x.getAttribute('aria-label')));
+  await expect(certs).toHaveCount(4);
+  expect(await labels()).toEqual(['شهادة تفوّق: أنور، رابع أ', 'شهادة تميّز: بدر، رابع أ', 'شهادة تألّق: تامر، رابع أ', 'شهادة اجتهاد: ثامر، رابع أ']);
+  await expect(page.locator('.fit .cert svg text[fill^="url"]')).toHaveCount(0);
+  // الميداليات من أربع للتفوّق إلى واحدة للاجتهاد
+  expect(await certs.evaluateAll((l) => l.map((x) => x.querySelectorAll('.medal').length))).toEqual([4, 3, 2, 1]);
+  await expect(page.getByText(/^بلا شهادة/)).toContainText('جابر');
+  // لا كتابة تخرج عن الورقة، ولا رقم غربي
+  expect(await page.locator('.fit').innerText()).not.toMatch(/[0-9]/);
+
+  // الدرجة لا تُكتب في الشهادة
+  expect(await certs.allTextContents().then((t) => t.join(' '))).not.toMatch(/١٢٠|١١٠|١٠٦|١٠٠/);
+  await page.getByLabel('مستوى ثامر').selectOption({ label: 'تألّق' });
+  await page.getByRole('checkbox', { name: 'أنور' }).uncheck();
+  expect(await labels()).toEqual(['شهادة تميّز: بدر، رابع أ', 'شهادة تألّق: تامر، رابع أ', 'شهادة تألّق: ثامر، رابع أ']);
+  await page.evaluate(() => (window.print = () => {}));
+  await page.getByRole('button', { name: 'اطبع كل الفصول (٣)' }).click();
+  await expect(page.locator('.print .cname')).toHaveText(['بدر', 'تامر', 'ثامر']);
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  // المستوى المختار يبقى، والعودة إلى مستوى الدرجة تمسحه
+  await open();
+  await expect(page.getByLabel('مستوى ثامر')).toHaveValue('2');
+  await page.getByLabel('مستوى ثامر').selectOption({ label: 'اجتهاد' });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('record')!).finals.level)).toEqual({});
 });

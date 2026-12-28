@@ -73,6 +73,8 @@ export interface RecordData {
   certNo?: Record<string, number>;
   /** شكل الشهادة لكل صف: g2 ← معرّف الشكل في certs.js */
   certStyle?: Record<string, string>;
+  /** الشهادة النهائية: المستوى الذي اختاره المعلم بنفسه: ترم|فصل|طالب ← ٠–٣ */
+  finals?: { level?: Record<string, number> };
   /** آخر فصل دراسي انتقل إليه الكشف وحده حين بدأ */
   auto?: string;
   /** الكشف الجاهز المشفّر الذي أُضيف من الموقع، فلا يُضاف مرة أخرى */
@@ -498,7 +500,7 @@ export function mergeRecord(from: unknown, link: Link = { k: (x) => x, s: (_, x)
     const o = file.items.find((x) => x.id === i.id);
     return o ? { ...i, m: { ...o.m, ...i.m } } : i;
   });
-  saveRecord({ ...me, school, sign: me.sign ?? file.sign, certNo: { ...file.certNo, ...me.certNo }, certStyle: { ...file.certStyle, ...me.certStyle }, terms: add(me.terms, file.terms), items, bonus: add(me.bonus, file.bonus), exc: { ...file.exc, ...me.exc }, over: { ...file.over, ...me.over }, exam: { ...file.exam, ...me.exam }, off: { ...file.off, ...me.off }, closed: { ...file.closed, ...me.closed }, flat: { ...file.flat, ...me.flat } });
+  saveRecord({ ...me, school, sign: me.sign ?? file.sign, certNo: { ...file.certNo, ...me.certNo }, certStyle: { ...file.certStyle, ...me.certStyle }, finals: { level: { ...file.finals?.level, ...me.finals?.level } }, terms: add(me.terms, file.terms), items, bonus: add(me.bonus, file.bonus), exc: { ...file.exc, ...me.exc }, over: { ...file.over, ...me.over }, exam: { ...file.exam, ...me.exam }, off: { ...file.off, ...me.off }, closed: { ...file.closed, ...me.closed }, flat: { ...file.flat, ...me.flat } });
 }
 
 export const markGiven = (id: string) => saveRecord({ ...loadRecord(), given: id });

@@ -190,3 +190,46 @@ export function drawCert(id,o){
   // هامش حول الإطار حتى لا تقصّه الطابعة
   return (defs+`<rect width="${W}" height="${H}" fill="#fff"/><g transform="translate(${W/2} ${H/2}) scale(.965) translate(${-W/2} ${-H/2})">${d.art()}</g>`).replace(/(id="|url\(#)(g|gv|gd|gt|gk)(?=["\)])/g,`$1c${n}$2`);
 }
+
+/* ---------- الشهادة النهائية: إطار وشعار ولون لكل مستوى، والصغار بخط عريض ووجوه مبتسمة ---------- */
+const FC=['#0e2348','#0c5a45','#6b1626','#4a2a72'],FK=['#23479b','#177a48','#b8441c','#66389c'];
+// إطار بزوايا: a مقعّرة، s مدرّجة، c مشطوفة
+const cornered=(m,r,k)=>{const a=m,b=W-m,c=m,d=H-m,q={a:(x,y)=>`A${r} ${r} 0 0 0 ${x} ${y}`,c:(x,y)=>`L${x} ${y}`}[k];const h=r/2;
+if(k==='s')return `M${a+r} ${c}H${b-r}V${c+h}H${b-h}V${c+r}H${b}V${d-r}H${b-h}V${d-h}H${b-r}V${d}H${a+r}V${d-h}H${a+h}V${d-r}H${a}V${c+r}H${a+h}V${c+h}H${a+r}Z`;
+return `M${a+r} ${c}H${b-r}${q(b,c+r)}V${d-r}${q(b-r,d)}H${a+r}${q(a,d-r)}V${c+r}${q(a+r,c)}Z`};
+const frm=(m,r,k,c,w)=>`<path d="${cornered(m,r,k)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const opsRow=(y,n,c)=>Array.from({length:n},(_,i)=>{const x=W/2+(i-(n-1)/2)*46;return `<path d="M${x} ${y-13}L${x+13} ${y}L${x} ${y+13}L${x-13} ${y}Z" fill="#fff" stroke="${G}" stroke-width="1.6"/>${op(x,y,.5,'+-×÷'[i%4],c)}`}).join('');
+const frames=[
+  c=>`${rect(20,c,3.4)}${rect(28,G,1.2)}${frameBand(52,16,58,10,G,.8)}${rect(76,G,1.2)}${rect(82,c,1.6)}${corners(52,(x,y)=>`<circle cx="${x}" cy="${y}" r="42" fill="#fff"/>${rose(x,y,41,12,7,G,.34,.8)}${star(x,y,17,'url(#gd)')}`)}`,
+  c=>`${frm(22,64,'a',c,4)}${frm(32,62,'a','url(#gd)',3)}${frm(44,60,'a',c,1.2)}${corners(40,(x,y)=>star(x,y,26,'url(#gd)',.72,8)+star(x,y,15,'#fff',.72,8)+star(x,y,9,c,.72,8))}${[H/2].map(y=>[40,W-40].map(x=>rose(x,y,30,8,5,G,.34,.9)).join('')).join('')}`,
+  c=>`${frm(22,84,'s',c,3.6)}${frm(33,84,'s','url(#gd)',2.6)}${corners(45,(x,y)=>star(x,y,17,'url(#gd)'))}${[[1,1],[-1,1]].map(([a,b])=>`<g transform="translate(${a>0?66:W-66} ${b>0?66:H-66}) scale(${a} ${b})" stroke="${G}" stroke-width="1.5" stroke-linecap="round">${[8,24,40,56,72].map((d,i)=>`<path d="M${pt(0,0,62,d*PI/180+.09)}L${pt(0,0,i%2?104:126,d*PI/180+.09)}"/>`).join('')}</g>`).join('')}`,
+  c=>`${frm(22,60,'c',c,3.6)}${frm(33,58,'c','url(#gd)',2.6)}${corners(34,(x,y)=>`<circle cx="${x}" cy="${y}" r="11" fill="#fff" stroke="${c}" stroke-width="2.6"/><circle cx="${x}" cy="${y}" r="4" fill="${G}"/>`)}${opsRow(33,9,c)}${opsRow(H-33,9,c)}`,
+];
+const O='#8a5d14';
+const emblems=[
+  // كأس بين غصني غار
+  (c,k)=>`${laurel(66,10,'url(#gd)')}<g stroke="${O}" stroke-width="1.6" stroke-linejoin="round"><path d="M-27 -36C-50 -38 -48 -6 -20 -4M27 -36C50 -38 48 -6 20 -4" fill="none" stroke="${G}" stroke-width="6"/><path d="M-30 -42H30C30 -8 20 8 7 13V26H-7V13C-20 8 -30 -8 -30 -42Z" fill="url(#gd)"/><path d="M-20 26H20L25 40H-25Z" fill="${c}" stroke="none"/></g>${k?face(0,-18,.78,'#4a3410'):star(0,-17,15,'#fff')}`,
+  // وسام نجمة بشريط
+  (c,k)=>`<path d="M-26 20L-42 70L-22 60L-8 74L0 34Z" fill="${c}"/><path d="M26 20L42 70L22 60L8 74L0 34Z" fill="${c}"/>${star(0,-8,54,'url(#gd)',.9,30)}<circle cy="-8" r="41" fill="#fff" stroke="${c}" stroke-width="3"/>${star(0,-7,k?35:31,'url(#gd)',k?.56:.45,5,`stroke="${O}" stroke-width="1.2" stroke-linejoin="round"`)}${k?face(0,-5,.62,'#4a3410'):''}`,
+  // نجمة متألّقة بأشعة
+  (c,k)=>`${Array.from({length:20},(_,i)=>`<path d="M${pt(0,0,54,i*PI/10)}L${pt(0,0,i%2?66:78,i*PI/10)}" stroke="${i%2?c:G}" stroke-width="3.4" stroke-linecap="round"/>`).join('')}${star(0,2,50,'url(#gd)',.54,5,`stroke="${O}" stroke-width="1.6" stroke-linejoin="round"`)}${k?face(0,4,.86,'#4a3410'):star(0,2,20,'#fff',.54)}`,
+  // درج يصعد إلى راية
+  (c,k)=>`<g stroke="${c}" stroke-width="2.6" stroke-linejoin="round"><path d="M-66 56V38H-34V18H-2V-2H30V56Z" fill="#fff"/><path d="M-66 56V38H-34V56ZM-2 56V-2H30V56Z" fill="url(#gd)"/></g><path d="M14 -2V-66" stroke="${c}" stroke-width="4" stroke-linecap="round"/><path d="M16 -64L58 -50L16 -34Z" fill="${c}"/>${star(30,-49,9,'#fff')}${[[-50,24],[-18,4]].map(([x,y])=>star(x,y,9,'url(#gd)')).join('')}${k?face(14,26,.42,'#4a3410'):op(14,27,.9,'+',O)}`,
+];
+// زينة الصغار على الجانبين: فقاعات أرقام وعمليات ونجوم
+const fun=v=>[[118,250,'+','#d9534a'],[150,352,'','#e0a030'],[112,452,'×','#2f7fc1'],[v===2?205:158,150,'','#e0a030']].map(([x,y,k,f],i)=>[x,W-x].map((q,j)=>k?`<circle cx="${q}" cy="${y}" r="19" fill="#fff" stroke="${f}" stroke-width="3"/>${op(q,y,.72,j?(k==='+'?'-':'÷'):k,f)}`:star(q,y,15,'url(#gd)',.54,5,`stroke="${O}" stroke-width="1"`)).join('')).join('');
+// ميداليات المستوى: أربع للتفوّق، ثم ثلاث، فاثنتان، فواحدة
+const medals=(n,x,y,c,k)=>Array.from({length:n},(_,i)=>`<g class="medal" transform="translate(${x+(i-(n-1)/2)*76} ${y})"><path d="M-22 -46H-6L8 -14H-8Z" fill="${c}"/><path d="M22 -46H6L-8 -14H8Z" fill="${c}" stroke="#fff" stroke-width="1.4"/><circle cy="8" r="27" fill="url(#gd)" stroke="${O}" stroke-width="1.4"/><circle cy="8" r="20.5" fill="#fff" stroke="${G}" stroke-width="1.6"/>${star(0,9,k?17:15,'url(#gd)',k?.56:.45,5,`stroke="${O}" stroke-width=".9" stroke-linejoin="round"`)}${k?face(0,9.5,.3,'#4a3410'):''}</g>`).join('');
+export function drawFinal(o){
+  const v=o.level,k=o.kid,c=(k?FK:FC)[v],x=W/2,F=k?BL:TH,m='#4d5058',d='#2c2f36';
+  const [name,cls,teacher,sg,l1,l2,term]=[o.name,o.cls,o.teacher,o.sign??'',o.words[0],o.words[1],o.term].map(esc);N=name;
+  const n=++serial,f=250;
+  const art=`${bg}${frames[v](c)}${k?fun(v):''}<g transform="translate(${x} ${v===3?160:166}) scale(${k?.98:.92})">${emblems[v](c,k)}</g>
+${t(x,k?296:300,k?60:80,'شهادة '+(k?esc(o.title):esc(o.title).replace(/\u0651/g,'')),c,k?800:400,F)}${t(x,342,22,term,WG,700)}${under(x,362,190)}
+${t(x,400,23,'تُمنح هذه الشهادة للطالب',m,500)}${nm(x,472,62,c,k?800:700,k?BL:NS)}${under(x,500,250)}
+${t(x,546,26,l1,d,600)}${t(x,586,26,l2,d,600)}
+${t(W-f,630,18,'المادة والصف',m,500)}${t(W-f,661,23,'الرياضيات — '+cls,c,700)}<path d="M${W-f-95} 675h190M${f-95} 675h190" stroke="${G}" stroke-width="1.4"/>
+${t(f,630,18,'معلم المادة',m,500)}${t(f,661,23,teacher,c,700)}${sg&&`<image href="${sg}" x="${f-80}" y="676" width="160" height="54"/>`}
+${medals(4-v,x,660,c,k)}`;
+  return (defs+`<rect width="${W}" height="${H}" fill="#fff"/><g transform="translate(${W/2} ${H/2}) scale(.965) translate(${-W/2} ${-H/2})">${art}</g>`).replace(/(id="|url\(#)(g|gv|gd|gt)(?=["\)])/g,`$1c${n}$2`);
+}

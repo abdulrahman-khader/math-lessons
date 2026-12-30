@@ -55,6 +55,50 @@ input.short { width: 72px; }
 .pbox.done { background: #edf6f1; border-color: #a9cfbb; }
 .prints { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
+/* ——— نجم الأسبوع ——— */
+.board { position: fixed; inset: 0; z-index: 30; width: 100%; height: 100%; border: 0; background: #0e1a2f; }
+.podium { display: grid; gap: 14px; }
+.podium .crow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.podium .swk { font-weight: 600; }
+.podium .btn { min-height: 42px; padding: 6px 16px; border: 1px solid #b9c4ce; border-radius: 8px; background: #fff; font-weight: 600; }
+.podium .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.psteps { position: relative; display: grid; align-items: end; gap: 12px; min-height: 330px; }
+.pstep { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pwho { display: grid; justify-items: center; text-align: center; }
+.pwho b { font-size: 1.6rem; line-height: 1.4; overflow-wrap: anywhere; }
+.p1 .pwho b { font-size: 2rem; }
+.pwho small { color: var(--soft); }
+.pwho.hidden b { color: #c3ccd4; font-size: 2.6rem; line-height: 1.2; }
+.pblock { width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px 12px 0 0; background: #6ea3d8; color: #fff; height: 70px; font-size: 1.8rem; font-weight: 700; }
+.pblock svg { width: 1em; height: 1em; }
+.p1 .pblock { height: 210px; background: #dfa21b; }
+.p2 .pblock { height: 160px; background: #8494a5; }
+.p3 .pblock { height: 120px; background: #bd7a45; }
+.p4 .pblock { height: 92px; }
+.pstep:not(.on) .pblock { background: #dfe4e9; }
+.psteps.many { gap: 6px; }
+.psteps.many .pwho b { font-size: 1.1rem; }
+.psteps.many .pwho small { font-size: .8rem; }
+.pstep.on .pblock { transform-origin: bottom; animation: prise .75s cubic-bezier(.2, 1.35, .4, 1) both; }
+.pstep.on .pwho { animation: preveal .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes prise { from { transform: scaleY(0); } }
+@keyframes preveal { from { transform: scale(.4); opacity: 0; } }
+.cheer-confetti { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .pstep.on .pblock, .pstep.on .pwho { animation: none; } }
+@media (max-width: 600px) { .psteps { gap: 4px; } .pwho b, .p1 .pwho b { font-size: 1rem; } .pwho small { font-size: .7rem; } }
+.rank .q { color: #a9b4be; }
+.rank { padding: 6px 14px; overflow-x: auto; }
+.rank table { width: 100%; border-collapse: collapse; }
+.rank :is(th, td) { padding: 7px 10px; border-block-end: 1px solid #e4e9ed; text-align: center; white-space: nowrap; }
+.rank thead th { color: var(--soft); font-weight: 600; }
+.rank tbody th { width: 40%; text-align: start; font-weight: 600; }
+.rank tbody tr:last-child > * { border-block-end: 0; }
+.rank .star { background: #fdf6e0; }
+.rank th i { margin-inline-start: 8px; color: #b9862a; font-style: normal; }
+.rank th small { margin-inline-start: 10px; color: var(--red); font-weight: 500; }
+.rank td .bar { justify-content: center; flex-wrap: nowrap; }
+.rank .x { color: var(--red); }
+
 /* ——— الرصد اليومي ——— */
 .fld .date { min-height: 42px; padding-inline: 12px; border: 1px solid #b9c4ce; border-radius: 8px; background: #fff; }
 .fld .date input { width: 46px; border: 0; padding-inline: 8px; margin-inline-start: auto; }
@@ -231,6 +275,7 @@ input.short { width: 72px; }
 .print { display: none; }
 @page { size: A4 landscape; margin: 0; }
 @media print {
+  .board { display: none; }
   body { background: #fff; }
   .screen { display: none; }
   .print { display: block; }

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { GRADES, classesOf, useRoster } from './classes';
+import { GRADES, classesOf, useRoster, setGrade } from './classes';
 import { NumBox } from './components/NumBox';
 import { digits, num } from './digits';
 import { unseal, type Sealed } from './sealed';
@@ -7,12 +7,13 @@ import term1 from './assets/term1.sealed.txt?raw';
 import { EXAM, TERM_WEEKS, WORK, addDays, addToAll, undoAdd, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, newId, parseNum, certWeek, currentRecord, markGiven, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
 import { CUTS, FULL, LEVELS, levelOf, type Level } from './finals';
 import { AbsenceReport, CERTS, Certificate, Cover, FINAL_CERTS, FinalCertificate, finalStyle, finalsOf, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass, full, section } from './RecordPapers';
-import { backup, byName, dayEvents, dayStars, lostNames, pastWeeks, restore, topRows, useStars, weekLabel, weekRows, weekStart, type StarEvent } from './stars';
+import { Podium } from './components/Stars';
+import { MAX_MISTAKES, backup, byName, copyText, lastEvent, rankingText, dayEvents, dayStars, lostNames, pastWeeks, restore, topRows, useStars, weekLabel, weekRows, weekStart, type StarEvent } from './stars';
 
-type Tab = 'day' | 'sheet' | 'reports' | 'set';
+type Tab = 'day' | 'sheet' | 'week' | 'reports' | 'set';
 type Report = 'full' | 'abs' | 'hw' | 'student' | 'cert' | 'final';
 type Update = (f: (d: RecordData) => RecordData) => void;
-const TABS: [Tab, string][] = [['sheet', 'الكشف'], ['day', 'الرصد اليومي'], ['reports', 'التقارير'], ['set', 'الإعدادات']];
+const TABS: [Tab, string][] = [['sheet', 'الكشف'], ['day', 'الرصد اليومي'], ['week', 'نجم الأسبوع'], ['reports', 'التقارير'], ['set', 'الإعدادات']];
 const REPORTS: [Report, string][] = [['full', 'التقرير الشامل'], ['abs', 'الغياب'], ['hw', 'الواجبات'], ['student', 'تقرير طالب'], ['cert', 'شهادات نجم الأسبوع'], ['final', 'الشهادات النهائية']];
 const PNAMES = ['الأولى', 'الثانية'] as const;
 const GIVEN = '1448-1';
@@ -62,11 +63,18 @@ function Fit({ children }: { children: ReactNode }) {
 }
 
 export function RecordApp() {
-  const { roster } = useRoster();
-  const { events, edit } = useStars();
+  const { roster, update: setRoster } = useRoster();
+  const { events, edit, add, undo } = useStars();
   const { data: d, update, failed } = useRecord();
-  const [tab, setTab] = useState<Tab>(location.hash === '#cert' ? 'reports' : 'sheet');
+  const [tab, setTab] = useState<Tab>(location.hash === '#cert' ? 'reports' : location.hash === '#week' ? 'week' : 'sheet');
   const [pick, setPick] = useState('');
+  /** شاشة نجم الأسبوع مفتوحة فوق الكشف: اللوحة أو المنصة أو العجلة أو سجل أو الفصول */
+  const [board, setBoard] = useState<string | null>(null);
+  useEffect(() => {
+    const on = (e: MessageEvent) => e.source === document.querySelector<HTMLIFrameElement>('.board')?.contentWindow && e.data === 'board:close' && setBoard(null);
+    window.addEventListener('message', on);
+    return () => window.removeEventListener('message', on);
+  }, []);
   const [report, setReport] = useState<Report>(location.hash === '#cert' ? 'cert' : 'full');
   const [certAt, setCertAt] = useState(0);
   const [shapes, setShapes] = useState(false);
@@ -151,9 +159,10 @@ export function RecordApp() {
     return (
       <div className="empty">
         <h1>كشف المتابعة</h1>
-        <p>لا توجد أسماء طلاب في هذا المتصفح. أضف الفصول من صفحة نجم الأسبوع، أو استرجع نسخة احتياطية.</p>
-        <a className="b main" href="stars.html">أضف الفصول</a>
+        <p>لا توجد أسماء طلاب في هذا المتصفح. أضف فصولك وأسماء الطلاب، أو استرجع نسخة احتياطية.</p>
+        <button className="b main" onClick={() => setBoard('classes')}>أضف الفصول</button>
         <Restore />
+        {board && <Board view={board} />}
       </div>
     );
 
@@ -162,6 +171,16 @@ export function RecordApp() {
   const weeks = [...new Set([now, weekStart(Date.now()), ...pastWeeks(events, c.id)])].sort((a, b) => b - a);
   const week = weeks.includes(certAt) ? certAt : now;
   const before = weeks.find((w) => w < week);
+  /** الشاشة تُفتح على الفصل المختار هنا */
+  const openBoard = (view: string) => {
+    try {
+      localStorage.setItem('stars:grade', c.gradeKey);
+    } catch {
+      /* تجاهل */
+    }
+    setRoster((r) => setGrade(r, c.gradeKey, (g) => ({ ...g, last: c.id })));
+    setBoard(view);
+  };
   const certDay = dayKey(week);
   const certNo = certWeek(d, certDay);
   const look = certStyle(d, c.gradeKey);
@@ -257,6 +276,20 @@ export function RecordApp() {
             </>
           )}
           {tab === 'day' && <Daily key={c.id} d={d} c={c} events={events} edit={edit} update={update} />}
+          {tab === 'week' && (
+            <Weekly
+              key={c.id}
+              c={c}
+              events={events}
+              week={week}
+              weeks={weeks}
+              onWeek={setCertAt}
+              onMark={(s, x) => add(c.id, s, x)}
+              onUndo={() => undo(c.id)}
+              onBoard={openBoard}
+              onCerts={() => { setReport('cert'); setTab('reports'); }}
+            />
+          )}
           {tab === 'reports' && (
             <>
               <div className="bar">
@@ -379,6 +412,7 @@ export function RecordApp() {
           )}
           {tab === 'set' && <Settings d={d} term={term} classes={classes} update={update} onSave={save} />}
         </main>
+        {board && <Board view={board} />}
         {more !== null && <MoreBox d={d} c={c} term={term} p={more} update={update} onClose={() => setMore(null)} />}
         {give && <GiveBox d={d} c={c} term={term} at={give} update={update} onClose={() => setGive(null)} />}
         {cell && <CellBox d={d} c={c} at={cell} update={update} onClose={() => setCell(null)} />}
@@ -403,6 +437,85 @@ export function RecordApp() {
           )}
         </div>
       )}
+    </>
+  );
+}
+
+const Board = ({ view }: { view: string }) => <iframe className="board" title="شاشة نجم الأسبوع" src={`stars.html#board/${view}`} allow="fullscreen; clipboard-write" />;
+
+/** نجم الأسبوع: أعمدة الفائزين مخفية ويُظهرها المعلم واحدًا واحدًا، وتحتها الطلاب لتسجيل الدرجات، ودرجاتهم وترتيبهم مخفية حتى يضغط */
+function Weekly({ c, events, week, weeks, onWeek, onMark, onUndo, onBoard, onCerts }: { c: PaperClass; events: StarEvent[]; week: number; weeks: number[]; onWeek: (w: number) => void; onMark: (s: string, d: 1 | -1) => void; onUndo: () => void; onBoard: (view: string) => void; onCerts: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const [shown, setShown] = useState(false);
+  // أسبوع آخر: يعود كل شيء مخفيًا
+  useEffect(() => setShown(false), [week]);
+  const live = weekStart(Date.now());
+  const rows = weekRows(events, c.id, c.students, week).sort((a, b) => a.rank - b.rank || byName(a.name, b.name));
+  const stars = topRows(rows).map((r) => r.name);
+  const list = shown ? rows : [...rows].sort((a, b) => byName(a.name, b.name));
+  const hid = (v: React.ReactNode) => (shown ? v : <span className="q">؟</span>);
+  const last = week === live ? lastEvent(events, c.id) : undefined;
+  const none = rows.every((r) => !r.total && !r.mistakes && !r.absences);
+  return (
+    <>
+      <div className="bar">
+        <select aria-label="الأسبوع" value={week} onChange={(e) => onWeek(Number(e.target.value))}>
+          {weeks.map((w) => <option key={w} value={w}>{weekLabel(w)}{w === live ? ' (هذا الأسبوع)' : ''}</option>)}
+        </select>
+        <button
+          className="b"
+          disabled={!stars.length}
+          onClick={async () => {
+            if (!(await copyText(rankingText(rows, full(c))))) return;
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          }}
+        >
+          {copied ? 'نُسخ ✓' : 'انسخ أسماء النجوم'}
+        </button>
+        <button className="b" disabled={!stars.length} onClick={onCerts}>شهاداتهم</button>
+        <span className="sp" />
+        <button className="b main" onClick={() => onBoard(week === live ? 'now' : week === weekStart(live - 1) ? 'podium' : 'archive')}>اعرض على الشاشة</button>
+        <button className="b" onClick={() => onBoard('wheel')}>العجلة</button>
+        <button className="b" onClick={() => onBoard('kid')}>سجل الطالب</button>
+        <button className="b" onClick={() => onBoard('archive')}>سجل الأسابيع</button>
+        <button className="b" onClick={() => onBoard('classes')}>تعديل الفصول</button>
+      </div>
+      {none ? <p className="tip">لا درجات في هذا الأسبوع بعد.</p> : <div className="card"><Podium key={week} rows={rows} label={weekLabel(week)} soFar={week === live} inRecord /></div>}
+      <div className="bar">
+        <button className="b" aria-pressed={shown} onClick={() => setShown((x) => !x)}>{shown ? 'إخفاء الدرجات' : 'إظهار الدرجات'}</button>
+      </div>
+      <div className="card rank">
+        <table>
+          <thead>
+            <tr><th>المركز</th><th>الطالب</th><th>الدرجات</th><th>الإكسات</th><th>الغياب</th><th>المجموع</th>{week === live && <th>سجّل الآن</th>}</tr>
+          </thead>
+          <tbody>
+            {list.map((r) => (
+              <tr key={r.name} className={shown && stars.includes(r.name) ? 'star' : undefined}>
+                <td>{hid(r.total || r.mistakes ? num(r.rank) : '')}</td>
+                <th scope="row">{r.name}{shown && stars.includes(r.name) && <i title="من نجوم الأسبوع">★</i>}{shown && r.barred && <small>لا يدخل نجم الأسبوع</small>}</th>
+                <td>{hid(mark(r.stars))}</td>
+                <td>{hid(num(r.mistakes))}</td>
+                <td>{hid(num(r.absences))}</td>
+                <td><b>{hid(mark(r.total))}</b></td>
+                {week === live && (
+                  <td>
+                    {c.students.includes(r.name) && (
+                      <span className="bar">
+                        <button className="b" aria-label={`درجة لـ${r.name}`} onClick={() => onMark(r.name, 1)}><bdi dir="ltr">+{num(1)}</bdi></button>
+                        <button className="b x" aria-label={`إكس على ${r.name}`} onClick={() => onMark(r.name, -1)}>✖</button>
+                      </span>
+                    )}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {last && <div className="bar"><button className="b" onClick={onUndo}>تراجع عن آخر ضغطة ({last.d > 0 ? 'درجة' : last.d < 0 ? 'إكس' : 'غياب'}: {last.s})</button></div>}
+      <p className="tip">المجموع = الدرجات والواجبات − الإكسات − الغياب بلا عذر. النجوم أعلى خمسة، والمتعادلون معًا، ومن أخذ {num(MAX_MISTAKES)} إكسات لا يدخل. الأسبوع من الخميس إلى الأربعاء.</p>
     </>
   );
 }
@@ -573,7 +686,7 @@ function CellBox({ d, c, at, update, onClose }: { d: RecordData; c: PaperClass; 
         <table>
           <tbody>
             {line('الحضور', m.absent + m.excused ? `غياب ${num(m.absent)}، بعذر ${num(m.excused)}` : 'لم يغب', m.part.att)}
-            {line('المشاركة', m.turns === null ? `نجوم: ${num(m.stars)}` : m.turns ? `${mark(m.stars)} من ${num(m.turns)}` : m.stars ? `إضافية: ${mark(m.stars)}` : 'لم يأتِ دوره', m.part.part)}
+            {line('المشاركة', m.turns === null ? `درجات: ${num(m.stars)}` : m.turns ? `${mark(m.stars)} من ${num(m.turns)}` : m.stars ? `إضافية: ${mark(m.stars)}` : 'لم يأتِ دوره', m.part.part)}
             {line('الواجب', m.hw.length ? `${mark(m.hw.reduce((a, b) => a + b, 0))} من ${num(m.hw.length)}` : 'لم يُسجَّل واجب', m.part.hw)}
             {line('المهام', m.tasks.length ? m.tasks.map((t) => `${t.title} ${mark(t.got)}/${mark(t.out)}`).join('، ') : 'لا توجد مهمة', m.part.task)}
             <tr><th scope="row">الإكسات</th><td>{num(m.bad)}</td><td>{m.bad ? `تنقص ${mark(m.bad * d.rules.badCut)}` : ''}</td></tr>
@@ -764,7 +877,6 @@ const RULE: [keyof Rules, string, number][] = [
   ['part', 'وزن المشاركة', 10],
   ['hw', 'وزن الواجب', 10],
   ['task', 'وزن المهام', 10],
-  ['starsFull', 'النجوم للمشاركة الكاملة (الأسابيع القديمة)', 50],
   ['badCut', 'ما ينقصه كل إكس من درجة الأسبوع', 10],
   ['absCut', 'ما ينقصه كل غياب من الحضور (٠٫٥ يعني النصف)', 1],
 ];

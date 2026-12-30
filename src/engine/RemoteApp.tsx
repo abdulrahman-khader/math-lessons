@@ -12,7 +12,7 @@ import { NumBox } from './components/NumBox';
 import { PRESETS, SCALE_MAX, SCALE_MIN, SCALE_STEP } from './components/Timer';
 import { copyText, MAX_MISTAKES, rankingText, rankRows, topRows } from './stars';
 import { BUILD, remoteLink, type LinkStatus, type RemoteCmd, type RemoteState, type WheelMode } from './remote';
-import { IconBoard, IconNextRtl, IconPrevRtl, IconReset, IconStar, IconTimer } from './components/icons';
+import { IconBoard, IconMark, IconNextRtl, IconPrevRtl, IconReset, IconTimer } from './components/icons';
 import { RemoteChartCard } from './components/RemoteChartCard';
 import { RemoteFamilyCard } from './components/RemoteFamilyCard';
 import { RemoteWidgetCard } from './components/RemoteWidgetCard';
@@ -381,7 +381,7 @@ function RemoteRanking({ list, title }: { list: NonNullable<RemoteState['stars']
     <details className="rrank">
       <summary>الترتيب حتى الآن (لك وحدك)</summary>
       <button className="r2btn" onClick={copy}>
-        {copied ? 'نُسخ ✓' : 'نسخ أسماء النجوم'}
+        {copied ? 'نُسخ ✓' : 'نسخ نجوم الأسبوع'}
       </button>
       <ol>
         {top.map((r) => (
@@ -1287,7 +1287,7 @@ export function RemoteApp({ channel }: { channel: string }) {
             العجلة
           </button>
           <button onClick={() => setSheet('stars')}>
-            <IconStar />
+            <IconMark />
             الدرجات
           </button>
           <button onClick={() => openRecord(recTab)}>

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { classesOf, GRADES, setGrade, useRoster } from './classes';
 import { ClassesModal } from './components/Classes';
-import { IconFull, IconHome, IconStar, IconWheel } from './components/icons';
-import { StarCheer, StarsModal, type Cheer } from './components/Stars';
+import { IconFull, IconHome, IconMark, IconStar, IconWheel } from './components/icons';
+import { StarCheer, StarsModal, type Cheer, type Tab } from './components/Stars';
 import { WheelModal } from './components/Wheel';
 import { sBad, sStar } from './sound';
 import { absentToday, hadTurn, setStarPlace, useStars } from './stars';
@@ -20,9 +20,12 @@ function readGrade() {
 }
 
 /**
- * صفحة نجم الأسبوع من قائمة الدروس، دون فتح درس: الصف والفصل، ولوحة النجوم، والعجلة، وتعديل الفصول.
- * النجوم والفصول هي نفسها التي في الدروس (التخزين واحد للموقع كله).
+ * شاشة نجم الأسبوع التي تُفتح من الكشف وتُعرض أمام الطلاب: اللوحة والمنصة والعجلة والسجلات وتعديل الفصول.
+ * الدرجات والفصول هي نفسها التي في الدروس (التخزين واحد للموقع كله). ما يُفتح أولًا يأتي بعد #board/
  */
+const VIEW = location.hash.split('/')[1] ?? '';
+const TAB = (['week', 'now', 'podium', 'archive', 'log', 'kid'] as const).find((t) => t === VIEW) as Tab | undefined;
+const INSIDE = window.parent !== window;
 export function StarsApp() {
   const [grade, setGradeK] = useState(readGrade);
   const { roster, update } = useRoster();
@@ -32,9 +35,9 @@ export function StarsApp() {
   const { events, picks, add, pick, drop, edit, undo } = useStars();
   const [cheer, setCheer] = useState<Cheer | null>(null);
   const endCheer = useCallback(() => setCheer(null), []);
-  const [starsOpen, setStarsOpen] = useState(true);
-  const [wheelOpen, setWheelOpen] = useState(false);
-  const [classesOpen, setClassesOpen] = useState(false);
+  const [starsOpen, setStarsOpen] = useState(VIEW !== 'wheel');
+  const [wheelOpen, setWheelOpen] = useState(VIEW === 'wheel');
+  const [classesOpen, setClassesOpen] = useState(VIEW === 'classes');
   const [names, setNames] = useState('');
   const [scale, setScale] = useState(1);
 
@@ -46,7 +49,7 @@ export function StarsApp() {
   }, []);
   useEffect(() => {
     document.title = 'نجم الأسبوع';
-    setStarPlace('صفحة النجوم');
+    setStarPlace('الكشف');
   }, []);
 
   const chooseGrade = (g: string) => {
@@ -82,9 +85,17 @@ export function StarsApp() {
     <div id="app" data-page="stars" data-design="v2">
       <div id="stage" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
         <header id="hdr">
-          <a className="ib" href="./" aria-label="قائمة الدروس">
+          <a
+            className="ib"
+            href="record.html#week"
+            onClick={(e) => {
+              if (!INSIDE) return;
+              e.preventDefault();
+              window.parent.postMessage('board:close', '*');
+            }}
+          >
             <IconHome />
-            <span className="lbl">الدروس</span>
+            <span className="lbl">رجوع إلى الكشف</span>
           </a>
           <div className="ttl">
             <b>نجم الأسبوع</b>
@@ -93,7 +104,7 @@ export function StarsApp() {
           <span className="sp" />
           <div className="tools">
             <button className={'ib' + (starsOpen ? ' on' : '')} onClick={() => setStarsOpen(true)}>
-              <IconStar />
+              <IconMark />
               <span className="lbl">الدرجات</span>
             </button>
             <button className={'ib' + (wheelOpen ? ' on' : '')} onClick={() => setWheelOpen(true)}>
@@ -133,6 +144,7 @@ export function StarsApp() {
           )}
           <StarsModal
             open={starsOpen}
+            start={TAB}
             onClose={() => setStarsOpen(false)}
             klass={klass}
             events={events}

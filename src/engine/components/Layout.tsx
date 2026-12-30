@@ -125,7 +125,7 @@ export function Winner({ cap = 'نتيجة الفرق اليوم' }: { cap?: str
   let text = 'لم تُسجَّل نقاط بعد';
   if (mx > 0) {
     const ws = teamNames.filter((_, i) => i < nTeams && sc[i] === mx);
-    text = (ws.length > 1 ? 'تعادل: ' : 'الفائز: ') + ws.join(' و') + ` (${num(mx)} ★)`;
+    text = (ws.length > 1 ? 'تعادل: ' : 'الفائز: ') + ws.join(' و') + ` (النقاط: ${num(mx)})`;
   }
   return (
     <Card kind="rule" cap={cap}>

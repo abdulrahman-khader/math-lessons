@@ -7,6 +7,8 @@ import { IconStar } from './icons';
 
 interface Props {
   open: boolean;
+  /** ما تُفتح عليه؛ وإلا منصة الأسبوع الماضي يوم الخميس، ولوحة الأسبوع في غيره */
+  start?: Tab;
   onClose: () => void;
   klass: Klass | undefined;
   events: StarEvent[];
@@ -27,7 +29,7 @@ interface Props {
   req?: { n: number; a: 'podium' | 'next' };
 }
 
-type Tab = 'week' | 'now' | 'podium' | 'archive' | 'log' | 'kid';
+export type Tab = 'week' | 'now' | 'podium' | 'archive' | 'log' | 'kid';
 
 /** درجات المنصة من اليمين: الرابع، الثاني، الأول، الثالث، الخامس */
 
@@ -35,7 +37,7 @@ type Tab = 'week' | 'now' | 'podium' | 'archive' | 'log' | 'kid';
  * نجم الأسبوع: بطاقة لكل طالب بنجومه وإكساته ومجموعه أمام الطلاب، وزرّا ⭐ و✖.
  * يوم الخميس تُفتح على منصة نجوم الأسبوع الذي انتهى أمس.
  */
-export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, onEdit, onCheer, onStar, onUndo, onManage, noKlass = 'اختر فصلًا في الصفحة الأولى من الدرس، فتظهر بطاقات طلابه هنا.', req }: Props) {
+export function StarsModal({ open, start, onClose, klass, events, picks = [], onDrop, onEdit, onCheer, onStar, onUndo, onManage, noKlass = 'اختر فصلًا في الصفحة الأولى من الدرس، فتظهر بطاقات طلابه هنا.', req }: Props) {
   const [tab, setTab] = useState<Tab>('week');
   /** آخر بطاقة تغيّرت، لوميضها: ذهبي للنجمة وأحمر للإكس */
   const [flash, setFlash] = useState<{ name: string; d: 1 | -1; n: number } | null>(null);
@@ -52,13 +54,13 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
   const { roster } = useRoster();
   useEffect(() => {
     if (open) {
-      setTab(isThursday() ? 'podium' : 'week');
+      setTab(start ?? (isThursday() ? 'podium' : 'week'));
       setShown(false);
       setPer(1);
       setArch(-1);
       setKid(null);
     }
-  }, [open]);
+  }, [open, start]);
   // فصل آخر: لا يبقى طالب الفصل السابق مفتوحًا
   useEffect(() => setKid(null), [klass?.id]);
   /** يزداد مع كل «أظهر التالي» من الجوال، فتكشف المنصة المفتوحة مركزًا */
@@ -152,7 +154,7 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
               </button>
             )}
             <button className="btn" onClick={copyRanking}>
-              {copied === 'one' ? 'نُسخ ✓' : 'نسخ أسماء النجوم'}
+              {copied === 'one' ? 'نُسخ ✓' : 'نسخ نجوم الأسبوع'}
             </button>
             <button className="btn" onClick={copyAll}>
               {copied === 'all' ? 'نُسخ ✓' : copied === 'none' ? 'لا نجوم بعد' : 'نسخ نجوم كل الفصول'}
@@ -258,7 +260,7 @@ export function StarsModal({ open, onClose, klass, events, picks = [], onDrop, o
  * المتعادلون يقفون معًا على درجة واحدة (فقد يصيرون ستة أو سبعة)، والدرجة التي لا أحد عليها لا تُرسم.
  * للتقديم تبدأ مخفية، وتُكشف المراكز واحدًا واحدًا من الخامس إلى الأول (الزر، أو المسافة، أو الجوال).
  */
-function Podium({ rows, label, soFar = false, next = 0 }: { rows: StarRow[]; label: string; soFar?: boolean; next?: number }) {
+export function Podium({ rows, label, soFar = false, next = 0, inRecord = false }: { rows: StarRow[]; label: string; soFar?: boolean; next?: number; /** داخل صفحة الكشف: بلا مفاتيح (لوحة المفاتيح للكتابة فيها) ولا رابط الشهادات */ inRecord?: boolean }) {
   const top = topRows(rows);
   /** عمود لكل طالب: الأول في الوسط، ثم يمينه ويساره بالتناوب (المتعادلون أعمدة متجاورة بالارتفاع نفسه) */
   const cols: { r: StarRow; i: number }[] = [];
@@ -279,6 +281,7 @@ function Podium({ rows, label, soFar = false, next = 0 }: { rows: StarRow[]; lab
     lastNext.current = next;
   }, [next]);
   useEffect(() => {
+    if (inRecord) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Space' || e.key === 'ArrowLeft' || e.key === 'Enter') {
         e.preventDefault();
@@ -287,7 +290,7 @@ function Podium({ rows, label, soFar = false, next = 0 }: { rows: StarRow[]; lab
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [top.length]);
+  }, [top.length, inRecord]);
 
   if (!top.length) return <p className="sempty">لا نجوم في أسبوع {label}.</p>;
   const isShown = (i: number) => i >= top.length - shown;
@@ -306,7 +309,7 @@ function Podium({ rows, label, soFar = false, next = 0 }: { rows: StarRow[]; lab
         <button className="btn" disabled={all} onClick={() => setShown(top.length)}>
           أظهر الكل
         </button>
-        {!soFar && (
+        {!soFar && !inRecord && (
           <a className="btn" href="record.html#cert" target="_blank" rel="noopener">
             شهادات نجم الأسبوع
           </a>
@@ -504,14 +507,14 @@ function History({ events, klass, weeks, onOpen }: { events: StarEvent[]; klass:
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([backup()], { type: 'application/json' }));
     const d = new Date();
-    a.download = `نجوم-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}.json`;
+    a.download = `درجات-${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
   const load = async (f: File | undefined) => {
     if (!f) return;
     const n = restore(await f.text());
-    if (n === null) setMsg('هذا الملف ليس نسخة نجوم.');
+    if (n === null) setMsg('هذا الملف ليس نسخة من الدرجات.');
     else {
       setMsg(n ? `استُرجع ${presses(n)}.` : 'كل ما في النسخة موجود هنا من قبل.');
       if (n) setTimeout(() => location.reload(), 900);
@@ -532,7 +535,7 @@ function History({ events, klass, weeks, onOpen }: { events: StarEvent[]; klass:
       </div>
       {msg && <p className="swk">{msg}</p>}
       {!weeks.length ? (
-        <p className="sempty">لا أسابيع سابقة بعد: تظهر هنا بعد أول أسبوع فيه نجوم.</p>
+        <p className="sempty">لا أسابيع سابقة بعد: تظهر هنا بعد أول أسبوع فيه درجات.</p>
       ) : (
         <div className="shcols">
           <ol className="sweeks">

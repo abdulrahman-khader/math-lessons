@@ -12,5 +12,6 @@ import './styles/core.css';
 import './styles/v2.css';
 import { StarsApp } from './StarsApp';
 
-// صفحة نجم الأسبوع (dist/stars.html): تُفتح من قائمة الدروس دون درس
-createRoot(document.getElementById('root')!).render(<StarsApp />);
+// شاشة نجم الأسبوع (dist/stars.html): يفتحها الكشف داخله (#board/…). ومن فتح رابطها القديم ينتقل إلى الكشف
+if (location.hash.startsWith('#board')) createRoot(document.getElementById('root')!).render(<StarsApp />);
+else location.replace('record.html#week');

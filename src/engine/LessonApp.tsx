@@ -843,7 +843,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
                     −
                   </button>
                   <span className="tn">
-                    {st.names[i]} <IconStar /> {num(st.scores[i])}
+                    {st.names[i]}: {num(st.scores[i])}
                   </span>
                   <button aria-label="إضافة نقطة" onClick={() => addScore(i, 1)}>
                     +

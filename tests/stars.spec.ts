@@ -232,8 +232,8 @@ test('صفحة نجم الأسبوع من قائمة الدروس: الصف وا
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(pathToFileURL(path.join(dist, 'index.html')).href);
-  await expect(page.locator('a.stars').first()).toHaveAttribute('href', 'stars.html');
-  await page.goto(pathToFileURL(path.join(dist, 'stars.html')).href);
+  await expect(page.locator('a.stars').first()).toHaveAttribute('href', 'record.html');
+  await page.goto(pathToFileURL(path.join(dist, 'stars.html')).href + '#board');
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem('classes', JSON.stringify({ grades: { g2: { last: 'k1', classes: [{ id: 'k1', name: 'الفصل الأول', students: ['محمد', 'أحمد'], team: {} }] }, g4: { classes: [{ id: 'k4', name: 'رابع أ', students: ['سعد'], team: {} }] } } }));
@@ -345,7 +345,7 @@ test('نسخ أسماء النجوم: اسم الفصل ثم نجوم الأسب
   await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
   for (let i = 0; i < 2; i++) await box.locator('[aria-label="درجة لـخالد"]').click();
   await box.locator('[aria-label="درجة لـمحمد"]').click();
-  await box.getByRole('button', { name: 'نسخ أسماء النجوم' }).click();
+  await box.getByRole('button', { name: 'نسخ نجوم الأسبوع' }).click();
   await expect(box.getByRole('button', { name: 'نُسخ ✓' })).toBeVisible();
   const text = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
   expect(text).toBe('الفصل الأول\nخالد\nمحمد');
@@ -482,7 +482,7 @@ test('الصوت: نقرات العجلة وفانفار النجمة تُعزف
 
 test('نسخ كل الفصول بضغطة: النجوم من اللوحة، والأسماء من تعديل الفصول، ولا يظهر الصف الخامس ولا الثالث المتوسط', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto(pathToFileURL(path.join(dist, 'stars.html')).href);
+  await page.goto(pathToFileURL(path.join(dist, 'stars.html')).href + '#board');
   await page.evaluate(() => {
     localStorage.clear();
     const k = (id: string, name: string, students: string[]) => ({ id, name, students, team: {} });
@@ -544,7 +544,7 @@ test('سجل الطالب: كل أسبوع وحده، ثم أيام الأسبو
   await page.setViewportSize({ width: 1600, height: 900 });
   // الثلاثاء ١٥ ديسمبر ٢٠٢٦
   await page.clock.setFixedTime(new Date(2026, 11, 15, 10));
-  await page.goto(pathToFileURL(path.join(dist, 'stars.html')).href);
+  await page.goto(pathToFileURL(path.join(dist, 'stars.html')).href + '#board');
   await page.evaluate(
     ([sun, mon, old]) => {
       localStorage.clear();
@@ -583,7 +583,7 @@ test('سجل الطالب: كل أسبوع وحده، ثم أيام الأسبو
 test('سجل الطالب: إضافة عدد من النجوم ليوم، ومسح غلطة، والتراجع', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.clock.setFixedTime(new Date(2026, 11, 15, 10));
-  await page.goto(pathToFileURL(path.join(dist, 'stars.html')).href);
+  await page.goto(pathToFileURL(path.join(dist, 'stars.html')).href + '#board');
   await page.evaluate((mon) => {
     localStorage.clear();
     localStorage.setItem('classes', JSON.stringify({ grades: { g4: { last: 'a', classes: [{ id: 'a', name: 'فصل ١', students: ['سعد', 'فهد'], team: {} }] } } }));

@@ -62,6 +62,13 @@ export interface Bonus {
   n: number;
   why: string;
 }
+/** [قبل الزيادة، بعدها]؛ null قبلها: لم يكتب المعلم مجموعًا، فهو من حساب الأسابيع */
+type Was = [number | null, number];
+export interface Plus {
+  work: number;
+  exam: number;
+  was: { flat: Record<string, Was>; exam: Record<string, Was> };
+}
 export interface RecordData {
   v: 1;
   school: School;
@@ -94,6 +101,8 @@ export interface RecordData {
   closed: Record<string, string>;
   /** أعمال السنة كتبها المعلم مجموعًا واحدًا (للكل أو لطالب): ترم|فترة|فصل|طالب. تُقسم على مربعات الكشف العشرة */
   flat: Record<string, number>;
+  /** «زِد الجميع»: ما زِيد، ودرجات كل طالب قبله وبعده حتى يمكن إلغاؤه: ترم|فترة|فصل */
+  plus?: Record<string, Plus>;
   /** آخر نسخة احتياطية */
   saved?: number;
 }
@@ -576,4 +585,43 @@ export function applyRecord(d: RecordData, c: RecordCmd, k: string, day: string,
     default:
       return d;
   }
+}
+
+/**
+ * يزيد درجات كل الطلاب في فترة: أعمال السنة حتى ٤٠ والتحريري حتى ٢٠. من لا درجة له لا يُزاد،
+ * فلا تصير الزيادة درجة اختبار لمن لم يختبر.
+ */
+export function addToAll(d: RecordData, key: string, rows: Period['rows'], students: string[], more: { work: number; exam: number }): RecordData {
+  const old = d.plus?.[key];
+  const plus: Plus = { work: (old?.work ?? 0) + more.work, exam: (old?.exam ?? 0) + more.exam, was: { flat: { ...old?.was.flat }, exam: { ...old?.was.exam } } };
+  const next = { ...d, flat: { ...d.flat }, exam: { ...d.exam } };
+  const add = (f: 'flat' | 'exam', s: string, now: number | null, n: number, max: number) => {
+    if (!n || now === null) return;
+    const id = `${key}|${s}`;
+    const v = half(Math.min(max, now + n));
+    const w = plus.was[f][s];
+    const typed = (d[f][id] as number | undefined) ?? null;
+    // درجة غيّرها المعلم بعد زيادة سابقة: هي الأصل الذي يُرجع إليه
+    plus.was[f][s] = [w && w[1] === typed ? w[0] : typed, v];
+    next[f][id] = v;
+  };
+  for (const s of students) {
+    add('flat', s, rows[s].work, more.work, WORK);
+    add('exam', s, rows[s].exam, more.exam, EXAM);
+  }
+  return { ...next, plus: { ...d.plus, [key]: plus } };
+}
+/** يرجع الدرجات كما كانت قبل الزيادة، ويترك ما غيّره المعلم بيده بعدها */
+export function undoAdd(d: RecordData, key: string): RecordData {
+  const p = d.plus?.[key];
+  if (!p) return d;
+  const next = { ...d, flat: { ...d.flat }, exam: { ...d.exam }, plus: put(d.plus!, key, undefined) };
+  for (const f of ['flat', 'exam'] as const)
+    for (const [s, [before, after]] of Object.entries(p.was[f])) {
+      const id = `${key}|${s}`;
+      if (next[f][id] !== after) continue;
+      if (before === null) delete next[f][id];
+      else next[f][id] = before;
+    }
+  return next;
 }

@@ -126,6 +126,58 @@ test('أعطِ الكل ٤٠: ٤ في كل مربع لكل طالب، وتُسج
   expect(errors).toEqual([]);
 });
 
+test('زِد الجميع: يزيد أعمال السنة والاختبار حتى الحد الأعلى، ومن لا اختبار له لا يُزاد، والإلغاء يرجع كما كان', async ({ page }) => {
+  const errors = await open(page);
+  const cell = (n: string, k: string) => row(page, n).locator(k).first();
+  const more = () => page.getByRole('button', { name: 'زِد الجميع، الفترة الأولى' }).click();
+  const work = page.getByLabel('كم تزيد في أعمال السنة؟');
+  const exam = page.getByLabel('كم تزيد في الاختبار؟');
+  const apply = page.getByRole('button', { name: 'زِد الجميع', exact: true });
+  await more();
+  await expect(work).toBeDisabled();
+  await expect(exam).toBeDisabled();
+  await expect(apply).toBeDisabled();
+  await page.getByRole('button', { name: 'إلغاء', exact: true }).click();
+
+  await page.getByRole('button', { name: 'أعطِ الكل درجة، الفترة الأولى' }).click();
+  await page.locator('.cellbox input').fill('35');
+  await page.getByRole('button', { name: 'أعطِ الكل', exact: true }).click();
+  await page.getByRole('button', { name: 'أعمال السنة باسم، الفترة الأولى' }).click();
+  await page.locator('.cellbox input').fill('39');
+  await page.getByRole('button', { name: 'احفظ' }).click();
+  for (const [n, v] of [['أحمد', '15'], ['باسم', '19.5']]) {
+    await page.getByLabel(`تحريري ${n}، الفترة الأولى`).fill(v);
+    await page.getByLabel(`تحريري ${n}، الفترة الأولى`).press('Enter');
+  }
+  await more();
+  await exam.fill('25');
+  await expect(apply).toBeDisabled();
+  await work.fill('2');
+  await exam.fill('1.5');
+  await apply.click();
+  await expect(cell('أحمد', '.sum')).toHaveText('٣٧');
+  await expect(cell('أحمد', '.tot')).toHaveText('٥٣٫٥');
+  await expect(cell('باسم', '.tot')).toHaveText('٦٠');
+  await expect(cell('خالد', '.sum')).toHaveText('٣٧');
+  await expect(page.getByLabel('تحريري خالد، الفترة الأولى')).toHaveValue('');
+  // زيادة ثانية تُضاف، ثم درجة غيّرها المعلم بيده تبقى بعد الإلغاء
+  await more();
+  await work.fill('١');
+  await apply.click();
+  await expect(cell('أحمد', '.sum')).toHaveText('٣٨');
+  await page.getByRole('button', { name: 'أعمال السنة خالد، الفترة الأولى' }).click();
+  await page.locator('.cellbox input').fill('30');
+  await page.getByRole('button', { name: 'احفظ' }).click();
+  await page.reload();
+  await more();
+  await expect(page.getByText(/^زِدتَ من قبل/)).toContainText('أعمال السنة ٣، الاختبار ١٫٥');
+  await page.getByRole('button', { name: 'ألغِ الزيادة السابقة' }).click();
+  await expect(cell('أحمد', '.tot')).toHaveText('٥٠');
+  await expect(cell('باسم', '.tot')).toHaveText('٥٨٫٥');
+  await expect(cell('خالد', '.sum')).toHaveText('٣٠');
+  expect(errors).toEqual([]);
+});
+
 test('الرصد اليومي: غياب بعذر وواجب ودرجة، وتظهر في التقارير', async ({ page }) => {
   const errors = await open(page);
   await page.getByRole('button', { name: 'الرصد اليومي' }).click();

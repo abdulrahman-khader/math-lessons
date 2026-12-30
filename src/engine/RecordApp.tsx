@@ -4,7 +4,7 @@ import { NumBox } from './components/NumBox';
 import { digits, num } from './digits';
 import { unseal, type Sealed } from './sealed';
 import term1 from './assets/term1.sealed.txt?raw';
-import { EXAM, TERM_WEEKS, WORK, addDays, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, newId, parseNum, certWeek, currentRecord, markGiven, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
+import { EXAM, TERM_WEEKS, WORK, addDays, addToAll, undoAdd, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, newId, parseNum, certWeek, currentRecord, markGiven, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
 import { CUTS, FULL, LEVELS, levelOf, type Level } from './finals';
 import { AbsenceReport, CERTS, Certificate, Cover, FINAL_CERTS, FinalCertificate, finalStyle, finalsOf, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass, full, section } from './RecordPapers';
 import { backup, byName, dayEvents, dayStars, lostNames, pastWeeks, restore, topRows, useStars, weekLabel, weekRows, weekStart, type StarEvent } from './stars';
@@ -77,6 +77,7 @@ export function RecordApp() {
   const [chosen, setChosen] = useState<Record<string, string[]>>({});
   const [who, setWho] = useState('');
   const [cell, setCell] = useState<{ s: string; p: 0 | 1; week: string } | null>(null);
+  const [more, setMore] = useState<0 | 1 | null>(null);
   const [give, setGive] = useState<{ p: 0 | 1; s?: string } | null>(null);
   const [printing, setPrinting] = useState<'one' | 'all' | 'students' | 'certs' | 'finals' | null>(null);
   const term = d.terms.find((t) => t.id === d.cur)!;
@@ -233,7 +234,7 @@ export function RecordApp() {
           {tab === 'sheet' && (
             <>
               <div className="periods">
-                {([0, 1] as const).map((p) => <PeriodBox key={p} c={c} term={term} p={p} update={update} onGive={() => setGive({ p })} />)}
+                {([0, 1] as const).map((p) => <PeriodBox key={p} c={c} term={term} p={p} update={update} onGive={() => setGive({ p })} onMore={() => setMore(p)} />)}
                 <div className="prints">
                   <button className="b main" onClick={() => setPrinting('one')}>اطبع هذا الفصل</button>
                   <button className="b" onClick={() => setPrinting('all')}>اطبع السجل كاملًا</button>
@@ -378,6 +379,7 @@ export function RecordApp() {
           )}
           {tab === 'set' && <Settings d={d} term={term} classes={classes} update={update} onSave={save} />}
         </main>
+        {more !== null && <MoreBox d={d} c={c} term={term} p={more} update={update} onClose={() => setMore(null)} />}
         {give && <GiveBox d={d} c={c} term={term} at={give} update={update} onClose={() => setGive(null)} />}
         {cell && <CellBox d={d} c={c} at={cell} update={update} onClose={() => setCell(null)} />}
       </div>
@@ -406,7 +408,7 @@ export function RecordApp() {
 }
 
 /** حال الفترة وزر «سجّل الفترة»: يحسب أعمال السنة من ٤٠ لكل طالب على ما رُصد، ويبقى الاختبار للمعلم */
-function PeriodBox({ c, term, p, update, onGive }: { c: PaperClass; term: Term; p: 0 | 1; update: Update; onGive: () => void }) {
+function PeriodBox({ c, term, p, update, onGive, onMore }: { c: PaperClass; term: Term; p: 0 | 1; update: Update; onGive: () => void; onMore: () => void }) {
   const per = c.periods[p];
   const id = `${term.id}|${p}|${c.id}`;
   const today = dayKey(Date.now());
@@ -437,8 +439,60 @@ function PeriodBox({ c, term, p, update, onGive }: { c: PaperClass; term: Term; 
       <span className="bar">
         {per.closed ? <button className="b" onClick={open}>إلغاء التسجيل</button> : <button className="b main" disabled={!on} onClick={close}>سجّل الفترة {PNAMES[p]}</button>}
         <button className="b" aria-label={`أعطِ الكل درجة، الفترة ${PNAMES[p]}`} onClick={onGive}>أعطِ الكل درجة</button>
+        <button className="b" aria-label={`زِد الجميع، الفترة ${PNAMES[p]}`} onClick={onMore}>زِد الجميع</button>
       </span>
     </section>
+  );
+}
+
+/** زيادة على درجة كل طالب في أعمال السنة أو الاختبار، ولا يتجاوز أحد الحد الأعلى */
+function MoreBox({ d, c, term, p, update, onClose }: { d: RecordData; c: PaperClass; term: Term; p: 0 | 1; update: Update; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => ref.current?.showModal(), []);
+  const key = `${term.id}|${p}|${c.id}`;
+  const per = c.periods[p];
+  const [text, setText] = useState({ work: '', exam: '' });
+  const old = d.plus?.[key];
+  const fields = ([['work', 'أعمال السنة', WORK], ['exam', 'الاختبار', EXAM]] as const).map(([f, name, max]) => {
+    const v = text[f].trim() ? parseNum(text[f]) : 0;
+    const got = c.students.map((s) => per.rows[s][f]).filter((x) => x !== null);
+    const lock = f === 'work' && !per.closed ? `سجّل الفترة ${PNAMES[p]} أولًا، ثم زِد أعمال السنة.` : !got.length ? 'لم تُكتب درجات الاختبار بعد.' : '';
+    const n = v === null ? 0 : half(v);
+    const top = n ? got.filter((x) => x + n >= max).length : 0;
+    return { f, name, max, lock, n, ok: v !== null && v <= max, top, none: c.students.length - got.length };
+  });
+  const [work, exam] = fields;
+  const ready = fields.every((x) => x.ok) && work.n + exam.n > 0;
+  return (
+    <dialog ref={ref} className="cellbox" onClose={onClose} onClick={(e) => e.target === e.currentTarget && ref.current?.close()}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!ready) return;
+          update((x) => addToAll(x, key, per.rows, c.students, { work: work.n, exam: exam.n }));
+          ref.current?.close();
+        }}
+      >
+        <h2>زيادة لكل طلاب {full(c)}، الفترة {PNAMES[p]}</h2>
+        {fields.map((x) => (
+          <div key={x.f}>
+            <label className="fld">
+              كم تزيد في {x.name}؟
+              <input className={'numbox' + (x.ok ? '' : ' bad')} aria-invalid={!x.ok} inputMode="decimal" autoComplete="off" placeholder="٠" disabled={!!x.lock} value={text[x.f]} onChange={(e) => setText({ ...text, [x.f]: digits(e.target.value) })} />
+            </label>
+            <p>
+              {x.lock || (!x.ok ? `اكتب رقمًا من ٠ إلى ${num(x.max)}.` : `لا تتجاوز الدرجة ${num(x.max)}.${x.top ? ` من يصل إليها: ${num(x.top)} من ${num(c.students.length)}.` : ''}${x.none ? ` بلا درجة فلا يُزاد: ${num(x.none)}.` : ''}`)}
+            </p>
+          </div>
+        ))}
+        {old && <p>زِدتَ من قبل: {[old.work && `أعمال السنة ${mark(old.work)}`, old.exam && `الاختبار ${mark(old.exam)}`].filter(Boolean).join('، ')}. والزيادة الجديدة تُضاف إليها.</p>}
+        <div className="bar">
+          <button className="b main" disabled={!ready}>زِد الجميع</button>
+          {old && <button className="b" type="button" onClick={() => { update((x) => undoAdd(x, key)); ref.current?.close(); }}>ألغِ الزيادة السابقة</button>}
+          <button className="b" type="button" onClick={() => ref.current?.close()}>إلغاء</button>
+        </div>
+      </form>
+    </dialog>
   );
 }
 

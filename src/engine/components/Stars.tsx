@@ -302,7 +302,7 @@ export function Podium({ rows, label, soFar = false, next = 0, inRecord = false 
     <div className="podium">
       <div className="crow">
         <p className="swk">
-          {soFar ? 'الترتيب حتى الآن، ويتغيّر حتى الأربعاء' : 'نجوم أسبوع'} {label} — {num(top.length)} {top.length > 10 ? 'نجمًا' : 'نجوم'}
+          {inRecord ? (soFar ? 'أفضل الطلاب هذا الأسبوع' : 'أفضل طلاب الأسبوع') : <>{soFar ? 'الترتيب حتى الآن، ويتغيّر حتى الأربعاء' : 'نجوم أسبوع'} {label} — {num(top.length)} {top.length > 10 ? 'نجمًا' : 'نجوم'}</>}
         </p>
         <span className="sp" />
         <button className="btn primary" disabled={all} onClick={reveal}>
@@ -325,9 +325,6 @@ export function Podium({ rows, label, soFar = false, next = 0, inRecord = false 
               {isShown(i) ? (
                 <span className="pwho">
                   <b>{r.name}</b>
-                  <small>
-                    المجموع {num(r.total)} — ✓ {num(r.stars)} ✖ {num(r.mistakes)}
-                  </small>
                 </span>
               ) : (
                 <span className="pwho hidden" aria-label="لم يظهر بعد">

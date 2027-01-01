@@ -38,7 +38,7 @@ export function StarsApp() {
   const endCheer = useCallback(() => setCheer(null), []);
   const [starsOpen, setStarsOpen] = useState(VIEW !== 'wheel');
   const [wheelOpen, setWheelOpen] = useState(VIEW === 'wheel');
-  const [classesOpen, setClassesOpen] = useState(VIEW === 'classes');
+  const [classesOpen, setClassesOpen] = useState(false);
   const [names, setNames] = useState('');
   const [scale, setScale] = useState(1);
 
@@ -81,6 +81,16 @@ export function StarsApp() {
     if (document.fullscreenElement) document.exitFullscreen?.();
     else document.documentElement.requestFullscreen?.().catch(() => {});
   };
+
+  // الكشف يفتح نافذة الفصول وحدها، وإغلاقها يرجع إليه
+  if (VIEW === 'classes')
+    return (
+      <div id="app" data-page="stars" data-design="v2">
+        <div id="stage" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
+          <ClassesModal open onClose={() => (INSIDE ? window.parent.postMessage('board:close', '*') : location.replace('record.html'))} grade={grade} roster={roster} update={update} />
+        </div>
+      </div>
+    );
 
   return (
     <div id="app" data-page="stars" data-design="v2">

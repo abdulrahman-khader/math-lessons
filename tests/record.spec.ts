@@ -443,7 +443,7 @@ test('الشهادة النهائية: أربعة مستويات من مجموع
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('record')!).finals.level)).toEqual({});
 });
 
-test('نجم الأسبوع داخل الكشف: الترتيب بالدرجات، والتسجيل منه، والشاشة والعجلة تُفتحان وتُغلقان فيه', async ({ page }) => {
+test('نجم الأسبوع داخل الكشف: أفضل الطلاب يظهرون واحدًا واحدًا بلا درجات، والفصول تُعدَّل من الإعدادات', async ({ page }) => {
   const errors = await open(page);
   // الأحد ٢٧ ديسمبر: أسبوعه من الخميس ٢٤
   await page.evaluate((t) => {
@@ -453,47 +453,29 @@ test('نجم الأسبوع داخل الكشف: الترتيب بالدرجات
   }, at('2026-12-27') - 3600_000);
   await page.goto(url + '#week');
   await page.reload();
-  const row = (s: string) => page.locator('.rank tbody tr', { hasText: s });
-  const names = () => page.locator('.rank tbody th').evaluateAll((l) => l.map((x) => x.firstChild!.textContent));
-  // الأعمدة والدرجات مخفية حتى يضغط المعلم: لا اسم فائز ولا مركز
+  // الأعمدة مخفية حتى يضغط المعلم، ولا درجة ولا قائمة طلاب في الصفحة
   const pod = page.locator('.podium');
   await expect(pod.locator('.pstep')).toHaveCount(2);
   await expect(pod.locator('.pwho.hidden')).toHaveCount(2);
-  expect(await names()).toEqual(['أحمد', 'باسم', 'خالد']);
-  await expect(page.locator('.rank .star')).toHaveCount(0);
-  await expect(row('خالد').locator('.q')).toHaveCount(5);
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '.hidden.png' });
+  await expect(page.locator('main')).not.toContainText('خالد');
   await pod.getByRole('button', { name: 'ابدأ من المركز الأخير' }).click();
   await expect(pod.locator('.pwho.hidden')).toHaveCount(1);
   await pod.getByRole('button', { name: 'أظهر التالي' }).click();
   await expect(pod.locator('.pwho.hidden')).toHaveCount(0);
-  await page.getByRole('button', { name: 'إظهار الدرجات' }).click();
-  expect(await names()).toEqual(['باسم', 'خالد', 'أحمد']);
-  await expect(page.locator('.rank .star')).toHaveCount(2);
-  await expect(row('باسم').locator('td').first()).toHaveText('١');
-  await expect(row('خالد').locator('td').first()).toHaveText('١');
-  await expect(row('أحمد')).toContainText('لا يدخل نجم الأسبوع');
-  await page.getByRole('button', { name: 'درجة لـخالد' }).click();
-  await expect(page.locator('.rank tbody th').first()).toContainText('خالد');
-  await expect(row('خالد').locator('b')).toHaveText('٣');
-  await page.getByRole('button', { name: /تراجع عن آخر ضغطة/ }).click();
-  await expect(row('خالد').locator('b')).toHaveText('٢');
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '.week.png' });
+  await expect(pod.locator('.pstep.p1')).toHaveCount(2); // متعادلان على المركز الأول
+  await expect(pod).not.toContainText('أحمد'); // ثلاثة إكسات
+  expect((await pod.locator('.pwho').allInnerTexts()).sort()).toEqual(['باسم', 'خالد']);
+  for (const x of ['المجموع', 'العجلة', 'سجل']) await expect(page.locator('main')).not.toContainText(x);
   expect(await page.locator('body').innerText()).not.toMatch(/[0-9]/);
-  // الشاشة فوق الكشف، ودرجة منها تصل إلى الترتيب
-  const board = page.frameLocator('.board');
-  await page.getByRole('button', { name: 'اعرض على الشاشة' }).click();
-  await expect(board.locator('.sbox')).toContainText('الترتيب حتى الآن');
-  await board.getByRole('button', { name: 'هذا الأسبوع' }).click();
-  await board.locator('[aria-label="درجة لـباسم"]').click();
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '.board.png' });
-  await expect(board.locator('.cheer')).toHaveCount(0, { timeout: 8000 });
-  await board.getByRole('link', { name: 'رجوع إلى الكشف' }).click();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '.week.png' });
+  // الفصول من الإعدادات، وإغلاقها يرجع إلى الكشف
+  await page.getByRole('button', { name: 'الإعدادات' }).click();
+  await page.getByRole('button', { name: 'تعديل الفصول' }).click();
+  const names = page.frameLocator('.board');
+  await expect(names.locator('textarea')).toHaveValue(/خالد/);
+  await names.locator('.modal .btn.primary').last().click();
   await expect(page.locator('.board')).toHaveCount(0);
-  await expect(row('باسم').locator('b')).toHaveText('٣');
-  await page.getByRole('button', { name: 'العجلة' }).click();
-  await expect(board.locator('.wheel2 canvas')).toBeVisible();
-  await board.getByRole('link', { name: 'رجوع إلى الكشف' }).click({ force: true });
+  await page.getByRole('button', { name: 'نجم الأسبوع', exact: true }).click();
   await page.getByRole('button', { name: 'شهاداتهم' }).click();
   await expect(page.getByRole('button', { name: 'شهادات نجم الأسبوع' })).toHaveAttribute('aria-pressed', 'true');
   await page.setViewportSize({ width: 375, height: 700 });
@@ -506,7 +488,7 @@ test('رابط صفحة نجم الأسبوع القديم ينتقل إلى ا�
   await open(page);
   await page.goto(url.replace('record.html', 'stars.html'));
   await expect(page).toHaveURL(/record\.html#week$/);
-  await expect(page.locator('.rank')).toBeVisible();
+  await expect(page.getByLabel('الأسبوع', { exact: true })).toBeVisible();
 });
 
 test('الفصلان الدراسيان لا يختلطان: الكشف ينتقل للثاني وحده، ولكل فصل أسابيعه ودروسه', async ({ page }) => {
@@ -529,21 +511,10 @@ test('الفصلان الدراسيان لا يختلطان: الكشف ينتق
   await page.getByRole('button', { name: 'نجم الأسبوع', exact: true }).click();
   const opts = () => page.getByLabel('الأسبوع', { exact: true }).locator('option').allTextContents();
   expect(await opts()).toHaveLength(2);
-  const board = page.frameLocator('.board');
-  const weeks = async () => {
-    await page.getByRole('button', { name: 'سجل الأسابيع' }).click();
-    await expect(board.locator('.sweeks button').first()).toBeVisible();
-    const n = await board.locator('.sweeks button').count();
-    await board.getByRole('link', { name: 'رجوع إلى الكشف' }).click();
-    return n;
-  };
-  expect(await weeks()).toBe(1);
   // الفصل الأول: أسابيعه ودرجاته كما هي، بلا تسجيل في أسبوع مضى
   await terms.getByRole('button', { name: 'الأول' }).click();
   expect(await opts()).toHaveLength(2);
   expect((await opts()).join()).not.toContain('هذا الأسبوع');
-  await expect(page.getByText('سجّل الآن')).toHaveCount(0);
-  expect(await weeks()).toBe(2);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('record')!).exam)).toEqual({ 't|0|a|باسم': 17 });
   await page.reload();
   await expect(terms.getByRole('button', { name: 'الثاني' })).toHaveAttribute('aria-pressed', 'true'); // كل فتح على الفصل الحالي، بلا تحويل

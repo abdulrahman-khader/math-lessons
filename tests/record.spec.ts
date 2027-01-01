@@ -508,3 +508,57 @@ test('رابط صفحة نجم الأسبوع القديم ينتقل إلى ا�
   await expect(page).toHaveURL(/record\.html#week$/);
   await expect(page.locator('.rank')).toBeVisible();
 });
+
+test('الفصلان الدراسيان لا يختلطان: الكشف ينتقل للثاني وحده، ولكل فصل أسابيعه ودروسه', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.clock.setFixedTime(new Date('2027-01-26T09:00:00'));
+  const t2: Term = { id: 't2', name: 'الثاني', year: '', p: [{ from: '2027-01-17', to: '2027-04-01' }, { from: '2027-04-04', to: '2027-07-01' }] };
+  const d = data({ terms: [term, t2], exam: { 't|0|a|باسم': 17 }, flat: { 't|0|a|باسم': 40 }, closed: { 't|0|a': '2026-10-29' } });
+  const ev = ['2026-12-28', '2027-01-05', '2027-01-19', '2027-01-25'].map((x) => ({ t: at(x), k: 'a', s: 'باسم', d: 1, p: 1 }));
+  await page.goto(url);
+  await page.evaluate(([d, ev]) => {
+    localStorage.clear();
+    localStorage.setItem('record', JSON.stringify(d));
+    localStorage.setItem('stars', JSON.stringify({ events: ev }));
+    localStorage.setItem('classes', JSON.stringify({ version: 2, grades: { g4: { name: 'الصف الرابع', classes: [{ id: 'a', name: 'أ', students: ['باسم', 'خالد'] }] } } }));
+  }, [d, ev] as const);
+  await page.reload();
+  const terms = page.getByRole('group', { name: 'الفصل الدراسي' });
+  await expect(terms.getByRole('button', { name: 'الثاني' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'نجم الأسبوع', exact: true }).click();
+  const opts = () => page.getByLabel('الأسبوع', { exact: true }).locator('option').allTextContents();
+  expect(await opts()).toHaveLength(2);
+  const board = page.frameLocator('.board');
+  const weeks = async () => {
+    await page.getByRole('button', { name: 'سجل الأسابيع' }).click();
+    await expect(board.locator('.sweeks button').first()).toBeVisible();
+    const n = await board.locator('.sweeks button').count();
+    await board.getByRole('link', { name: 'رجوع إلى الكشف' }).click();
+    return n;
+  };
+  expect(await weeks()).toBe(1);
+  // الفصل الأول: أسابيعه ودرجاته كما هي، بلا تسجيل في أسبوع مضى
+  await terms.getByRole('button', { name: 'الأول' }).click();
+  expect(await opts()).toHaveLength(2);
+  expect((await opts()).join()).not.toContain('هذا الأسبوع');
+  await expect(page.getByText('سجّل الآن')).toHaveCount(0);
+  expect(await weeks()).toBe(2);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('record')!).exam)).toEqual({ 't|0|a|باسم': 17 });
+  await page.reload();
+  await expect(terms.getByRole('button', { name: 'الثاني' })).toHaveAttribute('aria-pressed', 'true'); // كل فتح على الفصل الحالي، بلا تحويل
+  // قائمة الدروس: لا دروس في الثاني بعد، فتفتح على الأول
+  const index = url.replace('record.html', 'index.html');
+  await page.goto(index + '#g4');
+  const sec = page.locator('section#g4');
+  await expect(sec.locator('.terms a[aria-current]')).toHaveText('الفصل الدراسي الأول');
+  await expect(sec.locator('a.lesson:visible').first()).toBeVisible();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '.index.png' });
+  await sec.getByRole('link', { name: 'الفصل الدراسي الثاني' }).click();
+  await expect(sec.locator('a.lesson:visible')).toHaveCount(0);
+  await expect(sec.locator('.none:visible')).toHaveCount(1);
+  // وحين تنزل له دروس يفتح عليه وحده
+  await page.evaluate(() => { document.querySelector<HTMLElement>('section#g4 [data-term="2"]')!.dataset.n = '1'; location.hash = '#g4'; });
+  await expect(sec.locator('.terms a[aria-current]')).toHaveText('الفصل الدراسي الثاني');
+  expect(errors).toEqual([]);
+});

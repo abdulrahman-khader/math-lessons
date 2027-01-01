@@ -25,6 +25,7 @@ function readGrade() {
  */
 const VIEW = location.hash.split('/')[1] ?? '';
 const TAB = (['week', 'now', 'podium', 'archive', 'log', 'kid'] as const).find((t) => t === VIEW) as Tab | undefined;
+const TERM = location.hash.split('/')[2] || undefined;
 const INSIDE = window.parent !== window;
 export function StarsApp() {
   const [grade, setGradeK] = useState(readGrade);
@@ -145,6 +146,7 @@ export function StarsApp() {
           <StarsModal
             open={starsOpen}
             start={TAB}
+            term={TERM}
             onClose={() => setStarsOpen(false)}
             klass={klass}
             events={events}

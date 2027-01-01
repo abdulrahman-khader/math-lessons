@@ -4,7 +4,7 @@ import { NumBox } from './components/NumBox';
 import { digits, num } from './digits';
 import { unseal, type Sealed } from './sealed';
 import term1 from './assets/term1.sealed.txt?raw';
-import { EXAM, TERM_WEEKS, WORK, addDays, addToAll, undoAdd, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, newId, parseNum, certWeek, currentRecord, markGiven, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
+import { termAt, weekInTerm, EXAM, TERM_WEEKS, WORK, addDays, addToAll, undoAdd, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, newId, parseNum, certWeek, currentRecord, markGiven, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
 import { CUTS, FULL, LEVELS, levelOf, type Level } from './finals';
 import { AbsenceReport, CERTS, Certificate, Cover, FINAL_CERTS, FinalCertificate, finalStyle, finalsOf, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass, full, section } from './RecordPapers';
 import { Podium } from './components/Stars';
@@ -130,10 +130,11 @@ export function RecordApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    // حين يبدأ فصل دراسي جديد ينتقل الكشف إليه مرة واحدة، وبعدها يختار المعلم ما يشاء
-    const t = d.terms.filter((x) => x.p[0].from <= dayKey(Date.now()) && x.p[0].from > term.p[0].from).pop();
-    if (t && d.auto !== t.id) update((x) => ({ ...x, cur: t.id, auto: t.id }));
-  }, [d, term, update]);
+    // كل فتح يبدأ على الفصل الدراسي الذي نحن فيه بالتاريخ. واختيار فصل آخر للاطلاع أو الطباعة يبقى حتى تُغلق الصفحة
+    const t = termAt(d, dayKey(Date.now()));
+    if (t.id !== d.cur) update((x) => ({ ...x, cur: t.id }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!printing) return;
     let live = true;
@@ -168,8 +169,10 @@ export function RecordApp() {
 
   /* شهادات نجم الأسبوع: تفتح على الأسبوع الدراسي الذي نحن فيه. درجاته من الخميس قبله إلى الأربعاء، فيوم الخميس تُطبع كاملة */
   const now = weekStart(dayTime(weekOf(dayKey(Date.now()))));
-  const weeks = [...new Set([now, weekStart(Date.now()), ...pastWeeks(events, c.id)])].sort((a, b) => b - a);
-  const week = weeks.includes(certAt) ? certAt : now;
+  // أسابيع الفصل الدراسي المختار وحدها. والفصل الذي لم يبدأ: أسبوعه الأول
+  const mineWeeks = [...new Set([now, weekStart(Date.now()), ...pastWeeks(events, c.id)])].filter((w) => weekInTerm(d, w, term.id)).sort((a, b) => b - a);
+  const weeks = mineWeeks.length ? mineWeeks : [weekStart(dayTime(weekOf(term.p[0].from)))];
+  const week = weeks.includes(certAt) ? certAt : weeks.includes(now) ? now : weeks[0];
   const before = weeks.find((w) => w < week);
   /** الشاشة تُفتح على الفصل المختار هنا */
   const openBoard = (view: string) => {
@@ -179,7 +182,7 @@ export function RecordApp() {
       /* تجاهل */
     }
     setRoster((r) => setGrade(r, c.gradeKey, (g) => ({ ...g, last: c.id })));
-    setBoard(view);
+    setBoard(`${view}/${term.id}`);
   };
   const certDay = dayKey(week);
   const certNo = certWeek(d, certDay);
@@ -228,12 +231,26 @@ export function RecordApp() {
           </nav>
         </header>
         {tab !== 'set' && (
-          <div className="bar" role="group" aria-label="الفصل">
-            {classes.map((x) => (
-              <button key={x.id} className="b" aria-pressed={x.id === c.id} onClick={() => setPick(x.id)}>
-                {full(x)}
-              </button>
-            ))}
+          <div className="bar">
+            <div className="bar" role="group" aria-label="الفصل">
+              {classes.map((x) => (
+                <button key={x.id} className="b" aria-pressed={x.id === c.id} onClick={() => setPick(x.id)}>
+                  {full(x)}
+                </button>
+              ))}
+            </div>
+            {d.terms.length > 1 && (
+              <>
+                <span className="sp" />
+                <div className="bar" role="group" aria-label="الفصل الدراسي">
+                  {d.terms.map((t) => (
+                    <button key={t.id} className="b" aria-pressed={t.id === term.id} onClick={() => update((x) => ({ ...x, cur: t.id }))}>
+                      {t.name}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         )}
         {given && (

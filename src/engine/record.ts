@@ -313,6 +313,14 @@ export function weeksOf(d: RecordData, ix: Index, span: Span, today = dayKey(Dat
   return out;
 }
 
+/** الفصل الدراسي الذي يقع فيه يوم: آخر فصل بدأ أسبوعه، وما قبل الأول يُحسب منه */
+export function termAt(d: RecordData, day: string): Term {
+  const list = [...d.terms].sort((a, b) => a.p[0].from.localeCompare(b.p[0].from));
+  return list.filter((t) => t.p[0].from && weekOf(t.p[0].from) <= day).pop() ?? list[0];
+}
+/** هل أسبوع الدرجات الذي يبدأ يوم الخميس `week` من هذا الفصل الدراسي؟ العبرة بأحده */
+export const weekInTerm = (d: RecordData, week: number, id: string) => termAt(d, addDays(dayKey(week), 3)).id === id;
+
 /** أسابيع الفصل الدراسي */
 export const TERM_WEEKS = 18;
 /** عدد أسابيع الدراسة من أول الفصل الدراسي حتى يوم، والإجازات لا تُعدّ */

@@ -98,11 +98,13 @@ const grades = new Map();
 for (const l of built) {
   const m = readMeta(l);
   const id = l.split('/')[0];
-  if (!grades.has(id)) grades.set(id, { name: m.grade, count: 0, chapters: new Map(), color: GRADE_COLORS[grades.size % GRADE_COLORS.length] });
+  if (!grades.has(id)) grades.set(id, { name: m.grade, count: 0, terms: [new Map(), new Map()], color: GRADE_COLORS[grades.size % GRADE_COLORS.length] });
   const g = grades.get(id);
   g.count++;
-  if (!g.chapters.has(m.chapter)) g.chapters.set(m.chapter, []);
-  g.chapters.get(m.chapter).push(
+  // الفصل الدراسي من مصدر الدرس: «الجزء الثاني» من الكتاب هو الفصل الثاني
+  const chapters = g.terms[/الجزء الثاني/.test(m.source) ? 1 : 0];
+  if (!chapters.has(m.chapter)) chapters.set(m.chapter, []);
+  chapters.get(m.chapter).push(
     `<a class="lesson" href="${outName(l)}"><span class="num">${esc(m.code)}</span><span class="t"><b>${esc(m.shortTitle)}</b><small>${esc(m.source.replace(/\s*·\s*/g, '، '))}</small></span></a>`,
   );
 }
@@ -118,7 +120,15 @@ const picker = [...grades]
 const sections = [...grades].map(
   ([id, g]) =>
     `<section id="${id}" class="lessons" hidden style="--c:${g.color}">\n<a class="back" href="#">الصفوف</a>\n<h2>${esc(g.name)}</h2>\n` +
-    [...g.chapters].map(([ch, links]) => `<h3>${esc(ch)}</h3>\n<div class="grid">\n${links.join('\n')}\n</div>`).join('\n') +
+    `<nav class="terms" aria-label="الفصل الدراسي"><a href="#${id}/1">الفصل الدراسي الأول</a><a href="#${id}/2">الفصل الدراسي الثاني</a></nav>\n` +
+    g.terms
+      .map(
+        (chapters, i) =>
+          `<div data-term="${i + 1}" data-n="${chapters.size}" hidden>\n` +
+          ([...chapters].map(([ch, links]) => `<h3>${esc(ch)}</h3>\n<div class="grid">\n${links.join('\n')}\n</div>`).join('\n') || '<p class="none">لا دروس هنا بعد.</p>') +
+          '\n</div>',
+      )
+      .join('\n') +
     `\n</section>`,
 );
 
@@ -162,6 +172,10 @@ a:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .back { display: inline-flex; align-items: center; gap: 8px; height: 44px; margin-block-end: 12px; padding: 0 18px; border-radius: 999px; background: var(--band); font-weight: 700; }
 .back::before { content: "→"; }
 .back:hover { background: #e1e5ec; }
+.terms { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
+.terms a { padding: 8px 22px; border-radius: 999px; background: var(--band); font-weight: 700; }
+.terms a[aria-current] { background: var(--ink); color: #fff; }
+.none { margin: 26px 0; color: var(--muted); font-weight: 600; }
 .lessons h2 { margin: 0; font-size: 2rem; line-height: 1.5; }
 h3 { margin: 26px 0 10px; color: var(--muted); font-size: 1.15rem; font-weight: 700; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
@@ -186,13 +200,27 @@ ${picker}
 ${sections.join('\n')}
 </main>
 <script>
-// يعرض دروس الصف الذي في الرابط (#g4)، أو بطاقات الصفوف إن لم يكن فيه صف. زر الرجوع في المتصفح يعمل لأن الصف في الرابط
+// بداية الفصل الدراسي الثاني من إعدادات الكشف إن وُجدت
+function secondStarted() {
+  let from = '2027-01-17';
+  try {
+    const t = JSON.parse(localStorage.getItem('record')).terms.map((x) => x.p[0].from).sort();
+    if (t[1]) from = t[1];
+  } catch {}
+  return Date.now() >= new Date(from + 'T00:00').getTime();
+}
+// يعرض دروس الصف الذي في الرابط (#g4، أو #g4/2 لدروس الفصل الثاني)، أو بطاقات الصفوف إن لم يكن فيه صف. زر الرجوع في المتصفح يعمل لأن الصف في الرابط
 function show() {
-  const id = decodeURIComponent(location.hash.slice(1));
+  const [id, want] = decodeURIComponent(location.hash.slice(1)).split('/');
   let found = false;
   for (const s of document.querySelectorAll('section.lessons')) {
     s.hidden = s.id !== id;
-    if (s.id === id) found = true;
+    if (s.id !== id) continue;
+    found = true;
+    // بلا اختيار: الفصل الذي نحن فيه، إن كانت له دروس
+    const term = want || (secondStarted() && s.querySelector('[data-term="2"]').dataset.n !== '0' ? '2' : '1');
+    for (const x of s.querySelectorAll('[data-term]')) x.hidden = x.dataset.term !== term;
+    for (const a of s.querySelectorAll('.terms a')) a.hash === '#' + id + '/' + term ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   }
   document.getElementById('picker').hidden = found;
   // الكشف في الصفحة الأولى فقط، فتبدأ دروس الصف من أعلى الصفحة

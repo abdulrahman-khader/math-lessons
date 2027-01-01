@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { digits, num } from '../digits';
 import { allClasses, gradeName, useRoster, type Klass } from '../classes';
-import { allRankingText, backup, copyText, rankingText, isThursday, MAX_MISTAKES, lastEvent, pastWeeks, rankRows, restore, starCounts, dayEvents, dayStars, studentDays, studentGroups, tally, topRows, weekLabel, weekRows, weekStart, worth, byName, type PickEvent, type StarEvent, type StarRow } from '../stars';
+import { termNow, allRankingText, backup, copyText, rankingText, isThursday, MAX_MISTAKES, lastEvent, pastWeeks, rankRows, restore, starCounts, dayEvents, dayStars, studentDays, studentGroups, tally, topRows, weekLabel, weekRows, weekStart, worth, byName, type PickEvent, type StarEvent, type StarRow } from '../stars';
 import { sPlace } from '../sound';
 import { IconStar } from './icons';
 
@@ -9,6 +9,8 @@ interface Props {
   open: boolean;
   /** ما تُفتح عليه؛ وإلا منصة الأسبوع الماضي يوم الخميس، ولوحة الأسبوع في غيره */
   start?: Tab;
+  /** الفصل الدراسي الذي تُعرض أسابيعه في السجلات؛ وإلا الذي نحن فيه */
+  term?: string;
   onClose: () => void;
   klass: Klass | undefined;
   events: StarEvent[];
@@ -37,7 +39,7 @@ export type Tab = 'week' | 'now' | 'podium' | 'archive' | 'log' | 'kid';
  * نجم الأسبوع: بطاقة لكل طالب بنجومه وإكساته ومجموعه أمام الطلاب، وزرّا ⭐ و✖.
  * يوم الخميس تُفتح على منصة نجوم الأسبوع الذي انتهى أمس.
  */
-export function StarsModal({ open, start, onClose, klass, events, picks = [], onDrop, onEdit, onCheer, onStar, onUndo, onManage, noKlass = 'اختر فصلًا في الصفحة الأولى من الدرس، فتظهر بطاقات طلابه هنا.', req }: Props) {
+export function StarsModal({ open, start, term, onClose, klass, events, picks = [], onDrop, onEdit, onCheer, onStar, onUndo, onManage, noKlass = 'اختر فصلًا في الصفحة الأولى من الدرس، فتظهر بطاقات طلابه هنا.', req }: Props) {
   const [tab, setTab] = useState<Tab>('week');
   /** آخر بطاقة تغيّرت، لوميضها: ذهبي للنجمة وأحمر للإكس */
   const [flash, setFlash] = useState<{ name: string; d: 1 | -1; n: number } | null>(null);
@@ -85,7 +87,7 @@ export function StarsModal({ open, start, onClose, klass, events, picks = [], on
   if (!open) return null;
   const now = Date.now();
   const cur = weekStart(now);
-  const weeks = klass ? pastWeeks(events, klass.id, now) : [];
+  const weeks = klass ? pastWeeks(events, klass.id, now, term ?? termNow()) : [];
   const rows = klass ? tally(events, klass.id, klass.students, cur) : [];
 
   const give = (name: string, d: 1 | -1) => onStar(name, d, d > 0 ? per : 1);
@@ -248,7 +250,7 @@ export function StarsModal({ open, start, onClose, klass, events, picks = [], on
             <Podium key={`arch-${weeks[arch]}`} rows={weekRows(events, klass.id, klass.students, weeks[arch])} label={weekLabel(weeks[arch])} next={nextReq} />
           </>
         ) : (
-          <History events={events} klass={klass} weeks={weeks} onOpen={setArch} />
+          <History events={events} klass={klass} weeks={weeks} term={term ?? termNow()} onOpen={setArch} />
         )}
       </div>
     </div>
@@ -498,10 +500,10 @@ const presses = (n: number) => (n === 1 ? 'ضغطة واحدة' : n === 2 ? 'ض�
  * سجل الأسابيع: كل أسبوع سابق بنجومه (لا يُحذف شيء مع الوقت)، وكم مرة كان كل طالب نجم الأسبوع.
  * ونسخة احتياطية تُنزَّل ملفًا وتُسترجع، فلا تضيع النجوم إن مُسحت بيانات المتصفح.
  */
-function History({ events, klass, weeks, onOpen }: { events: StarEvent[]; klass: Klass; weeks: number[]; onOpen: (i: number) => void }) {
+function History({ events, klass, weeks, term, onOpen }: { events: StarEvent[]; klass: Klass; weeks: number[]; term: string; onOpen: (i: number) => void }) {
   const [msg, setMsg] = useState('');
   // كل طلاب الفصل، ومن لم يكن نجمًا بعدُ عددُه صفر
-  const won = starCounts(events, klass.id, klass.students);
+  const won = starCounts(events, klass.id, klass.students, Date.now(), term);
   const counts = [...won, ...klass.students.filter((n) => !won.some((c) => c.name === n)).map((name) => ({ name, n: 0 }))];
   const save = () => {
     const a = document.createElement('a');

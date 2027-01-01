@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { digits } from './digits';
 import { linkRoster } from './classes';
-import { currentRecord, dayKey, hwOf, mergeRecord } from './record';
+import { currentRecord, dayKey, hwOf, mergeRecord, termAt, weekInTerm } from './record';
 
 /**
  * نجم الأسبوع: درجة (p) أو إكس (−١) لطالب في فصل. كانت الدرجات نجومًا قبل الفصل الدراسي الثاني ١٤٤٨هـ:
@@ -242,9 +242,9 @@ export function dayStars(events: StarEvent[], k: string, who: string, day: numbe
 }
 
 /** كم مرة كان كل طالب من نجوم الأسبوع، في كل الأسابيع السابقة؛ الأكثر أولًا */
-export function starCounts(events: StarEvent[], k: string, students: string[], now = Date.now()): { name: string; n: number }[] {
+export function starCounts(events: StarEvent[], k: string, students: string[], now = Date.now(), term?: string): { name: string; n: number }[] {
   const m = new Map<string, number>();
-  for (const w of pastWeeks(events, k, now)) for (const r of topRows(weekRows(events, k, students, w))) m.set(r.name, (m.get(r.name) ?? 0) + 1);
+  for (const w of pastWeeks(events, k, now, term)) for (const r of topRows(weekRows(events, k, students, w))) m.set(r.name, (m.get(r.name) ?? 0) + 1);
   return [...m].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || byName(a.name, b.name));
 }
 
@@ -304,12 +304,17 @@ export function restore(text: string): number | null {
 }
 
 /** بدايات الأسابيع السابقة التي فيها نجوم أو أغلاط لهذا الفصل، الأحدث أولًا */
-export function pastWeeks(events: StarEvent[], k: string, now = Date.now()): number[] {
+export function pastWeeks(events: StarEvent[], k: string, now = Date.now(), term?: string): number[] {
   const cur = weekStart(now);
   const set = new Set<number>();
   for (const e of events) if (e.k === k && e.t < cur) set.add(weekStart(e.t));
-  return [...set].sort((a, b) => b - a);
+  const weeks = [...set].sort((a, b) => b - a);
+  if (!term) return weeks;
+  const rec = currentRecord();
+  return weeks.filter((w) => weekInTerm(rec, w, term));
 }
+/** الفصل الدراسي الذي نحن فيه، فلا تختلط أسابيع الفصلين في السجلات */
+export const termNow = () => termAt(currentRecord(), dayKey(Date.now())).id;
 
 function load(): StarEvent[] {
   try {

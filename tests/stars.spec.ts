@@ -232,7 +232,7 @@ test('صفحة نجم الأسبوع من قائمة الدروس: الصف وا
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(pathToFileURL(path.join(dist, 'index.html')).href);
-  await expect(page.locator('a.stars').first()).toHaveAttribute('href', 'record.html');
+  await expect(page.locator('a.stars').last()).toHaveAttribute('href', 'record.html');
   await page.goto(pathToFileURL(path.join(dist, 'stars.html')).href + '#board');
   await page.evaluate(() => {
     localStorage.clear();

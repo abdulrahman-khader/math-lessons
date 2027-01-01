@@ -257,7 +257,7 @@ export function backup(): string {
       return null;
     }
   };
-  return JSON.stringify({ kind: 'math-lessons-stars', at: Date.now(), stars: get(KEY), picks: get(PICKS), classes: get('classes'), record: get('record') });
+  return JSON.stringify({ kind: 'math-lessons-stars', at: Date.now(), stars: get(KEY), picks: get(PICKS), classes: get('classes'), record: get('record'), plan: get('plan') });
 }
 
 /** أسماء في نسخة احتياطية لا توجد في فصول هذا الجهاز */
@@ -281,6 +281,9 @@ export function restore(text: string): number | null {
     return null;
   }
   if (data?.kind !== 'math-lessons-stars' || !Array.isArray(data.stars?.events)) return null;
+  // الجدول وتعديلات الخطة: تعود إن لم يكن في هذا المتصفح جدول
+  const plan = (data as { plan?: unknown }).plan;
+  if (plan && typeof plan === 'object' && !localStorage.getItem('plan')) localStorage.setItem('plan', JSON.stringify(plan));
   const link = linkRoster(data.classes);
   const here = <T extends { k: string; s: string }>(e: T): T => ({ ...e, k: link.k(e.k), s: link.s(e.k, e.s) });
   const all = load();

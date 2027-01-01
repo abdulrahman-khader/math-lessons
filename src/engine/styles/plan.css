@@ -1,0 +1,53 @@
+/* الجدول والخطة: لون لكل فصل كما في جدول المعلم */
+[data-c] { --k: #5a6875; --kt: #eef1f4; }
+[data-c='g2:0'] { --k: #43751c; --kt: #edf6e4; }
+[data-c='g4:0'] { --k: #1554b8; --kt: #e6eefb; }
+[data-c='g4:1'] { --k: #b93a12; --kt: #fdece5; }
+.bar h2 { margin-inline: 8px; font-size: 1.3rem; }
+.bar h2 small { color: var(--soft); font-size: 1rem; font-weight: 500; }
+.pweek, .pedit { padding: 10px; overflow-x: auto; }
+.pweek table, .pedit table { width: 100%; border-collapse: separate; border-spacing: 6px; table-layout: fixed; min-width: 1060px; }
+.pweek thead th, .pedit thead th { font-weight: 700; }
+.pweek th small { display: block; color: var(--soft); font-weight: 500; }
+.pweek th:first-child, .pedit th:first-child { width: 92px; }
+.pweek td { vertical-align: top; height: 1px; }
+.pweek .free { border-radius: 10px; background: #f6f8f9; }
+.pweek .off { border-radius: 10px; background: #fdf3d8; color: #5f4300; text-align: center; vertical-align: middle; font-weight: 600; height: 64px; }
+.pweek .now > th { border-radius: 10px; background: var(--ink); color: #fff; }
+.pweek .now > th small { color: #dfe6ed; }
+.pcell { height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--kt); line-height: 1.5; }
+.pcell b { color: var(--k); }
+.pcell b small { margin-inline-start: 6px; font-weight: 500; }
+.pcell small { color: var(--soft); }
+.pcell a { color: inherit; font-weight: 600; }
+.pcell .dim { color: var(--soft); }
+.lnk { border: 0; background: none; padding: 4px 0; color: var(--blue); font-size: .88rem; font-weight: 600; text-align: start; text-decoration: underline; text-underline-offset: 4px; }
+.pcell .lnk { margin-block-start: auto; }
+.pterm { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; }
+.pterm .card { padding: 14px 16px; }
+.pterm h3 .lnk { font-size: 1.1rem; color: var(--ink); text-decoration: none; }
+.pterm h3 em { margin-inline-start: 8px; padding: 2px 10px; border-radius: 20px; background: var(--ink); color: #fff; font-size: .8rem; font-style: normal; }
+.pterm p { color: var(--soft); }
+.pterm .now { border-color: var(--ink); }
+.pterm .hol { background: #fdf3d8; border-color: #ecd596; color: #5f4300; }
+.pterm .hol p, .pterm .inhol { color: #5f4300; }
+.pterm .inhol { padding: 2px 10px; border-radius: 8px; background: #fdf3d8; }
+.pterm ol { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.pterm li small { display: block; margin-block-start: 4px; color: var(--soft); font-weight: 600; }
+.pterm li b { color: var(--blue); }
+.pterm li.test { color: var(--amber); font-weight: 600; }
+.pedit input { width: 100%; text-align: center; margin-block-start: 4px; }
+.pedit select { width: 100%; }
+.pedit select[data-c] { background: var(--kt); color: var(--k); font-weight: 600; }
+@media (max-width: 760px) {
+  .pweek table { display: block; min-width: 0; }
+  .pweek thead { display: none; }
+  .pweek tbody { display: grid; gap: 18px; }
+  .pweek tr, .pweek td, .pweek tbody th { display: block; width: auto; height: auto; }
+  .pweek tbody th, .pweek th:first-child { width: auto; padding: 4px 8px; text-align: start; }
+  .pweek tbody th small { display: inline; margin-inline-start: 8px; }
+  .pweek .free { display: none; }
+  .pweek td:not(.off) { margin-block-start: 8px; }
+  .pweek td:not(.off)::before { content: 'الحصة ' attr(data-n); color: var(--soft); font-size: .88rem; }
+  .pweek .off { padding: 14px; height: auto; }
+}

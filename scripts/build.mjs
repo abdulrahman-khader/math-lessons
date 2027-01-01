@@ -52,11 +52,26 @@ if (part || chosen.length < 4 || jobs < 2) {
   if (codes.some((c) => c !== 0)) process.exit(1);
 }
 if (part) process.exit(0);
+/** صف ورقم درس ← ملفه، لدروس الفصل الثاني: منه تعرف الخطة أي درس له عرض جاهز */
+function lessonMap() {
+  const map = {};
+  for (const l of findLessons()) {
+    const m = readMeta(l);
+    if (/الجزء الثاني/.test(m.source) && existsSync(path.join(dist, outName(l)))) map[`${l.split('/')[0]}|${m.code}`] = outName(l);
+  }
+  return `<script>window.LESSONS=${JSON.stringify(map)}</script>`;
+}
+// لوحة «اليوم» في الصفحة الأولى: سكربت صغير بلا React يُضمَّن في الفهرس
+const todayJs = await (async () => {
+  const r = await build({ configFile: false, root, logLevel: 'warn', publicDir: false, build: { write: false, lib: { entry: path.join(root, 'src/engine/today.ts'), name: 'today', formats: ['iife'] } } });
+  return [r].flat()[0].output[0].code.replace(/<\/script/g, '<\\/script');
+})();
 // كشف المتابعة من قائمة الدروس، وstars.html شاشة نجم الأسبوع التي يفتحها الكشف داخله
-for (const page of ['stars', 'record']) {
+for (const page of ['stars', 'record', 'plan']) {
   const tmp = path.join(root, '.lesson-build', '_' + page);
   await build(starsConfig(tmp, page));
-  copyFileSync(path.join(tmp, `${page}.html`), path.join(dist, `${page}.html`));
+  const html = readFileSync(path.join(tmp, `${page}.html`), 'utf8');
+  writeFileSync(path.join(dist, `${page}.html`), page === 'plan' ? html.replace('<head>', () => `<head>${lessonMap()}`) : html);
   console.log(`✓ dist/${page}.html`);
 }
 rmSync(path.join(root, '.lesson-build'), { recursive: true, force: true });
@@ -165,6 +180,22 @@ a:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .stars svg { flex: none; width: 44px; height: 44px; fill: #f5b400; stroke: #e8a400; stroke-width: .8; stroke-linejoin: round; }
 .stars b { font-size: 1.5rem; }
 .stars span { display: flex; flex-direction: column; }
+#today { margin-block-end: 28px; }
+#today h2 { margin: 0 0 10px; font-size: 1.6rem; }
+#today h2 small { margin-inline-start: 12px; color: var(--muted); font-size: 1rem; font-weight: 600; }
+.tlist { display: grid; gap: 8px; }
+.trow { display: grid; grid-template-columns: 36px 64px 104px 1fr auto; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 14px; background: var(--kt, var(--tile)); }
+.trow[data-c="g2:0"] { --k: #43751c; --kt: #edf6e4; }
+.trow[data-c="g4:0"] { --k: #1554b8; --kt: #e6eefb; }
+.trow[data-c="g4:1"] { --k: #b93a12; --kt: #fdece5; }
+.trow b, .trow .go { color: var(--k); font-weight: 700; }
+.trow .tn { font-size: 1.3rem; font-weight: 700; }
+.trow .tt, .trow small { color: var(--muted); font-weight: 600; }
+.trow .tw { font-weight: 600; }
+.trow small { margin-inline-start: 10px; font-size: .95rem; }
+.toff { margin: 10px 0 0; color: var(--muted); font-weight: 600; }
+.tile.stars + .tile.stars { margin-block-start: -20px; }
+@media (max-width: 560px) { .trow { grid-template-columns: 24px 52px 1fr; } .trow .tw, .trow .go { grid-column: 3; } }
 #picker h2 { margin: 0 0 14px; font-size: 1.6rem; }
 .grades { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
 .grade { min-height: 140px; }
@@ -190,6 +221,8 @@ h3 { margin: 26px 0 10px; color: var(--muted); font-size: 1.15rem; font-weight: 
 <body>
 <header><div class="in"><b>دروس الرياضيات التفاعلية</b><span>عروض للسبورة الذكية</span></div></header>
 <main>
+<section id="today" hidden aria-label="حصص اليوم"></section>
+<a class="tile stars" href="plan.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5h15A1.5 1.5 0 0 1 21 6v13.500a1.5 1.5 0 0 1-1.5 1.500h-15A1.5 1.5 0 0 1 3 19.500V6a1.5 1.5 0 0 1 1.5-1.500z"/><path d="M3.5 9.500h17M8 2.500v4M16 2.500v4M7.5 13.500h3M13.5 13.500h3M7.5 17h3" fill="none" stroke="#fff" stroke-width="1.8"/></svg><span><b>الجدول والخطة</b><small>حصص الأسبوع ودرس كل حصة وخطة الفصل والإجازات</small></span></a>
 <a class="tile stars" href="record.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5h14a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 20V4A1.5 1.5 0 0 1 5 2.5z"/><path d="M7 8h10M7 12h10M7 16h10" fill="none" stroke="#fff" stroke-width="1.8"/></svg><span><b>كشف المتابعة</b><small>الدرجات ونجم الأسبوع والغياب والواجبات والتقارير والشهادات</small></span></a>
 <div id="picker">
 <h2>اختر الصف</h2>
@@ -225,11 +258,16 @@ function show() {
   document.getElementById('picker').hidden = found;
   // الكشف في الصفحة الأولى فقط، فتبدأ دروس الصف من أعلى الصفحة
   for (const s of document.querySelectorAll('.stars')) s.hidden = found;
+  const t = document.getElementById('today');
+  t.hidden = found || !t.firstChild;
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', show);
+addEventListener('today', show);
 show();
 </script>
+${lessonMap()}
+<script>${todayJs}</script>
 </body>
 </html>
 `,

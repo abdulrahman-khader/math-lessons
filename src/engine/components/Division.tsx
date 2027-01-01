@@ -57,7 +57,7 @@ const G = (c: number) => c + 1;
  * byHl: تظهر القطع مع خطوات الحل (hl: n0، n1، …) في أمثلة الشرح، ومعها ملاحظة بجانب الخطوة الحالية
  * («كمْ ٣٦ في ٣٩؟ ١»، «نضربُ ١ × ٣٦»…) كما في هوامش الكتاب، ويُبرز الجزء الذي نقسمه الآن.
  */
-export function LongDiv({ a, d, byHl, noAns, place, check }: { a: number; d: number; byHl?: boolean; noAns?: boolean; /** كل رقم في الناتج فوق منزلته (كتاب الرابع: «ضع ٨ فوق منزلة الآحاد») */ place?: boolean; /** سطر «تحقّق» بعد الجواب: الناتج × المقسوم عليه + الباقي */ check?: boolean }) {
+export function LongDiv({ a, d, byHl, noAns, place, check, est }: { a: number; d: number; byHl?: boolean; noAns?: boolean; /** كل رقم في الناتج فوق منزلته (كتاب الرابع: «ضع ٨ فوق منزلة الآحاد») */ place?: boolean; /** سطر «تحقّق» بعد الجواب: الناتج × المقسوم عليه + الباقي */ check?: boolean; /** سطر «التقدير» بعد الجواب: العدد المتناغم القريب من المقسوم */ est?: number }) {
   const { activeHl, nowHl } = useSlide();
   const n = String(a).length;
   const pieces = divPieces(a, d);
@@ -132,7 +132,7 @@ export function LongDiv({ a, d, byHl, noAns, place, check }: { a: number; d: num
   const arrows = useArrows(box, byHl === true, pieces, isNow);
   return (
     <div className="ldiv-wrap">
-      <div ref={box} className={'ldiv' + (byHl ? ' noted' : '')} style={{ '--n': n } as CSSProperties} role="img" aria-label={`${num(a)} ÷ ${num(d)}`}>
+      <div ref={box} className={'ldiv' + (byHl ? ' noted' : '') + (q >= 100 ? ' deep' : '')} style={{ '--n': n } as CSSProperties} role="img" aria-label={`${num(a)} ÷ ${num(d)}`}>
         <div className="ddivisor" style={{ gridRow: 2, gridColumn: 1 + off }}>{num(d)}</div>
         <div className="ddividend" style={{ gridRow: 2, gridColumn: `${g(1)} / ${sign + 1}` }}>
           {String(a).split('').map((c, i) => <span key={i} className={i < srcDigits ? 'src' : undefined}>{num(Number(c))}</span>)}
@@ -164,6 +164,7 @@ export function LongDiv({ a, d, byHl, noAns, place, check }: { a: number; d: num
         )}
       </div>
       {!noAns && !byHl && <Step className="dans">{r ? `${num(q)} والباقي ${num(r)}` : num(q)}</Step>}
+      {est && <Step className="dcheck">التَّقديرُ: <Eq>{`${num(est)} ÷ ${num(d)} = ${num(est / d)}`}</Eq></Step>}
       {check && <Step className="dcheck"><Eq>{`${num(q)} × ${num(d)}${r ? ` + ${num(r)}` : ''} = ${num(a)}`}</Eq></Step>}
     </div>
   );

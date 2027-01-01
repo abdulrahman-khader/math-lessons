@@ -3,7 +3,7 @@ import { num } from '../digits';
 import type { HlKey } from '../types';
 import { BookFill } from './BookPage';
 import { Kid } from './Cartoon';
-import { BookNum } from './Homework';
+import { BookNum, useQnum } from './Homework';
 import { Ctrls, NextButton, Step, TimerButton } from './Steps';
 
 /*
@@ -38,10 +38,10 @@ export function B4Bar({ kind, page, title }: { kind: Bar; page: string; title?: 
 }
 
 /** أول صفحة الدرس: اللافتة برقمه وعنوانه، وبطاقة «فكرة الدرس» المعلّقة ومفرداتها، و«استعد» وصورته. explore: صفحة الاستكشاف، بلافتة زرقاء وبلا «استعد» */
-export function B4Open({ code, explore, title, idea, words, page, pic, children, after }: { code: string; explore?: boolean; title: ReactNode; idea: ReactNode; words?: string[]; page: string; pic: ReactNode; children: ReactNode; after?: ReactNode }) {
+export function B4Open({ code, explore, plan, title, idea, words, page, pic, children, after }: { code: string; explore?: boolean; /** درس «خطة حل المسألة»: لافتة خضراء وبلا «استعد» */ plan?: boolean; title: ReactNode; idea: ReactNode; words?: string[]; page: string; pic: ReactNode; children: ReactNode; after?: ReactNode }) {
   return (
     <div className="b4open">
-      <div className={'b4title' + (explore ? ' explore' : '')}>
+      <div className={'b4title' + (explore ? ' explore' : plan ? ' plan' : '')}>
         <b>{explore ? 'اسْتِكْشَافٌ' : code}</b>
         <h2>{explore && <small>نَشَاطٌ للدَّرسِ ({code})</small>}{title}</h2>
       </div>
@@ -51,7 +51,7 @@ export function B4Open({ code, explore, title, idea, words, page, pic, children,
           {words && <><b className="g">الْمُفْرَدَاتُ</b>{words.map((w) => <mark key={w}>{w}</mark>)}</>}
         </aside>
         <div>
-          {explore ? <span className="bkpage">{page}</span> : <B4Bar kind="ready" page={page} />}
+          {explore || plan ? <span className="bkpage">{page}</span> : <B4Bar kind="ready" page={page} />}
           <div className="b4ready"><p>{children}</p><div className="b4pic">{pic}</div></div>
           {after && <p className="b4after">{after}</p>}
         </div>
@@ -66,7 +66,7 @@ export const B4Split = ({ side, children }: { side: ReactNode; children: ReactNo
 /** سطر في الحل: نص وحده، أو نص ومعه ما يتحرك في الرسم */
 export type B4Line = ReactNode | { t: ReactNode; hl: HlKey[] };
 const isHl = (l: B4Line): l is { t: ReactNode; hl: HlKey[] } => typeof l === 'object' && l !== null && 'hl' in l;
-const Line = ({ l }: { l: B4Line }) => (isHl(l) ? <BookFill hl={l.hl}>{l.t}</BookFill> : <BookFill>{l}</BookFill>);
+export const B4Ln = ({ l }: { l: B4Line }) => (isHl(l) ? <BookFill hl={l.hl}>{l.t}</BookFill> : <BookFill>{l}</BookFill>);
 
 /** خطوات المثال كما في الكتاب: «الخُطوةُ ١:» وعنوانها، ثم ملاحظاتها الزرقاء واحدة واحدة */
 export function B4Steps({ steps }: { steps: { title: B4Line; notes?: B4Line[] }[] }) {
@@ -76,8 +76,8 @@ export function B4Steps({ steps }: { steps: { title: B4Line; notes?: B4Line[] }[
         <li key={i}>
           <b>الخُطوةُ {num(i + 1)}:</b>
           <div>
-            <p><Line l={s.title} /></p>
-            {s.notes && <div>{s.notes.map((n, j) => <Line key={j} l={n} />)}</div>}
+            <p><B4Ln l={s.title} /></p>
+            {s.notes && <div>{s.notes.map((n, j) => <B4Ln key={j} l={n} />)}</div>}
           </div>
         </li>
       ))}
@@ -173,10 +173,11 @@ export const B4Inst = ({ home, children }: { home?: boolean; children: ReactNode
 
 /** أسئلة الصفحة في أعمدة بلا بطاقات: رقم أحمر وتحته مكان الحل */
 export function B4Row({ items, time }: { items: { n: number; body: ReactNode }[]; time?: number }) {
+  const q0 = useQnum();
   return (
     <>
       <div className={'b4row n' + items.length}>
-        {items.map((q) => <div key={q.n} className="b4item" data-qnum={q.n}><BookNum n={q.n} /><div>{q.body}</div></div>)}
+        {items.map((q) => <div key={q.n} className="b4item" data-qnum={q0(q.n)}><BookNum n={q.n} /><div>{q.body}</div></div>)}
       </div>
       <Ctrls><NextButton />{time && <TimerButton sec={time} />}</Ctrls>
     </>
@@ -192,19 +193,20 @@ export const B4Pattern = ({ a, d }: { a: number; d: number }) => <div className=
 
 /** سؤال بنص: الرقم الأحمر ثم وسمه ثم النص، وتحته بياض للحل تظهر فيه الأسطر، والصورة يسارًا */
 export function B4Text({ n, tag, intro, question, lines, side, below, time }: { /** رسم تحت السؤال وقبل الحل */ below?: ReactNode; n: number; tag?: 'talk' | 'write'; intro?: ReactNode; question: ReactNode; lines: B4Line[]; side?: ReactNode; time?: number }) {
+  const q0 = useQnum();
   return (
     <>
       <div className="bktext b4text">
         <div className="bkmain">
           {intro && <p className="b4intro">{intro}</p>}
-          <div className="bkask" data-qnum={n}>
+          <div className="bkask" data-qnum={q0(n)}>
             <BookNum n={n} />
             {tag === 'talk' && <span className="bktalk">تَحَدَّثْ</span>}
             {tag === 'write' && <span className="b4write">اُكْتُبْ</span>}
             <p>{question}</p>
           </div>
           {below}
-          <div className="b4lines">{lines.map((l, i) => <div key={i}><Line l={l} /></div>)}</div>
+          <div className="b4lines">{lines.map((l, i) => <div key={i}><B4Ln l={l} /></div>)}</div>
         </div>
         {side}
       </div>
@@ -214,16 +216,17 @@ export function B4Text({ n, tag, intro, question, lines, side, below, time }: { 
 }
 
 /** أسئلة الاختيار: سؤالان بينهما خط، والحل حلقة حول الاختيار */
-export function B4Test({ items, time }: { items: { n: number; q: ReactNode; options: [string, string, string, string]; answer: number }[]; time: number }) {
+export function B4Test({ items, time }: { items: { n: number; q: ReactNode; options: [ReactNode, ReactNode, ReactNode, ReactNode]; answer: number }[]; time: number }) {
+  const q0 = useQnum();
   return (
     <>
       <div className="b4test">
         {items.map((it) => (
-          <div key={it.n} className="b4item" data-qnum={it.n}>
+          <div key={it.n} className="b4item" data-qnum={q0(it.n)}>
             <BookNum n={it.n} />
             <div>
               <p>{it.q}</p>
-              <ol>{it.options.map((o, i) => <li key={o}><b>{['أ', 'ب', 'جـ', 'د'][i]})</b> {o}{i === it.answer && <Step className="bv b4ring"><span className="sr">{o}</span></Step>}</li>)}</ol>
+              <ol>{it.options.map((o, i) => <li key={i}><b>{['أ', 'ب', 'جـ', 'د'][i]})</b> {o}{i === it.answer && <Step className="bv b4ring"><span className="sr">{o}</span></Step>}</li>)}</ol>
             </div>
           </div>
         ))}

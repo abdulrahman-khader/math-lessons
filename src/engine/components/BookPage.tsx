@@ -1,7 +1,7 @@
-import { Fragment, type CSSProperties, type ReactNode } from 'react';
+import { isValidElement, Fragment, type CSSProperties, type ReactNode } from 'react';
 import { num } from '../digits';
 import type { HlKey } from '../types';
-import { BookNum } from './Homework';
+import { BookNum, useQnum } from './Homework';
 import { near } from './Place';
 import { Ctrls, NextButton, Step, TimerButton } from './Steps';
 
@@ -80,7 +80,7 @@ export function BookFill({ children, className, hl }: { children: ReactNode; cla
 export function BookLines({ lines, blank = 0 }: { lines: ReactNode[]; blank?: number }) {
   return (
     <div className="bklines">
-      {lines.map((l, i) => <div key={i} className="bkl"><BookFill>{l}</BookFill></div>)}
+      {lines.map((l, i) => <div key={i} className="bkl">{isValidElement(l) && l.type === BookFill ? l : <BookFill>{l}</BookFill>}</div>)}
       {Array.from({ length: blank }, (_, i) => <div key={'b' + i} className="bkl" />)}
     </div>
   );
@@ -143,9 +143,10 @@ export function BookCloud({ lines }: { lines: string[] }) {
 
 /** سؤال بنص: الرقم الأزرق، ثم الوسم (فقاعة «أتحدث»)، ثم النص، والسطور تحته، والجدول يسارًا كما في الكتاب */
 export function BookText({ n, talk, question, lines, blank, side, time }: { n: number; talk?: boolean; question: ReactNode; lines: ReactNode[]; blank?: number; side?: ReactNode; time: number }) {
+  const q0 = useQnum();
   return (
     <>
-      <div className="bktext" data-qnum={n}>
+      <div className="bktext" data-qnum={q0(n)}>
         <div className="bkmain">
           <div className="bkask">
             <BookNum n={n} />

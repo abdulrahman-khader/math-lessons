@@ -154,8 +154,11 @@ input.short { width: 72px; }
 .numbox.bad { border-color: var(--red); background: #fbe4e1; }
 
 /* ——— الورقة: ٢٩٧×٢١٠ مم ——— */
-.fit { overflow-x: auto; }
+.fitpane { min-width: 0; overflow-x: auto; }
 .fit > div { width: 1123px; margin-inline: auto; }
+.halves { display: grid; gap: 14px; }
+.weekly, .reports { display: grid; gap: 14px; }
+.weekly > *, .reports > * { min-width: 0; }
 .paper { position: relative; display: flex; flex-direction: column; width: 1123px; height: 793px; padding: 40px 48px 26px; background: #fff; font-size: 12.5px; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .paper::before { content: ''; position: absolute; inset: 26px; border: 1px solid #d5dbe0; border-radius: 15px; pointer-events: none; }
 .paper > * { position: relative; }
@@ -205,6 +208,7 @@ input.short { width: 72px; }
 
 .rep th, .rep td { height: 23px; padding-inline: 8px !important; }
 .rep thead th { height: 34px; }
+.rep:has(tbody tr:nth-child(23)) tbody :is(th, td) { height: 18px; line-height: 17px; }
 .rep .long { text-align: start; white-space: normal; font-size: 11.5px; }
 .snums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-block-end: 14px; }
 .snums div { display: grid; padding: 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--sub); text-align: center; }
@@ -271,6 +275,42 @@ input.short { width: 72px; }
 .finals b { min-width: 34px; text-align: center; }
 .finals select { min-height: 40px; }
 .fit .cert + .cert { margin-block-start: 20px; }
+
+/* ——— شاشة الماك: الصفحة بحجم الشاشة ولا تنزل، وما طال يُمرَّر داخل إطاره وحده ——— */
+@media screen and (min-width: 900px) {
+  .screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  .screen > * { flex: none; }
+  .top { padding-block: 6px; }
+  .screen > .bar { padding: 8px 24px 0; }
+  .note { margin-block-start: 8px; }
+  main { flex: 1 !important; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 24px 10px; }
+  main > * { flex: none; }
+  main > .fitpane, .weekly, .reports { flex: 1; min-height: 0; }
+  main > .tip { max-width: none; font-size: .88rem; line-height: 1.5; }
+  .fitpane { height: 100%; overflow: auto; }
+  .halves:has(> :nth-child(2)) { grid-template-columns: 1fr 1fr; align-items: start; }
+  .daily :is(th, td) { padding: 3px 8px; }
+  .rank :is(th, td) { padding: 2px 6px; }
+  .rank .b { min-height: 34px; padding-block: 2px; }
+  .pbox { padding: 5px 14px; }
+  .weekly { grid-template-columns: minmax(360px, 2fr) 5fr; }
+  .weekly.solo { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .set { display: block; max-width: none; columns: 2; column-gap: 14px; }
+  .set > .card { break-inside: avoid; margin-block-end: 12px; }
+  /* الكشف على الشاشة بلا رأس الورقة وحواشيها، فتكبر درجاته. والطباعة كما هي */
+  .flat > div { width: auto; }
+  .flat .paper { width: 100%; height: auto; padding: 0; }
+  .flat .paper::before, .flat :is(.phead, .pinfo, .pfoot) { display: none; }
+  .reports { grid-template-rows: auto minmax(0, 1fr); gap: 8px 16px; }
+  .reports:has(> .side + .fit) { grid-template-columns: 5fr 6fr; }
+  .reports > .bar { grid-column: 1 / -1; }
+  .side > div { display: grid; gap: 10px; }
+  .reports > .bar .fld { display: flex; align-items: center; gap: 8px; }
+  .reports > .bar .fld input { width: 64px; text-align: center; }
+  .side:has(.shapes) .who { display: none; }
+  .side :is(.who, .shapes) { margin: 0; }
+  .names label { min-height: 34px; padding-block: 2px; }
+}
 
 .print { display: none; }
 @page { size: A4 landscape; margin: 0; }

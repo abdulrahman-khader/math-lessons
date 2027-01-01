@@ -1,9 +1,17 @@
-import { useContext, useState } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { HomeCtx } from '../context';
 import { num } from '../digits';
 import { homeText } from '../homework';
 import { copyText } from '../stars';
 import type { SlideDef } from '../types';
+
+const QFrom = createContext(0);
+/** جزء ثانٍ في الدرس يبدأ ترقيمه من ١ من جديد (الاختبار التراكمي بعد اختبار الفصل). from: عدد الأسئلة قبله، فيبقى الفحص يرى كل الأسئلة بالترتيب */
+export const Part = ({ from, children }: { from: number; children: ReactNode }) => <QFrom.Provider value={from}>{children}</QFrom.Provider>;
+export const useQnum = () => {
+  const from = useContext(QFrom);
+  return (n: number) => n + from;
+};
 
 /** رقم سؤال الكتاب؛ وسؤال الواجب برتقالي وتحته «واجب» */
 export function BookNum({ n }: { n: number }) {
@@ -25,7 +33,7 @@ function HomeBoard() {
   const m = useContext(HomeCtx);
   if (!m?.home) return null;
   return (
-    <div className="hwork">
+    <div className={'hwork' + (m.home.length > 2 ? ' many' : '')}>
       <h2>واجبُ {m.subject}</h2>
       {m.home.map((h) => (
         <div key={h.page} className="hwpage">

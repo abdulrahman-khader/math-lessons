@@ -165,6 +165,7 @@ export function fileOf(sub: Subject, item: Item | null): string | undefined {
   const map = (globalThis as { LESSONS?: Record<string, string> }).LESSONS ?? {};
   // مراجعة وحدة المهارات: تطبيقات الوحدة إن وُجدت
   if (sub === 'f4') return item ? (item.title.includes('مراجعة') ? map[`f4|تطبيقات ${item.chapter}`] : undefined) ?? map[`f4|${item.id}`] : undefined;
+  if (item && !item.code) return map[`${SUBJECTS[sub].grade}|${item.id}`];
   return item?.code ? map[`${SUBJECTS[sub].grade}|${item.code}${item.explore ? '|استكشاف' : ''}`] : undefined;
 }
 export { END, START };

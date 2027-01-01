@@ -120,7 +120,7 @@ function unitText(n: number, k: number) {
   return k === 0 ? num(n) : n === 2 ? two : `${num(n)} ${n <= 10 ? few : many}`;
 }
 
-const Step2 = ({ label, value, off, on }: { label: string; value: string; off: [boolean, boolean]; on: (by: 1 | -1) => void }) => (
+export const Step2 = ({ label, value, off, on }: { label: string; value: string; off: [boolean, boolean]; on: (by: 1 | -1) => void }) => (
   <div className="ffstep">
     <span>{label}</span>
     <button aria-label={`إنقاص ${label}`} disabled={off[0]} onClick={() => on(-1)}>−</button>

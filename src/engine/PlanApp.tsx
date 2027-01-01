@@ -1,3 +1,4 @@
+import { FitPane } from './FitPane';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { EXAMS, HOLIDAYS, PLAN, SUBJECTS, WEEKS, type Subject } from './plan-data';
 import { allSlots, ar, classList, className, DAYS, fileOf, holiday, keyOf, loadPlan, nearWeek, nextSlot, plus, ready, savePlan, schedule, short, subjectName, titleOf, type PlanData, type Slot, type Table } from './plan';
@@ -91,7 +92,7 @@ function Week({ p, slots, week, today, onWeek, change }: { p: PlanData; slots: S
         <button className="b" disabled={week === WEEKS.length} onClick={() => onWeek(week + 1)}>الأسبوع التالي</button>
         {week !== now && <button className="b main" onClick={() => onWeek(now)}>الأسبوع الحالي</button>}
       </div>
-      <div className="card pweek">
+      <FitPane max={1.3}><div className="card pweek">
         <table>
           <thead>
             <tr>
@@ -119,7 +120,7 @@ function Week({ p, slots, week, today, onWeek, change }: { p: PlanData; slots: S
             })}
           </tbody>
         </table>
-      </div>
+      </div></FitPane>
       <p className="tip">إذا لم يكتمل الدرس فاضغط «نكمله الحصة القادمة»، فينتقل ما بعده حصة واحدة في هذا الفصل وحده. وحصص «مراجعة وتطبيق» تلحق التأخير من نفسها.</p>
     </>
   );
@@ -137,7 +138,7 @@ function TermPlan({ p, now, onWeek }: { p: PlanData; now: number; onWeek: (w: nu
         {(Object.keys(SUBJECTS) as Subject[]).map((k) => <button key={k} className="b" aria-pressed={k === sub} onClick={() => setSub(k)}>{SUBJECTS[k].name}</button>)}
       </div>
       {late.map((c) => <p key={c.c} className="note">{c.name}: الحصص الباقية لا تكفي، ويبقى من الخطة {ar(c.left)} بلا حصة.</p>)}
-      <div className="pterm">
+      <FitPane max={1.3} min={0.5}><div className="pterm">
         {WEEKS.map((w, i) => {
           const before = HOLIDAYS.find((h) => h.from > plus(i ? WEEKS[i - 1] : '2027-01-10', 4) && h.to < w);
           const inside = HOLIDAYS.find((h) => h.from <= plus(w, 4) && h.to >= w);
@@ -164,7 +165,7 @@ function TermPlan({ p, now, onWeek }: { p: PlanData; now: number; onWeek: (w: nu
             </Fragment>
           );
         })}
-      </div>
+      </div></FitPane>
     </>
   );
 }
@@ -181,7 +182,7 @@ function TableEdit({ table, onSave }: { table: Table; onSave: (t: Table) => void
   const time = (i: number, j: 0 | 1, v: string) => onSave({ ...table, times: table.times.map((t, k) => (k === i ? (j ? [t[0], ar(v)] : [ar(v), t[1]]) : t)) as Table['times'] });
   return (
     <>
-      <div className="card pedit">
+      <FitPane max={1.3}><div className="card pedit">
         <table>
           <thead>
             <tr>
@@ -214,7 +215,7 @@ function TableEdit({ table, onSave }: { table: Table; onSave: (t: Table) => void
             ))}
           </tbody>
         </table>
-      </div>
+      </div></FitPane>
       <p className="tip">كل تغيير يُحفظ وحده، وتتوزع الدروس من جديد على الحصص.</p>
     </>
   );

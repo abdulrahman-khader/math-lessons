@@ -66,6 +66,8 @@ function lessonMap() {
     if (m.home) homes[outName(l)] = { subject: m.subject, shortTitle: m.shortTitle, home: m.home };
     // المهارات الحياتية بلا أرقام دروس: تعرفها الخطة بعنوانها
     if (isLife(m)) map[`f4|${m.shortTitle}`] = outName(l);
+    // التهيئة والاختبار بلا رقم درس: r7 وt7 كما في plan-data.ts
+    else if (/^(تهيئة|اختبار) الفصل/.test(m.shortTitle)) map[`${l.split('/')[0]}|${m.shortTitle.startsWith('تهيئة') ? 'r' : 't'}${l.match(/ch(\d+)/)[1]}`] = outName(l);
     else map[`${l.split('/')[0]}|${m.code}${m.shortTitle.startsWith('استكشاف') ? '|استكشاف' : ''}`] = outName(l);
   }
   return `<script>window.LESSONS=${JSON.stringify(map)};window.HOMES=${JSON.stringify(homes)}</script>`;

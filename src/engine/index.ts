@@ -48,5 +48,10 @@ export { BookTab, BookLine, BookFill, BookLines, BookRoundSum, BookRow, BookClou
 export { Big, Col, Hops, Area, Under } from './components/ReviewPics';
 export { reviewSlides, ReviewSummary, BookFact, BookPick, BookGrid, type ReviewLesson, type ReviewQ } from './components/Review';
 export { Digit, Character } from './components/DigitPeople';
-export { homeSlide } from './components/Homework';
+export { homeSlide, Part } from './components/Homework';
+export { B4Band, B4Plan, B4Est, B4EstNotes, B4Guess, B4Sub, B4Calc, B4Chair, B4Round, B4True, B4Menu, B4Table, B4Gifts, B4Truck, B4Stroller, B4Hills, B4Coach, B4Balls, B4Cans, B4Cups, B4Coaster, B4Road, B4Dates, B4Water, B4GiftShop, B4Supplies } from './components/BookFourMore';
+export { PlaceDivide, PlaceMatDiv, SvgDiv, divFrames, NearDivide, NearLine, nearPair } from './components/PlaceDivide';
+export { Face, ClockPic, Digital, ClockIcon, BookClocks, ClockTool, BookSide, timeWords, clockText, T, RIMS } from './components/ClockBook';
+export { Cash, CashPic, CashPile, BookCash, PriceTag, BookRing, BookBuy, BookPick2, BookHundred, CashTool, ClipCash, BookEqual, CashTable, ChalkNote, BookSkip, type Money } from './components/MoneyBook';
+export { DAYS, WeekBoard, WeekColors, BookOrder3, BookDraw3, BookBubble, Thobe, Whistle, HammerToy, Trike, WindowBox, TimeRoom, Emo, BookThree, DayTool } from './components/DayBook';
 export { AidKit, Bend, Cotton, Cut, Emoji, Gauze, LsAct, LsBank, LsCols, LsHead, LsKits, LsPic, LsSay, LsLetters, LsList, LsMatch, LsNote, LsOpen, LsOrder, LsPick, LsTrue, LsVenn, LsShow, LsWrite, Nose, Shelf, Sling, Stapler, Wipes } from './components/LifeSkills';

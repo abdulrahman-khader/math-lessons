@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { FitPane } from './FitPane';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { GRADES, classesOf, useRoster, setGrade } from './classes';
 import { NumBox } from './components/NumBox';
 import { digits, num } from './digits';
@@ -46,21 +47,12 @@ async function readSign(file: File): Promise<string> {
   return c.toDataURL('image/png');
 }
 
-/** ورقة بعرض A4 تُصغَّر أو تُكبَّر لتملأ عرض الشاشة */
-function Fit({ children }: { children: ReactNode }) {
-  const [z, setZ] = useState(1);
-  useEffect(() => {
-    const f = () => setZ(Math.min(1.5, Math.max(0.62, (document.documentElement.clientWidth - 48) / 1123)));
-    f();
-    window.addEventListener('resize', f);
-    return () => window.removeEventListener('resize', f);
-  }, []);
-  return (
-    <div className="fit">
-      <div style={{ zoom: z }}>{children}</div>
-    </div>
-  );
-}
+/** ورقة بعرض A4 في الشاشات الضيقة */
+const byWidth = (w: number) => Math.min(1.5, Math.max(0.62, (w - 48) / 1123));
+
+/** القائمة الطويلة نصفان متجاوران، فتظهر كلها في الشاشة */
+const part0 = (n: number) => (n > 14 ? Math.ceil(n / 2) : n);
+const halves = <T,>(all: T[]) => (all.length > 14 ? [all.slice(0, part0(all.length)), all.slice(part0(all.length))] : [all]);
 
 export function RecordApp() {
   const { roster, update: setRoster } = useRoster();
@@ -276,7 +268,7 @@ export function RecordApp() {
                   <button className="b" onClick={() => setPrinting('all')}>اطبع السجل كاملًا</button>
                 </div>
               </div>
-              <Fit>
+              <FitPane className="fit flat" max={1.6} min={0.5} narrow={byWidth}>
                 <Sheet
                   d={d}
                   term={term}
@@ -288,7 +280,7 @@ export function RecordApp() {
                     return <NumBox key={id} value={d.exam[id]} max={EXAM} group={`exam${p}`} label={`تحريري ${s}، الفترة ${PNAMES[p]}`} onSave={(v) => update((x) => ({ ...x, exam: put(x.exam, id, v) }))} />;
                   }}
                 />
-              </Fit>
+              </FitPane>
               <p className="tip">اضغط أي درجة أسبوع لترى كيف حُسبت أو تغيّرها، أو اضغط «المجموع» لتكتب أعمال السنة لطالب واحد. واكتب درجة الاختبار في خانة «التحريري»، وزر الإدخال ينقلك إلى الطالب التالي.</p>
             </>
           )}
@@ -308,7 +300,7 @@ export function RecordApp() {
             />
           )}
           {tab === 'reports' && (
-            <>
+            <div className="reports">
               <div className="bar">
                 {REPORTS.map(([k, n]) => (
                   <button key={k} className="b" aria-pressed={report === k} onClick={() => setReport(k)}>{n}</button>
@@ -333,6 +325,7 @@ export function RecordApp() {
                 <button className="b main" disabled={(report === 'cert' && !mineOut.length) || (report === 'final' && !finalOut(c).length)} onClick={() => setPrinting('one')}>{report === 'cert' || report === 'final' ? `اطبع هذا الفصل (${num(report === 'cert' ? mineOut.length : finalOut(c).length)})` : 'اطبع'}</button>
                 {report === 'student' && <button className="b" onClick={() => setPrinting('students')}>اطبع كل طلاب الفصل</button>}
               </div>
+              {(report === 'cert' || report === 'final') && <FitPane className="side" min={0.66}>
               {report === 'cert' && (
                 <section className="who" aria-label="الطلاب الذين تُطبع شهاداتهم">
                   <div className="bar">
@@ -424,10 +417,11 @@ export function RecordApp() {
               )}
               {(report === 'cert' || report === 'final') && !d.sign && <p className="tip">توقيعك يظهر في الشهادات بعد أن تختار صورته من الإعدادات.</p>}
               {report === 'cert' && !mine.length && <p className="tip">لا توجد درجات في هذا الأسبوع بعد. {before !== undefined && <button className="b" onClick={() => setCertAt(before)}>اعرض الأسبوع الذي قبله</button>}</p>}
-              {(report !== 'cert' || mineOut.length > 0) && (report !== 'final' || finalOut(c).length > 0) && <Fit>{paper(report, c)}</Fit>}
-            </>
+              </FitPane>}
+              {(report !== 'cert' || mineOut.length > 0) && (report !== 'final' || finalOut(c).length > 0) && <FitPane className="fit" one max={1.5} narrow={byWidth}>{paper(report, c)}</FitPane>}
+            </div>
           )}
-          {tab === 'set' && <Settings d={d} term={term} classes={classes} update={update} onSave={save} />}
+          {tab === 'set' && <FitPane min={0.72}><Settings d={d} term={term} classes={classes} update={update} onSave={save} /></FitPane>}
         </main>
         {board && <Board view={board} />}
         {more !== null && <MoreBox d={d} c={c} term={term} p={more} update={update} onClose={() => setMore(null)} />}
@@ -491,6 +485,8 @@ function Weekly({ c, events, week, weeks, onWeek, onMark, onUndo, onBoard, onCer
           {copied ? 'نُسخ ✓' : 'انسخ أسماء النجوم'}
         </button>
         <button className="b" disabled={!stars.length} onClick={onCerts}>شهاداتهم</button>
+        <button className="b" aria-pressed={shown} onClick={() => setShown((x) => !x)}>{shown ? 'إخفاء الدرجات' : 'إظهار الدرجات'}</button>
+        {last && <button className="b" onClick={onUndo}>تراجع عن آخر ضغطة ({last.d > 0 ? 'درجة' : last.d < 0 ? 'إكس' : 'غياب'}: {last.s})</button>}
         <span className="sp" />
         <button className="b main" onClick={() => onBoard(week === live ? 'now' : week === weekStart(live - 1) ? 'podium' : 'archive')}>اعرض على الشاشة</button>
         <button className="b" onClick={() => onBoard('wheel')}>العجلة</button>
@@ -498,17 +494,15 @@ function Weekly({ c, events, week, weeks, onWeek, onMark, onUndo, onBoard, onCer
         <button className="b" onClick={() => onBoard('archive')}>سجل الأسابيع</button>
         <button className="b" onClick={() => onBoard('classes')}>تعديل الفصول</button>
       </div>
-      {none ? <p className="tip">لا درجات في هذا الأسبوع بعد.</p> : <div className="card"><Podium key={week} rows={rows} label={weekLabel(week)} soFar={week === live} inRecord /></div>}
-      <div className="bar">
-        <button className="b" aria-pressed={shown} onClick={() => setShown((x) => !x)}>{shown ? 'إخفاء الدرجات' : 'إظهار الدرجات'}</button>
-      </div>
-      <div className="card rank">
+      <div className={none ? 'weekly solo' : 'weekly'}>
+      {none ? <p className="tip">لا درجات في هذا الأسبوع بعد.</p> : <FitPane min={0.5}><div className="card"><Podium key={week} rows={rows} label={weekLabel(week)} soFar={week === live} inRecord /></div></FitPane>}
+      <FitPane><div className="halves">{halves(list).map((part, h) => <div key={h} className="card rank">
         <table>
           <thead>
             <tr><th>المركز</th><th>الطالب</th><th>الدرجات</th><th>الإكسات</th><th>الغياب</th><th>المجموع</th>{week === live && <th>سجّل الآن</th>}</tr>
           </thead>
           <tbody>
-            {list.map((r) => (
+            {part.map((r) => (
               <tr key={r.name} className={shown && stars.includes(r.name) ? 'star' : undefined}>
                 <td>{hid(r.total || r.mistakes ? num(r.rank) : '')}</td>
                 <th scope="row">{r.name}{shown && stars.includes(r.name) && <i title="من نجوم الأسبوع">★</i>}{shown && r.barred && <small>لا يدخل نجم الأسبوع</small>}</th>
@@ -530,8 +524,8 @@ function Weekly({ c, events, week, weeks, onWeek, onMark, onUndo, onBoard, onCer
             ))}
           </tbody>
         </table>
+      </div>)}</div></FitPane>
       </div>
-      {last && <div className="bar"><button className="b" onClick={onUndo}>تراجع عن آخر ضغطة ({last.d > 0 ? 'درجة' : last.d < 0 ? 'إكس' : 'غياب'}: {last.s})</button></div>}
       <p className="tip">المجموع = الدرجات والواجبات − الإكسات − الغياب بلا عذر. النجوم أعلى خمسة، والمتعادلون معًا، ومن أخذ {num(MAX_MISTAKES)} إكسات لا يدخل. الأسبوع من الخميس إلى الأربعاء.</p>
     </>
   );
@@ -781,7 +775,7 @@ function Daily({ d, c, events, edit, update }: { d: RecordData; c: PaperClass; e
           <button className="b" type="button" onClick={() => setTask(null)}>إلغاء</button>
         </form>
       )}
-      <div className="scroll">
+      <FitPane><div className="halves">{halves(c.students).map((part, h) => <div key={h} className="scroll">
         <table className="daily">
           <thead>
             <tr>
@@ -803,7 +797,8 @@ function Daily({ d, c, events, edit, update }: { d: RecordData; c: PaperClass; e
             </tr>
           </thead>
           <tbody>
-            {c.students.map((s, n) => {
+            {part.map((s, i) => {
+              const n = h * part0(c.students.length) + i;
               const e = c.ix.ev.get(`${s}|${day}`) ?? { stars: 0, turns: 0, bad: 0, absent: false };
               const state = !e.absent ? 'here' : d.exc[`${c.id}|${s}|${day}`] ? 'exc' : 'gone';
               const mine = c.ix.bonus.filter((b) => b.s === s && b.day === day);
@@ -855,7 +850,7 @@ function Daily({ d, c, events, edit, update }: { d: RecordData; c: PaperClass; e
             })}
           </tbody>
         </table>
-      </div>
+      </div>)}</div></FitPane>
       <p className="tip">الدرجات والإكسات والغياب التي تسجّلها في الحصة تظهر هنا وحدها. الأسبوع الذي لا تضيف فيه واجبًا تُحسب درجة واجبه كاملة للجميع.</p>
     </>
   );

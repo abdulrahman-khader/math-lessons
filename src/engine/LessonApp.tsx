@@ -8,7 +8,7 @@ import { sBad, setMuted, sGood, sStar } from './sound';
 import { type StarEvent, absentToday, setStarPlace, setStarTeam, hadTurn, newRound, useStars, tally, weekStart } from './stars';
 import { applyRecord, dayKey, hwOf, useRecord, type Item } from './record';
 import { useSaved } from './store';
-import { classesOf, gradeOf, setClass, setGrade, shuffleTeams, useRoster, type Klass } from './classes';
+import { classesOf, gradeOf, lifeKey, setClass, setGrade, shuffleTeams, useRoster, type Klass } from './classes';
 import { ClassesModal, GroupsModal } from './components/Classes';
 import type { Lesson, SectionKey, SlideDef } from './types';
 import { Home } from './components/Home';
@@ -17,6 +17,7 @@ import { Pen } from './components/Pen';
 import { RemotePanel } from './components/RemotePanel';
 import { BUILD, deviceChannel, hostLink, remoteEnabled, remoteUrl, setRemoteEnabled, type RemoteCmd, type RemoteState, type WheelMode } from './remote';
 import { TIMER_OFF, TimerWidget, fixView, type TimerState } from './components/Timer';
+import { fullscreen } from './full';
 import { WheelModal } from './components/Wheel';
 import { StarCheer, StarsModal, TeamPodium, type Cheer } from './components/Stars';
 import { BookCtx } from './components/QuestionSlide';
@@ -27,15 +28,6 @@ const STAGE_W = 1600;
 const STAGE_H = 900;
 /** أقل من هذا العرض تتحول الشرائح من مسرح مُحجَّم إلى صفحة تمرير (الجوال) */
 const FLOW_BELOW = 820;
-
-function fullscreen() {
-  try {
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-    else document.exitFullscreen().catch(() => {});
-  } catch {
-    /* غير مدعوم */
-  }
-}
 
 export function LessonApp({ lesson }: { lesson: Lesson }) {
   const { st, patch, resumeFrom } = useSaved(lesson.meta.id);
@@ -48,6 +40,8 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
   const classes = classesOf(roster, grade);
   const [klassId, setKlassId] = useState(() => roster.grades[grade]?.last ?? '');
   const klass = classes.find((c) => c.id === klassId);
+  /** معرّف الفصل في سجل الدرجات والكشف: للمهارات الحياتية كشف منفصل عن الرياضيات */
+  const book = !klass ? '' : lesson.meta.subject.includes('المهارات') ? lifeKey(klass.id) : klass.id;
   /** الفرق التي خرج منها اسم في جولة العجلة الحالية */
   const [round, setRound] = useState<number[]>([]);
   /** العجلة تختار فريقًا، والفرق التي خرجت في جولتها */
@@ -79,12 +73,12 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
   const { data: record, update: updateRecord, failed: recordFailed } = useRecord();
   const starPlace = `${lesson.meta.shortTitle} ${lesson.meta.code}`;
   useEffect(() => setStarPlace(starPlace), [starPlace]);
-  const absent = klass ? klass.students.filter((n) => absentToday(starEvents, klass.id, n)) : [];
+  const absent = klass ? klass.students.filter((n) => absentToday(starEvents, book, n)) : [];
   /** من أخذ دوره في جولة هذا الأسبوع، ولو في حصة سابقة. مع اختيار فريق: الجولة لطلابه وحدهم */
-  const picked = klass && wheelRemove ? hadTurn(starPicks, klass.id, klass.students.filter((n) => !absent.includes(n) && (teamFilter < 0 || klass.team[n] === teamFilter))) : [];
+  const picked = klass && wheelRemove ? hadTurn(starPicks, book, klass.students.filter((n) => !absent.includes(n) && (teamFilter < 0 || klass.team[n] === teamFilter))) : [];
   useEffect(() => {
     setStarTeam((k, s) => {
-      const t = klass?.id === k ? klass.team[s] : undefined;
+      const t = klass && book === k ? klass.team[s] : undefined;
       return t !== undefined && t < st.nTeams ? st.names[t] : undefined;
     });
     return () => setStarTeam(() => undefined);
@@ -98,10 +92,10 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
   /** أول نقطة لأي فريق في الحصة: كل حاضر يأخذ درجة المشاركة مع مجموعته، فاز فريقه أو لا */
   const joinGroups = useRef(() => {});
   joinGroups.current = () => {
-    if (klass && st.nTeams > 1 && !noGroup.current) groupMarks(klass.id, klass.students);
+    if (klass && st.nTeams > 1 && !noGroup.current) groupMarks(book, klass.students);
   };
   const today0 = new Date().setHours(0, 0, 0, 0);
-  const grouped = !!klass && starEvents.some((e) => e.k === klass.id && e.w === 'group' && e.t >= today0 && e.l === starPlace);
+  const grouped = !!klass && starEvents.some((e) => e.k === book && e.w === 'group' && e.t >= today0 && e.l === starPlace);
   const closeTeamPodium = useCallback(() => setTeamPodium(false), []);
   /** درجات أُضيفت من سجل الطالب: إعلان واحد بعددها */
   const cheerStars = (name: string, stars: number) => {
@@ -110,7 +104,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
   };
   const giveStar = (name: string, d: 1 | -1, stars = 1) => {
     if (!klass?.students.includes(name)) return;
-    addStarEvent(klass.id, name, d, undefined, stars);
+    addStarEvent(book, name, d, undefined, stars);
     setCheer((c) => ({ name, d, stars, n: (c?.n ?? 0) + 1 }));
     if (d > 0) sStar();
     else sBad();
@@ -119,7 +113,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
   const openTurn = (name: string) => {
     const team = klass!.team[name];
     const g = wheelMode !== 'none' && team !== undefined && team < st.nTeams ? { g: st.names[team] } : {};
-    const e: StarEvent = { t: Date.now(), k: klass!.id, s: name, d: 1, p: 0, w: 'turn', l: starPlace, ...g };
+    const e: StarEvent = { t: Date.now(), k: book, s: name, d: 1, p: 0, w: 'turn', l: starPlace, ...g };
     editStars([e], []);
     setAnswer({ s: name, p: 0, e });
   };
@@ -131,7 +125,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
     const t = Math.max(Date.now(), (answer?.e.t ?? 0) + 1);
     const team = klass.team[name];
     const inTeam = wheelMode !== 'none' && team !== undefined && team < st.nTeams ? team : -1;
-    const e: StarEvent = { t, k: klass.id, s: name, d: 1, p, w: 'turn', l: starPlace, ...(inTeam >= 0 ? { g: st.names[inTeam] } : {}) };
+    const e: StarEvent = { t, k: book, s: name, d: 1, p, w: 'turn', l: starPlace, ...(inTeam >= 0 ? { g: st.names[inTeam] } : {}) };
     editStars([e], answer?.s === name ? [answer.e] : []);
     if (inTeam >= 0) {
       const d = (p === 1 ? 1 : 0) - (answer?.s === name && answer.p === 1 ? 1 : 0);
@@ -351,7 +345,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         if (c.id === '' || classes.some((k) => k.id === c.id)) chooseKlass(c.id);
         break;
       case 'wheelRestore':
-        if (klass) newRound(klass.id);
+        if (klass) newRound(book);
         setRound([]);
         setTeamTurns([]);
         break;
@@ -366,32 +360,32 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         setStarsReq((r) => ({ n: r.n + 1, a: c.a === 'open' ? 'podium' : 'next' }));
         break;
       case 'starUndo':
-        if (klass) undoStar(klass.id);
+        if (klass) undoStar(book);
         break;
       case 'answer':
         if (c.p === 0.5 || c.p === 1) giveAnswer(c.s, c.p);
         break;
       case 'groupMarks':
         noGroup.current = !c.on;
-        if (klass) groupMarks(klass.id, klass.students, !!c.on);
+        if (klass) groupMarks(book, klass.students, !!c.on);
         break;
       case 'teamPodium':
         setTeamPodium(c.open && st.nTeams > 1);
         break;
       case 'absent':
         if (klass?.students.includes(c.s)) {
-          toggleAbsent(klass.id, c.s);
-          updateRecord((d) => applyRecord(d, { a: 'excuse', s: c.s, on: false }, klass.id, dayKey(Date.now()), klass.students, absent));
+          toggleAbsent(book, c.s);
+          updateRecord((d) => applyRecord(d, { a: 'excuse', s: c.s, on: false }, book, dayKey(Date.now()), klass.students, absent));
         }
         break;
       case 'record':
-        if (klass) updateRecord((d) => applyRecord(d, c.r, klass.id, dayKey(Date.now()), klass.students, absent));
+        if (klass) updateRecord((d) => applyRecord(d, c.r, book, dayKey(Date.now()), klass.students, absent));
         break;
       case 'starRemove':
-        if (klass?.students.includes(c.s)) removeStar(klass.id, c.s, c.d > 0 ? 1 : -1);
+        if (klass?.students.includes(c.s)) removeStar(book, c.s, c.d > 0 ? 1 : -1);
         break;
       case 'wheelReturn':
-        if (klass) unpick(klass.id, c.s);
+        if (klass) unpick(book, c.s);
         break;
       case 'wheelRemove':
         setWheelRemove(!!c.on);
@@ -514,7 +508,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         klass: klass?.id ?? '',
         wheelPicked: picked.length,
         stars: klass
-          ? { open: starsOpen, list: tally(starEvents, klass.id, klass.students, weekStart(Date.now())).map((r) => [r.name, r.stars, r.mistakes, r.absences, absentToday(starEvents, klass.id, r.name) ? 1 : 0, r.cut, r.marks ? 1 : 0] as [string, number, number, number, number, number, number]) }
+          ? { open: starsOpen, list: tally(starEvents, book, klass.students, weekStart(Date.now())).map((r) => [r.name, r.stars, r.mistakes, r.absences, absentToday(starEvents, book, r.name) ? 1 : 0, r.cut, r.marks ? 1 : 0] as [string, number, number, number, number, number, number]) }
           : null,
         chart: slideApis.current[cur]?.chart()?.get() ?? null,
         family: slideApis.current[cur]?.family()?.get() ?? null,
@@ -542,9 +536,9 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         const day = dayKey(Date.now());
         const names = state.stars.list.map(([n]) => n);
         state.record = {
-          exc: names.map((n) => (record.exc[`${klass.id}|${n}|${day}`] ? 1 : 0)),
-          items: record.items.filter((i) => i.k === klass.id && i.day === day).map(({ id, kind, title, out, m }) => ({ id, kind, title, out, m: names.map((n) => (kind === 'hw' ? hwOf({ m } as Item, n, absent.includes(n)) : m[n] ?? null)) })),
-          bonus: record.bonus.filter((b) => b.k === klass.id && b.day === day).map(({ id, s, n, why }) => ({ id, s, n, why })),
+          exc: names.map((n) => (record.exc[`${book}|${n}|${day}`] ? 1 : 0)),
+          items: record.items.filter((i) => i.k === book && i.day === day).map(({ id, kind, title, out, m }) => ({ id, kind, title, out, m: names.map((n) => (kind === 'hw' ? hwOf({ m } as Item, n, absent.includes(n)) : m[n] ?? null)) })),
+          bonus: record.bonus.filter((b) => b.k === book && b.day === day).map(({ id, s, n, why }) => ({ id, s, n, why })),
           ...(recordFailed ? { failed: true } : {}),
         };
       }
@@ -867,7 +861,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
               setWheelResult(n);
               setAnswer(null);
               if (klass?.students.includes(n)) {
-                logPick(klass.id, n);
+                logPick(book, n);
                 openTurn(n);
               }
             }}
@@ -889,14 +883,14 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
           <StarsModal
             open={starsOpen}
             onClose={() => setStarsOpen(false)}
-            klass={klass}
+            klass={klass && { ...klass, id: book }}
             events={starEvents}
             picks={starPicks}
             onDrop={dropStar}
             onEdit={editStars}
             onCheer={cheerStars}
             onStar={giveStar}
-            onUndo={() => klass && undoStar(klass.id)}
+            onUndo={() => klass && undoStar(book)}
             req={starsReq}
             onManage={() => setClassesOpen(true)}
           />

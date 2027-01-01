@@ -97,6 +97,15 @@ export interface Link {
   lost: string[];
 }
 /** يربط فصول نسخة احتياطية بفصول هذا الجهاز من أسماء الطلاب، لأن معرّف الفصل يختلف من جهاز لآخر */
+/**
+ * كشف المهارات الحياتية منفصل عن الرياضيات: درجات الفصل وغيابه ومهامه في المهارات تُحفظ بمعرّف الفصل ومعه هذه اللاحقة،
+ * فلا تختلط بالرياضيات ولا بنجم الأسبوع. الأسماء واحدة للمادتين.
+ */
+const LIFE = '~life';
+export const lifeKey = (id: string) => id + LIFE;
+export const isLife = (k: string) => k.endsWith(LIFE);
+export const baseKey = (k: string) => (isLife(k) ? k.slice(0, -LIFE.length) : k);
+
 export function linkRoster(file: unknown): Link {
   const from = (file as Roster | null)?.grades ?? {};
   const me = load().grades;
@@ -117,7 +126,8 @@ export function linkRoster(file: unknown): Link {
           else lost.push(s);
         }
       }
-  return { k: (id) => ids.get(id) ?? id, s: (id, n) => names.get(`${id}|${n}`) ?? n, lost };
+  const k = (id: string) => ids.get(id) ?? id;
+  return { k: (id) => (isLife(id) ? lifeKey(k(baseKey(id))) : k(id)), s: (id, n) => names.get(`${baseKey(id)}|${n}`) ?? n, lost };
 }
 
 /** فصول صف واحد */

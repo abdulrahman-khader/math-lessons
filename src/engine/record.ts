@@ -109,6 +109,8 @@ export interface RecordData {
 
 export const WORK = 40;
 export const EXAM = 20;
+/** المهارات الحياتية: ٤٠ أعمال و٦٠ اختبار لكل فترة */
+export const LIFE_EXAM = 60;
 /** أعمدة الكشف الورقي لكل فترة */
 export const COLS = 10;
 const KEY = 'record';
@@ -436,12 +438,41 @@ export function summary(d: RecordData, ix: Index, s: string, span: Span): Summar
 export const mark = (x: number | null | undefined) => (x === null || x === undefined ? '' : num(Math.round(x * 100) / 100));
 
 // ——— الحفظ ———
+/**
+ * فصل دراسي مكرر (الاسم والعام نفسهما: أُضيف من الإعدادات وجاء من الكشف الجاهز أيضًا) يصير واحدًا، وكل درجاته إليه.
+ * إن كان لطالب درجتان مختلفتان في الاثنين تُركا كما هما، فلا تضيع درجة.
+ */
+export function oneOfEach(d: RecordData): RecordData {
+  const same = (a: Term, b: Term) => a.name.trim() === b.name.trim() && digits(a.year).trim() === digits(b.year).trim();
+  const own = (t: Term) => (/^t\d$/.test(t.id) ? 0 : 1);
+  for (const x of d.terms) {
+    const [keep, ...rest] = d.terms.filter((t) => same(t, x)).sort((a, b) => own(a) - own(b) || a.p[0].from.localeCompare(b.p[0].from));
+    for (const t of rest) {
+      const to = (k: string) => (k.startsWith(t.id + '|') ? keep.id + k.slice(t.id.length) : k);
+      const move = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => Number(to(a) === a) - Number(to(b) === b)).map(([k, v]) => [to(k), v]));
+      const clash = ([d.exam, d.flat] as Record<string, number>[]).some((o) => Object.entries(o).some(([k, v]) => to(k) !== k && to(k) in o && o[to(k)] !== v));
+      if (clash) continue;
+      d = {
+        ...d,
+        terms: d.terms.filter((y) => y.id !== t.id),
+        cur: d.cur === t.id ? keep.id : d.cur,
+        exam: move(d.exam),
+        flat: move(d.flat),
+        closed: move(d.closed),
+        ...(d.plus && { plus: move(d.plus) }),
+        ...(d.finals?.level && { finals: { ...d.finals, level: move(d.finals.level) } }),
+      };
+      return oneOfEach(d);
+    }
+  }
+  return d;
+}
 /** يكمل ما ينقص من بيانات محفوظة قديمة */
 function complete(r: Partial<RecordData> | null): RecordData {
   const f = fresh();
   if (!r || typeof r !== 'object') return f;
   const terms = Array.isArray(r.terms) && r.terms.length ? r.terms : f.terms;
-  return { ...f, ...r, v: 1, school: { ...f.school, ...r.school }, rules: { ...f.rules, ...r.rules }, terms, cur: terms.some((t) => t.id === r.cur) ? r.cur! : terms[0].id };
+  return oneOfEach({ ...f, ...r, v: 1, school: { ...f.school, ...r.school }, rules: { ...f.rules, ...r.rules }, terms, cur: terms.some((t) => t.id === r.cur) ? r.cur! : terms[0].id });
 }
 export function loadRecord(): RecordData {
   try {
@@ -553,6 +584,11 @@ export function put<T>(m: Record<string, T>, key: string, v: T | undefined): Rec
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
+/** أنواع المهام التي يعطيها المعلم للفصل وعليها درجة */
+export const TASKS = ['ورقة عمل', 'مطوية', 'مشروع', 'نشاط'] as const;
+/** اسم المهمة كما تظهر في الكشف والتقارير: «ورقة عمل: الكسور» */
+export const taskName = (kind: string, about: string) => [kind, about.trim()].filter(Boolean).join(': ') || 'مهمة';
+
 /** رصد من الجوال أثناء الدرس، ليوم الحصة وفصلها */
 export type RecordCmd =
   | { a: 'add'; id: string; kind: Item['kind']; title: string; out: number }
@@ -574,7 +610,7 @@ export function applyRecord(d: RecordData, c: RecordCmd, k: string, day: string,
   switch (c.a) {
     case 'add':
       if (d.items.some((i) => i.id === c.id) || !good(c.out, 1000)) return d;
-      return { ...d, items: [...d.items, c.kind === 'hw' ? { id: c.id, k, day, kind: 'hw', title: text(c.title, 'واجب'), out: 1, m: {} } : { id: c.id, k, day, kind: 'task', title: text(c.title, 'نشاط'), out: c.out, m: {} }] };
+      return { ...d, items: [...d.items, c.kind === 'hw' ? { id: c.id, k, day, kind: 'hw', title: text(c.title, 'واجب'), out: 1, m: {} } : { id: c.id, k, day, kind: 'task', title: text(c.title, 'مهمة'), out: c.out, m: {} }] };
     case 'set':
       if (!students.includes(c.s)) return d;
       return item((i) => (c.v === undefined || (i.kind === 'hw' ? [1, 0.5, 0, -1].includes(c.v) : c.v === 0 || good(c.v, i.out)) ? { ...i, m: put(i.m, c.s, c.v) } : i));
@@ -596,10 +632,10 @@ export function applyRecord(d: RecordData, c: RecordCmd, k: string, day: string,
 }
 
 /**
- * يزيد درجات كل الطلاب في فترة: أعمال السنة حتى ٤٠ والتحريري حتى ٢٠. من لا درجة له لا يُزاد،
+ * يزيد درجات كل الطلاب في فترة: أعمال السنة حتى ٤٠ والتحريري حتى top (٢٠ للرياضيات). من لا درجة له لا يُزاد،
  * فلا تصير الزيادة درجة اختبار لمن لم يختبر.
  */
-export function addToAll(d: RecordData, key: string, rows: Period['rows'], students: string[], more: { work: number; exam: number }): RecordData {
+export function addToAll(d: RecordData, key: string, rows: Period['rows'], students: string[], more: { work: number; exam: number }, top = EXAM): RecordData {
   const old = d.plus?.[key];
   const plus: Plus = { work: (old?.work ?? 0) + more.work, exam: (old?.exam ?? 0) + more.exam, was: { flat: { ...old?.was.flat }, exam: { ...old?.was.exam } } };
   const next = { ...d, flat: { ...d.flat }, exam: { ...d.exam } };
@@ -615,7 +651,7 @@ export function addToAll(d: RecordData, key: string, rows: Period['rows'], stude
   };
   for (const s of students) {
     add('flat', s, rows[s].work, more.work, WORK);
-    add('exam', s, rows[s].exam, more.exam, EXAM);
+    add('exam', s, rows[s].exam, more.exam, top);
   }
   return { ...next, plus: { ...d.plus, [key]: plus } };
 }

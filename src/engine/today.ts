@@ -1,6 +1,7 @@
 import { allSlots, ar, className, dow, DAYS, END, fileOf, keyOf, plus, ready, short, showDay, subjectName, titleOf, weekNo } from './plan';
 import { HOLIDAYS } from './plan-data';
 import { copyText } from './copy';
+import { fullscreen } from './full';
 import { homeText } from './homework';
 import type { LessonMeta } from './types';
 
@@ -57,3 +58,4 @@ async function draw() {
   if (off) box.append(el('p', off.from <= today ? `${off.name} حتى ${short(off.to)}` : `الإجازة القادمة: ${off.name}، من ${DAYS[dow(off.from)]} ${short(off.from)} إلى ${DAYS[dow(off.to)]} ${short(off.to)}`, 'toff'));
 }
 void draw();
+document.getElementById('full')?.addEventListener('click', fullscreen);

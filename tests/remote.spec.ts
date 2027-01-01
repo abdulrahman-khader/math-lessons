@@ -476,11 +476,12 @@ test('الكشف من الجوال: العذر والواجب ودرجة الن�
   await expect(phone.getByRole('button', { name: 'واجب سعد: ناقص' })).toBeVisible();
   await expect.poll(async () => (await saved()).items[0].m).toEqual({ محمد: 0, سعد: 0.5 });
   // النشاط: درجة لطالب، ثم الكاملة لباقي الحاضرين، وما فوق الحد لا يُحفظ
-  await tab('نشاط');
-  await phone.getByLabel('اسم النشاط').fill('نشاط الكسور');
+  await tab('المهام');
+  await phone.getByRole('button', { name: 'مطوية' }).click();
+  await phone.getByLabel('موضوع المهمة').fill('الكسور');
   await phone.getByLabel('من كم درجة').fill('5');
-  await phone.getByRole('button', { name: 'أضف النشاط' }).click();
-  const box = phone.getByLabel('نشاط الكسور محمد');
+  await phone.getByRole('button', { name: 'أعطها للفصل' }).click();
+  const box = phone.getByLabel('مطوية: الكسور محمد');
   await box.fill('9');
   await box.blur();
   await expect(box).toHaveAttribute('aria-invalid', 'true');
@@ -488,8 +489,8 @@ test('الكشف من الجوال: العذر والواجب ودرجة الن�
   await box.blur();
   await expect.poll(async () => (await saved()).items[1].m).toEqual({ محمد: 3.5 });
   await phone.getByRole('button', { name: /^الدرجة كاملة/ }).click();
-  await expect(phone.getByLabel('نشاط الكسور سعد')).toHaveValue('٥');
-  await expect(phone.getByLabel('نشاط الكسور خالد')).toHaveValue('');
+  await expect(phone.getByLabel('مطوية: الكسور سعد')).toHaveValue('٥');
+  await expect(phone.getByLabel('مطوية: الكسور خالد')).toHaveValue('');
   await expect.poll(async () => (await saved()).items[1].m).toEqual({ محمد: 3.5, سعد: 5 });
   // درجة إضافية، وحذفها، وحذف الواجب بعد التأكيد
   await tab('إضافية');

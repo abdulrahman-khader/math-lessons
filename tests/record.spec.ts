@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { certWeek, indexOf, ordinal, period, schoolWeek, spread, weekMark, weekOf, type RecordData, type Term } from '../src/engine/record';
+import { certWeek, indexOf, oneOfEach, ordinal, period, schoolWeek, spread, weekMark, weekOf, type RecordData, type Term } from '../src/engine/record';
 import { finalWords, levelOf } from '../src/engine/finals';
 import { seal, unseal } from '../src/engine/sealed';
 import type { StarEvent } from '../src/engine/stars';
@@ -484,6 +484,50 @@ test('نجم الأسبوع داخل الكشف: أفضل الطلاب يظهر�
   expect(errors).toEqual([]);
 });
 
+test('فصل دراسي مكرر يصير واحدًا ولا تضيع درجة، وإن اختلفت الدرجتان بقي الاثنان', () => {
+  const t = (id: string, from: string): Term => ({ id, name: 'الفصل الدراسي الثاني', year: '١٤٤٨هـ', p: [{ from, to: '2027-04-01' }, { from: '2027-04-04', to: '2027-07-01' }] });
+  const d = data({ terms: [term, t('mkabc', '2027-01-10'), t('t2', '2027-01-17')], cur: 'mkabc', exam: { 't|0|a|باسم': 17, 'mkabc|0|a|باسم': 12, 't2|0|a|خالد': 15 }, flat: { 'mkabc|0|a|باسم': 38 }, closed: { 'mkabc|0|a': '2027-03-01' } });
+  const one = oneOfEach(d);
+  expect(one.terms.map((x) => x.id)).toEqual(['t', 't2']);
+  expect(one.terms[1].p[0].from).toBe('2027-01-17');
+  expect(one.cur).toBe('t2');
+  expect(one.exam).toEqual({ 't|0|a|باسم': 17, 't2|0|a|باسم': 12, 't2|0|a|خالد': 15 });
+  expect(one.flat).toEqual({ 't2|0|a|باسم': 38 });
+  expect(one.closed).toEqual({ 't2|0|a': '2027-03-01' });
+  const two = data({ ...d, exam: { 'mkabc|0|a|باسم': 12, 't2|0|a|باسم': 15 } });
+  expect(oneOfEach(two)).toEqual(two);
+});
+
+test('المهام: ورقة عمل ومطوية بدرجتها، وتُرصد بعد أيام، وتدخل في درجة أسبوعها', async ({ page }) => {
+  const errors = await open(page);
+  await page.getByRole('button', { name: 'المهام', exact: true }).click();
+  await page.getByLabel('موضوع المهمة').fill('الكسور');
+  await page.getByLabel('من كم درجة').fill('10');
+  await page.getByRole('button', { name: 'أعطها للفصل' }).click();
+  const box = (s: string) => page.getByLabel(`ورقة عمل: الكسور ${s}`, { exact: true });
+  await box('باسم').fill('٧');
+  await box('باسم').press('Enter');
+  await box('خالد').fill('11');
+  await box('خالد').blur();
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('record')!).items.filter((i: { kind: string }) => i.kind === 'task').map((i: { title: string; out: number; m: object }) => [i.title, i.out, i.m]));
+  expect(await saved()).toEqual([['ورقة عمل: الكسور', 10, { باسم: 7 }]]); // ١١ من ١٠ لا تُحفظ
+  await page.getByRole('button', { name: 'الدرجة كاملة لمن لم تُكتب درجته' }).click();
+  await expect(box('باسم')).toHaveValue('٧');
+  await expect(box('أحمد')).toHaveValue('١٠');
+  await page.getByRole('button', { name: 'أعطِ مهمة جديدة' }).click();
+  await page.getByRole('button', { name: 'مطوية' }).click();
+  await page.getByLabel('من كم درجة').fill('5');
+  await page.getByRole('button', { name: 'أعطها للفصل' }).click();
+  await expect(page.locator('.tasks .b:not(.main)')).toHaveCount(2);
+  await expect(page.getByLabel('مطوية باسم', { exact: true })).toHaveValue('');
+  // المهمة نفسها تظهر في الرصد اليومي
+  await page.getByRole('button', { name: 'الرصد اليومي' }).click();
+  await expect(box('باسم')).toHaveValue('٧');
+  await expect(page.getByRole('button', { name: 'ملء الشاشة' })).toBeVisible();
+  expect(await page.locator('body').innerText()).not.toMatch(/[0-9]/);
+  expect(errors).toEqual([]);
+});
+
 test('رابط صفحة نجم الأسبوع القديم ينتقل إلى الكشف', async ({ page }) => {
   await open(page);
   await page.goto(url.replace('record.html', 'stars.html'));
@@ -535,4 +579,76 @@ test('الفصلان الدراسيان لا يختلطان: الكشف ينتق
   await g2.getByRole('link', { name: 'الفصل الدراسي الأول' }).click();
   await expect(g2.locator('a.lesson:visible').first()).toContainText('١-١');
   expect(errors).toEqual([]);
+});
+
+test('المهارات الحياتية: كشف منفصل من ٤٠ و٦٠، ودرس المهارات يكتب فيه لا في الرياضيات', async ({ page }) => {
+  const errors = await open(page);
+  // درجة من درس المهارات
+  await page.goto(url.replace('record.html', 'g4-life-1-home-pharmacy.html'));
+  await page.evaluate(() => {
+    const r = JSON.parse(localStorage.getItem('classes')!);
+    r.grades.g4.last = 'a';
+    localStorage.setItem('classes', JSON.stringify(r));
+  });
+  await page.reload();
+  await page.locator('.v2dots').click();
+  await page.getByRole('menuitem', { name: 'نجم الأسبوع', exact: true }).click();
+  await page.locator('.sbox').getByRole('button', { name: 'هذا الأسبوع' }).click();
+  await page.locator('.sbox [aria-label="درجة لـخالد"]').click();
+  const keys = await page.evaluate(() => JSON.parse(localStorage.getItem('stars')!).events.map((e: { k: string; s: string }) => `${e.k} ${e.s}`));
+  expect(keys).toEqual(['a أحمد', 'a أحمد', 'a~life خالد']);
+
+  await page.goto(url);
+  const subject = page.getByRole('group', { name: 'المادة' });
+  await page.getByRole('button', { name: 'نجم الأسبوع', exact: true }).click();
+  await subject.getByRole('button', { name: 'المهارات الحياتية' }).click();
+  // لا نجم أسبوع ولا شهادات هنا، والكشف يظهر مباشرة
+  await expect(page.getByRole('button', { name: 'نجم الأسبوع', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'أعطِ الكل درجة، الفترة الثانية' }).click();
+  await page.getByRole('button', { name: 'أعطِ الكل', exact: true }).click();
+  const exam = page.getByLabel('تحريري أحمد، الفترة الثانية');
+  await exam.fill('61');
+  await exam.press('Enter');
+  await expect(exam).toHaveClass(/bad/);
+  await exam.fill('55');
+  await exam.press('Enter');
+  await expect(row(page, 'أحمد').locator('.tot').nth(1)).toHaveText('٩٥');
+  await page.getByRole('button', { name: /زِد الجميع/ }).last().click();
+  await page.getByLabel('كم تزيد في الاختبار؟').fill('10');
+  await page.locator('.cellbox').getByRole('button', { name: 'زِد الجميع' }).click();
+  await expect(exam).toHaveValue('٦٠');
+  await expect(row(page, 'أحمد').locator('.tot').nth(1)).toHaveText('١٠٠');
+  await page.getByRole('button', { name: 'التقارير' }).click();
+  await expect(page.getByRole('button', { name: 'الشهادات النهائية' })).toHaveCount(0);
+  await expect(page.locator('.screen .rep').first()).toContainText('١٠٠');
+  // السجل كاملًا: كشف المهارات بلا غلاف
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.getByRole('button', { name: 'الكشف', exact: true }).click();
+  await page.getByRole('button', { name: 'اطبع السجل كاملًا' }).click();
+  await expect(page.locator('.print .paper')).toHaveCount(1);
+  await expect(page.locator('.print .cover')).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  // الرياضيات لم تتغير
+  await subject.getByRole('button', { name: 'الرياضيات' }).click();
+  await page.getByRole('button', { name: 'الكشف', exact: true }).click();
+  await expect(page.getByLabel('تحريري أحمد، الفترة الثانية')).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'سجّل الفترة الثانية' })).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test('نسخة احتياطية من جهاز آخر: درجات المهارات تنتقل إلى الفصل نفسه ولو اختلف معرّفه', async ({ page }) => {
+  await open(page);
+  const text = await page.evaluate(() => {
+    const names = ['أحمد', 'باسم', 'خالد'];
+    return JSON.stringify({
+      kind: 'math-lessons-stars', at: 1,
+      classes: { grades: { g4: { classes: [{ id: 'old', name: 'أ', students: names, team: {} }] } } },
+      stars: { events: [{ t: 5, k: 'old~life', s: 'باسم', d: 1, p: 1 }] },
+      record: { ...JSON.parse(localStorage.getItem('record') ?? '{"v":1}'), exam: { 't1|0|old~life|باسم': 50 } },
+    });
+  });
+  await page.getByRole('button', { name: 'الإعدادات' }).click();
+  await page.locator('input[type=file][accept*=json]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('stars')!).events.some((e: { k: string }) => e.k === 'a~life')).catch(() => false)).toBe(true); // الصفحة تُفتح من جديد بعد الاسترجاع
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('record')!).exam['t1|0|a~life|باسم']).catch(() => 0)).toBe(50);
 });

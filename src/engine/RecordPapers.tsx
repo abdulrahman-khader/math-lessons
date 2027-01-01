@@ -4,7 +4,7 @@ import cert4 from './assets/cert-g4.webp';
 import { DESIGNS, FINALS, drawCert, drawFinal } from './certs';
 import { LEVELS, finalWords, levelOf, type Level } from './finals';
 import { digits, num } from './digits';
-import { COLS, EXAM, WORK, dayName, mark, shortDate, ordinal, summary, type Index, type Period, type RecordData, type Span, type Term } from './record';
+import { COLS, WORK, dayName, mark, shortDate, ordinal, summary, type Index, type Period, type RecordData, type Span, type Term } from './record';
 
 /** أوراق A4 بالعرض: كشف المتابعة كشكل المدرسة، والغلاف، والتقارير. ما على الشاشة هو ما يُطبع */
 export interface PaperClass {
@@ -18,6 +18,10 @@ export interface PaperClass {
   students: string[];
   ix: Index;
   periods: [Period, Period];
+  /** المادة كما تُكتب في الورقة */
+  subject: string;
+  /** الدرجة العليا للاختبار: ٢٠ للرياضيات و٦٠ للمهارات الحياتية */
+  exam: number;
 }
 /** اسم الفصل بلا «فصل» ولا اسم الصف: «فصل أ» و«ثاني أ» ← «أ». و«ثاني» وحده يعني الصف نفسه إن لم يكن له فصل غيره */
 export const section = (name: string, grade: string, only: boolean) => {
@@ -57,7 +61,7 @@ function Head({ d, term, name }: { d: RecordData; term: Term; name: string }) {
   );
 }
 function Info({ d, c, student }: { d: RecordData; c: PaperClass; student?: string }) {
-  const cells: [string, string][] = [['المادة', d.school.subject], ['الصف', c.grade], ['الفصل', c.name], student ? ['الطالب', student] : ['معلم المادة', d.school.teacher]];
+  const cells: [string, string][] = [['المادة', c.subject], ['الصف', c.grade], ['الفصل', c.name], student ? ['الطالب', student] : ['معلم المادة', d.school.teacher]];
   return (
     <div className="pinfo">
       {cells.map(([a, b]) => (
@@ -180,11 +184,11 @@ export function Sheet({ d, term, c, onCell, onWork, exam }: { d: RecordData; ter
               <th key={`${p}e`} className="two">
                 <span>تقويم تراكمي</span>
                 <span>
-                  التحريري<small>{num(EXAM)}</small>
+                  التحريري<small>{num(c.exam)}</small>
                 </span>
               </th>,
               <th key={`${p}t`} className="sum">
-                المجموع<small>{num(WORK + EXAM)}</small>
+                المجموع<small>{num(WORK + c.exam)}</small>
               </th>,
             ])}
           </tr>
@@ -248,7 +252,7 @@ export function FullReport({ d, term, c }: { d: RecordData; term: Term; c: Paper
         <thead>
           <tr>
             {['م', 'اسم الطالب', 'غياب', 'بعذر', 'الدرجات', 'إكسات', 'الواجبات', 'المهام', 'إضافية'].map((x) => <th key={x}>{x}</th>)}
-            {PERIODS.map((x) => <th key={x}>{x}<small>{num(WORK + EXAM)}</small></th>)}
+            {PERIODS.map((x) => <th key={x}>{x}<small>{num(WORK + c.exam)}</small></th>)}
           </tr>
         </thead>
         <tbody>
@@ -358,8 +362,8 @@ export function StudentReport({ d, term, c, s }: { d: RecordData; term: Term; c:
           <tr>
             <th>الفترة</th>
             <th>أعمال السنة<small>{num(WORK)}</small></th>
-            <th>التحريري<small>{num(EXAM)}</small></th>
-            <th>المجموع<small>{num(WORK + EXAM)}</small></th>
+            <th>التحريري<small>{num(c.exam)}</small></th>
+            <th>المجموع<small>{num(WORK + c.exam)}</small></th>
           </tr>
         </thead>
         <tbody>

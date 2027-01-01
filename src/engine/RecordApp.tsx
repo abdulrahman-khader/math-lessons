@@ -1,21 +1,25 @@
 import { FitPane } from './FitPane';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { GRADES, classesOf, useRoster, setGrade } from './classes';
+import { GRADES, baseKey, classesOf, isLife, lifeKey, useRoster, setGrade } from './classes';
 import { NumBox } from './components/NumBox';
+import { IconFull } from './components/icons';
+import { fullscreen } from './full';
 import { digits, num } from './digits';
 import { unseal, type Sealed } from './sealed';
 import term1 from './assets/term1.sealed.txt?raw';
-import { termAt, weekInTerm, EXAM, TERM_WEEKS, WORK, addDays, addToAll, undoAdd, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, newId, parseNum, certWeek, currentRecord, markGiven, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, type Item, type RecordData, type Rules, type School, type Term } from './record';
+import { termAt, weekInTerm, EXAM, LIFE_EXAM, TERM_WEEKS, WORK, addDays, addToAll, undoAdd, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, newId, parseNum, certWeek, currentRecord, markGiven, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, applyRecord, TASKS, taskName, type Item, type RecordData, type Rules, type School, type Term } from './record';
 import { CUTS, FULL, LEVELS, levelOf, type Level } from './finals';
 import { AbsenceReport, CERTS, Certificate, Cover, FINAL_CERTS, FinalCertificate, finalStyle, finalsOf, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass, full, section } from './RecordPapers';
 import { Podium } from './components/Stars';
 import { backup, byName, copyText, rankingText, dayEvents, dayStars, lostNames, pastWeeks, restore, topRows, useStars, weekLabel, weekRows, weekStart, type StarEvent } from './stars';
 
-type Tab = 'day' | 'sheet' | 'week' | 'reports' | 'set';
+type Tab = 'day' | 'task' | 'sheet' | 'week' | 'reports' | 'set';
 type Report = 'full' | 'abs' | 'hw' | 'student' | 'cert' | 'final';
 type Update = (f: (d: RecordData) => RecordData) => void;
-const TABS: [Tab, string][] = [['sheet', 'الكشف'], ['day', 'الرصد اليومي'], ['week', 'نجم الأسبوع'], ['reports', 'التقارير'], ['set', 'الإعدادات']];
+const TABS: [Tab, string][] = [['sheet', 'الكشف'], ['day', 'الرصد اليومي'], ['task', 'المهام'], ['week', 'نجم الأسبوع'], ['reports', 'التقارير'], ['set', 'الإعدادات']];
 const REPORTS: [Report, string][] = [['full', 'التقرير الشامل'], ['abs', 'الغياب'], ['hw', 'الواجبات'], ['student', 'تقرير طالب'], ['cert', 'شهادات نجم الأسبوع'], ['final', 'الشهادات النهائية']];
+/** نجم الأسبوع والشهادات من درجات الرياضيات وحدها */
+const MATHS_ONLY: string[] = ['week', 'cert', 'final'];
 const PNAMES = ['الأولى', 'الثانية'] as const;
 const GIVEN = '1448-1';
 const WEEKMS = 7 * 86400000;
@@ -52,6 +56,8 @@ const byWidth = (w: number) => Math.min(1.5, Math.max(0.62, (w - 48) / 1123));
 
 /** القائمة الطويلة نصفان متجاوران، فتظهر كلها في الشاشة */
 const part0 = (n: number) => (n > 14 ? Math.ceil(n / 2) : n);
+/** ثلاثة أعمدة للقوائم القصيرة السطر */
+const thirds = <T,>(all: T[]) => (all.length > 14 ? [0, 1, 2].map((i) => all.slice(i * Math.ceil(all.length / 3), (i + 1) * Math.ceil(all.length / 3))) : [all]);
 const halves = <T,>(all: T[]) => (all.length > 14 ? [all.slice(0, part0(all.length)), all.slice(part0(all.length))] : [all]);
 
 export function RecordApp() {
@@ -60,6 +66,10 @@ export function RecordApp() {
   const { data: d, update, failed } = useRecord();
   const [tab, setTab] = useState<Tab>(location.hash === '#cert' ? 'reports' : location.hash === '#week' ? 'week' : 'sheet');
   const [pick, setPick] = useState('');
+  /** المادة المفتوحة: لكل مادة كشفها، والأسماء واحدة */
+  const [wantLife, setWantLife] = useState(false);
+  const hasLife = classesOf(roster, 'g4').some((c) => c.students.length);
+  const life = wantLife && hasLife;
   /** نافذة الفصول وأسماء الطلاب مفتوحة فوق الكشف */
   const [naming, setNaming] = useState(false);
   useEffect(() => {
@@ -84,18 +94,19 @@ export function RecordApp() {
 
   const classes = useMemo<PaperClass[]>(
     () =>
-      GRADES.flatMap((g) =>
+      GRADES.filter((g) => !life || g.k === 'g4').flatMap((g) =>
         classesOf(roster, g.k)
           .filter((c) => c.students.length)
           .map((c, _, all) => {
-            const ix = indexOf(d, events, c.id);
+            const id = life ? lifeKey(c.id) : c.id;
+            const ix = indexOf(d, events, id);
             const students = [...c.students].sort(byName);
-            return { id: c.id, gradeKey: g.k, grade: `${g.name.replace('الصف ', '')} الابتدائي`, name: section(c.name, g.name, all.length === 1), students, ix, periods: [period(d, ix, students, term, 0), period(d, ix, students, term, 1)] };
+            return { id, subject: life ? 'المهارات الحياتية والأسرية' : d.school.subject, exam: life ? LIFE_EXAM : EXAM, gradeKey: g.k, grade: `${g.name.replace('الصف ', '')} الابتدائي`, name: section(c.name, g.name, all.length === 1), students, ix, periods: [period(d, ix, students, term, 0), period(d, ix, students, term, 1)] };
           }),
       ),
-    [roster, d, events, term],
+    [roster, d, events, term, life],
   );
-  const c = classes.find((x) => x.id === pick) ?? classes[0];
+  const c = classes.find((x) => baseKey(x.id) === pick) ?? classes[0];
   const student = c?.students.includes(who) ? who : c?.students[0];
 
   useEffect(() => {
@@ -106,7 +117,7 @@ export function RecordApp() {
   const [given, setGiven] = useState<string[] | null>(null);
   useEffect(() => {
     if (!crypto.subtle || currentRecord().given === GIVEN) return;
-    const ids = [...Object.values(roster.grades).flatMap((g) => g.classes.map((x) => x.id)), ...events.map((e) => e.k)];
+    const ids = [...Object.values(roster.grades).flatMap((g) => g.classes.map((x) => x.id)), ...events.map((e) => e.k).filter((k) => !isLife(k))];
     unseal(JSON.parse(term1) as Sealed, ids)
       .then((text) => {
         if (!text || currentRecord().given === GIVEN) return;
@@ -173,7 +184,7 @@ export function RecordApp() {
     } catch {
       /* تجاهل */
     }
-    setRoster((r) => setGrade(r, c.gradeKey, (g) => ({ ...g, last: c.id })));
+    setRoster((r) => setGrade(r, c.gradeKey, (g) => ({ ...g, last: baseKey(c.id) })));
     setNaming(true);
   };
   const certDay = dayKey(week);
@@ -217,16 +228,37 @@ export function RecordApp() {
           <a className="b" href="./">الدروس</a>
           <h1>كشف المتابعة</h1>
           <nav aria-label="أقسام الكشف">
-            {TABS.map(([k, n]) => (
+            {TABS.filter(([k]) => !life || !MATHS_ONLY.includes(k)).map(([k, n]) => (
               <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{n}</button>
             ))}
           </nav>
+          <button className="b fullbtn" onClick={fullscreen}><IconFull /> ملء الشاشة</button>
         </header>
         {tab !== 'set' && (
           <div className="bar">
+            {hasLife && (
+              <div className="bar subj" role="group" aria-label="المادة">
+                {([[false, 'الرياضيات'], [true, 'المهارات الحياتية']] as const).map(([v, n]) => (
+                  <button
+                    key={n}
+                    className="b"
+                    aria-pressed={life === v}
+                    onClick={() => {
+                      // يبقى على الفصل نفسه إن كان من فصول المادة
+                      setPick(baseKey(c.id));
+                      setWantLife(v);
+                      if (v && MATHS_ONLY.includes(tab)) setTab('sheet');
+                      if (v && MATHS_ONLY.includes(report)) setReport('full');
+                    }}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="bar" role="group" aria-label="الفصل">
               {classes.map((x) => (
-                <button key={x.id} className="b" aria-pressed={x.id === c.id} onClick={() => setPick(x.id)}>
+                <button key={x.id} className="b" aria-pressed={x.id === c.id} onClick={() => setPick(baseKey(x.id))}>
                   {full(x)}
                 </button>
               ))}
@@ -277,7 +309,7 @@ export function RecordApp() {
                   onCell={(s, p, week) => setCell({ s, p, week })}
                   exam={(s, p) => {
                     const id = `${term.id}|${p}|${c.id}|${s}`;
-                    return <NumBox key={id} value={d.exam[id]} max={EXAM} group={`exam${p}`} label={`تحريري ${s}، الفترة ${PNAMES[p]}`} onSave={(v) => update((x) => ({ ...x, exam: put(x.exam, id, v) }))} />;
+                    return <NumBox key={id} value={d.exam[id]} max={c.exam} group={`exam${p}`} label={`تحريري ${s}، الفترة ${PNAMES[p]}`} onSave={(v) => update((x) => ({ ...x, exam: put(x.exam, id, v) }))} />;
                   }}
                 />
               </FitPane>
@@ -285,6 +317,7 @@ export function RecordApp() {
             </>
           )}
           {tab === 'day' && <Daily key={c.id} d={d} c={c} events={events} edit={edit} update={update} />}
+          {tab === 'task' && <Tasks key={c.id} d={d} term={term} c={c} update={update} />}
           {tab === 'week' && (
             <Weekly
               key={c.id}
@@ -299,7 +332,7 @@ export function RecordApp() {
           {tab === 'reports' && (
             <div className="reports">
               <div className="bar">
-                {REPORTS.map(([k, n]) => (
+                {REPORTS.filter(([k]) => !life || !MATHS_ONLY.includes(k)).map(([k, n]) => (
                   <button key={k} className="b" aria-pressed={report === k} onClick={() => setReport(k)}>{n}</button>
                 ))}
                 {report === 'student' && (
@@ -429,7 +462,7 @@ export function RecordApp() {
         <div className="print">
           {printing === 'all' ? (
             <>
-              <Cover d={d} term={term} classes={classes} />
+              {!life && <Cover d={d} term={term} classes={classes} />}
               {classes.map((x) => <Sheet key={x.id} d={d} term={term} c={x} />)}
             </>
           ) : printing === 'certs' ? (
@@ -533,7 +566,7 @@ function MoreBox({ d, c, term, p, update, onClose }: { d: RecordData; c: PaperCl
   const per = c.periods[p];
   const [text, setText] = useState({ work: '', exam: '' });
   const old = d.plus?.[key];
-  const fields = ([['work', 'أعمال السنة', WORK], ['exam', 'الاختبار', EXAM]] as const).map(([f, name, max]) => {
+  const fields = ([['work', 'أعمال السنة', WORK], ['exam', 'الاختبار', c.exam]] as const).map(([f, name, max]) => {
     const v = text[f].trim() ? parseNum(text[f]) : 0;
     const got = c.students.map((s) => per.rows[s][f]).filter((x) => x !== null);
     const lock = f === 'work' && !per.closed ? `سجّل الفترة ${PNAMES[p]} أولًا، ثم زِد أعمال السنة.` : !got.length ? 'لم تُكتب درجات الاختبار بعد.' : '';
@@ -549,7 +582,7 @@ function MoreBox({ d, c, term, p, update, onClose }: { d: RecordData; c: PaperCl
         onSubmit={(e) => {
           e.preventDefault();
           if (!ready) return;
-          update((x) => addToAll(x, key, per.rows, c.students, { work: work.n, exam: exam.n }));
+          update((x) => addToAll(x, key, per.rows, c.students, { work: work.n, exam: exam.n }, c.exam));
           ref.current?.close();
         }}
       >
@@ -673,12 +706,102 @@ function CellBox({ d, c, at, update, onClose }: { d: RecordData; c: PaperClass; 
   );
 }
 
+/** مهمة جديدة للفصل كله: نوعها، وموضوعها إن شاء، ومن كم */
+function TaskForm({ onAdd, onCancel }: { onAdd: (title: string, out: number) => void; onCancel?: () => void }) {
+  const [kind, setKind] = useState<string>(TASKS[0]);
+  const [about, setAbout] = useState('');
+  const [text, setText] = useState('');
+  const out = parseNum(text);
+  return (
+    <form
+      className="bar card"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!out) return;
+        onAdd(taskName(kind, about), out);
+        setAbout('');
+        setText('');
+      }}
+    >
+      <div className="bar" role="group" aria-label="نوع المهمة">
+        {[...TASKS, ''].map((k) => <button key={k} type="button" className="b" aria-pressed={k === kind} onClick={() => setKind(k)}>{k || 'غيرها'}</button>)}
+      </div>
+      <input aria-label="موضوع المهمة" placeholder={kind ? 'الموضوع (اختياري)' : 'اسم المهمة'} value={about} maxLength={50} onChange={(e) => setAbout(digits(e.target.value))} />
+      <label>من كم درجة؟ <input className="short" inputMode="decimal" value={text} onChange={(e) => setText(digits(e.target.value))} /></label>
+      <button className="b main" disabled={!out}>أعطها للفصل</button>
+      {onCancel && <button className="b" type="button" onClick={onCancel}>إلغاء</button>}
+    </form>
+  );
+}
+
+/** المهام: أوراق العمل والمطويات وغيرها، كل واحدة بدرجتها، وتُرصد متى سلّمها الطلاب ولو بعد أيام */
+function Tasks({ d, term, c, update }: { d: RecordData; term: Term; c: PaperClass; update: Update }) {
+  const [pick, setPick] = useState('');
+  const [adding, setAdding] = useState(false);
+  const list = d.items.filter((i) => i.k === c.id && i.kind === 'task' && termAt(d, i.day).id === term.id).sort((a, b) => b.day.localeCompare(a.day) || b.id.localeCompare(a.id));
+  const now = list.find((i) => i.id === pick) ?? list[0];
+  const today = dayKey(Date.now());
+  const live = termAt(d, today).id === term.id;
+  const done = (i: Item) => c.students.filter((s) => i.m[s] !== undefined).length;
+  const set = (f: (i: Item) => Item) => update((x) => ({ ...x, items: x.items.map((i) => (i.id === now.id ? f(i) : i)) }));
+  return (
+    <>
+      {live && (adding || !list.length) && (
+        <TaskForm
+          onCancel={list.length ? () => setAdding(false) : undefined}
+          onAdd={(title, out) => {
+            const id = newId();
+            update((x) => ({ ...x, items: [...x.items, { id, k: c.id, day: today, kind: 'task', title, out, m: {} }] }));
+            setPick(id);
+            setAdding(false);
+          }}
+        />
+      )}
+      {!now ? (
+        <p className="tip">لا مهام في هذا الفصل الدراسي بعد. اختر نوع المهمة واكتب من كم درجة، ثم اكتب درجة كل طالب حين يسلّمها.</p>
+      ) : (
+        <>
+          <div className="bar tasks" role="group" aria-label="المهام">
+            {live && !adding && <button className="b main" onClick={() => setAdding(true)}>أعطِ مهمة جديدة</button>}
+            {list.map((i) => (
+              <button key={i.id} className="b" aria-pressed={i.id === now.id} onClick={() => setPick(i.id)}>
+                {i.title} <small>{shortDate(i.day)}، سلّمها {num(done(i))} من {num(c.students.length)}</small>
+              </button>
+            ))}
+          </div>
+          <div className="bar">
+            <h2>{now.title} <small>من {mark(now.out)}</small></h2>
+            <span className="sp" />
+            <button className="b" onClick={() => update((x) => applyRecord(x, { a: 'fill', id: now.id }, c.id, now.day, c.students, c.students.filter((s) => c.ix.ev.get(`${s}|${now.day}`)?.absent)))}>الدرجة كاملة لمن لم تُكتب درجته</button>
+            <button className="b" onClick={() => confirm(`تحذف «${now.title}» ودرجاتها؟`) && update((x) => ({ ...x, items: x.items.filter((i) => i.id !== now.id) }))}>احذف المهمة</button>
+          </div>
+          <FitPane max={1.3}><div className="halves thirds">{thirds(c.students).map((part, h) => (
+            <div key={h} className="scroll"><table className="daily">
+              <thead><tr><th>م</th><th>اسم الطالب</th><th>الدرجة من {mark(now.out)}</th></tr></thead>
+              <tbody>
+                {part.map((s, i) => (
+                  <tr key={s}>
+                    <td className="no">{num(h * Math.ceil(c.students.length / 3) + i + 1)}</td>
+                    <th scope="row">{s}</th>
+                    <td><NumBox key={now.id} value={now.m[s]} max={now.out} group={now.id} label={`${now.title} ${s}`} onSave={(v) => set((x) => ({ ...x, m: put(x.m, s, v) }))} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+          ))}</div></FitPane>
+          <p className="tip">من لم تُكتب درجته لا ينقص عليه شيء، ومن لم يسلّم فاكتب له ٠. الدرجة تدخل في بند المهام من أعمال السنة في أسبوع المهمة.</p>
+        </>
+      )}
+    </>
+  );
+}
+
 const HW: [number, string, string][] = [[1, 'حلّه', 'ok'], [0.5, 'ناقص', 'mid'], [0, 'لم يحلّه', 'no'], [-1, 'معفى', 'free']];
 
 function Daily({ d, c, events, edit, update }: { d: RecordData; c: PaperClass; events: StarEvent[]; edit: (put: StarEvent[], out: StarEvent[]) => void; update: Update }) {
   const today = dayKey(Date.now());
   const [day, setDay] = useState(today);
-  const [task, setTask] = useState<{ title: string; out: string } | null>(null);
+  const [task, setTask] = useState(false);
   const [bonus, setBonus] = useState<{ s: string; n: string; why: string } | null>(null);
   const items = d.items.filter((i) => i.k === c.id && i.day === day);
   const at = dayTime(day);
@@ -700,7 +823,6 @@ function Daily({ d, c, events, edit, update }: { d: RecordData; c: PaperClass; e
       </div>
     );
   };
-  const out = task ? parseNum(task.out) : null;
   const extra = bonus ? parseNum(bonus.n) : null;
   return (
     <>
@@ -713,24 +835,9 @@ function Daily({ d, c, events, edit, update }: { d: RecordData; c: PaperClass; e
         <button className="b" disabled={day >= today} onClick={() => setDay(addDays(day, 1))}>اليوم التالي</button>
         <span className="sp" />
         <button className="b main" onClick={() => addItem('hw', 'واجب', 1)}>أضف واجبًا</button>
-        <button className="b main" onClick={() => setTask({ title: '', out: '' })}>أضف درجة للفصل</button>
+        <button className="b main" onClick={() => setTask(true)}>أضف مهمة</button>
       </div>
-      {task && (
-        <form
-          className="bar card"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!out) return;
-            addItem('task', task.title.trim() || 'مهمة', out);
-            setTask(null);
-          }}
-        >
-          <label>اسم الدرجة <input autoFocus placeholder="مثال: نشاط الكسور" value={task.title} onChange={(e) => setTask({ ...task, title: e.target.value })} /></label>
-          <label>من كم؟ <input className="short" inputMode="decimal" value={task.out} onChange={(e) => setTask({ ...task, out: digits(e.target.value) })} /></label>
-          <button className="b main" disabled={!out}>أضف</button>
-          <button className="b" type="button" onClick={() => setTask(null)}>إلغاء</button>
-        </form>
-      )}
+      {task && <TaskForm onAdd={(title, out) => { addItem('task', title, out); setTask(false); }} onCancel={() => setTask(false)} />}
       <FitPane><div className="halves">{halves(c.students).map((part, h) => <div key={h} className="scroll">
         <table className="daily">
           <thead>
@@ -852,10 +959,15 @@ const RULE: [keyof Rules, string, number][] = [
 function Settings({ d, term, classes, update, onSave, onNames }: { d: RecordData; term: Term; classes: PaperClass[]; update: Update; onSave: () => void; onNames: () => void }) {
   const setTerm = (f: (t: Term) => Term) => update((x) => ({ ...x, terms: x.terms.map((t) => (t.id === term.id ? f(t) : t)) }));
   const setSpan = (p: 0 | 1, side: 'from' | 'to', v: string) => v && setTerm((t) => ({ ...t, p: t.p.map((s, i) => (i === p ? { ...s, [side]: v } : s)) as Term['p'] }));
+  // الفصل الذي يلي آخر فصل موجود: بعد الأول الثاني، وبعد الثاني أول العام القادم. ولا يُضاف قبل أن يبدأ الأخير
+  const last = [...d.terms].sort((a, b) => a.p[0].from.localeCompare(b.p[0].from)).pop()!;
+  const first = last.name.includes('الأول');
+  const coming = first ? { name: 'الفصل الدراسي الثاني', year: last.year } : { name: 'الفصل الدراسي الأول', year: digits(last.year).replace(/[٠-٩]+/, (y) => num((parseNum(y) ?? 0) + 1)) };
+  const canAdd = d.terms.length < 2 || last.p[1].from <= dayKey(Date.now());
   const next = () => {
     const id = newId();
-    const from = addDays(weekOf(term.p[1].to), 7);
-    update((x) => ({ ...x, cur: id, terms: [...x.terms, { id, name: 'الفصل الدراسي الثاني', year: term.year, p: [{ from, to: addDays(from, 67) }, { from: addDays(from, 70), to: addDays(from, 137) }] }] }));
+    const from = addDays(weekOf(last.p[1].to), 7);
+    update((x) => ({ ...x, cur: id, terms: [...x.terms, { id, ...coming, p: [{ from, to: addDays(from, 67) }, { from: addDays(from, 70), to: addDays(from, 137) }] }] }));
   };
   const [sigErr, setSigErr] = useState(false);
   const clash = term.p[1].from <= term.p[0].to;
@@ -865,7 +977,7 @@ function Settings({ d, term, classes, update, onSave, onNames }: { d: RecordData
         <h2>الفصل الدراسي</h2>
         <div className="bar">
           {d.terms.map((t) => <button key={t.id} className="b" aria-pressed={t.id === term.id} onClick={() => update((x) => ({ ...x, cur: t.id }))}>{t.name} {digits(t.year)}</button>)}
-          <button className="b" onClick={next}>أضف فصلًا دراسيًا</button>
+          {canAdd && <button className="b" onClick={next}>أضف {coming.name}{first ? '' : ` ${coming.year}`}</button>}
         </div>
         <div className="flds">
           <label className="fld">الاسم <input value={term.name} onChange={(e) => setTerm((t) => ({ ...t, name: e.target.value }))} /></label>

@@ -1,4 +1,6 @@
 import { FitPane } from './FitPane';
+import { IconFull } from './components/icons';
+import { fullscreen } from './full';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { EXAMS, HOLIDAYS, PLAN, SUBJECTS, WEEKS, type Subject } from './plan-data';
 import { allSlots, ar, classList, className, DAYS, fileOf, holiday, keyOf, loadPlan, nearWeek, nextSlot, plus, ready, savePlan, schedule, short, subjectName, titleOf, type PlanData, type Slot, type Table } from './plan';
@@ -45,6 +47,7 @@ export function PlanApp() {
           {SITE.map(([href, n, k]) => (
             <a key={href} href={href} aria-current={k && k === (tab === 'table' ? 'week' : tab) ? 'page' : undefined}>{n}</a>
           ))}
+          <button aria-label="ملء الشاشة" title="ملء الشاشة" onClick={fullscreen}><IconFull /></button>
         </nav>
       </header>
       {failed && <p className="note bad" role="alert">لم يُحفظ آخر تغيير: المتصفح يمنع الحفظ.</p>}

@@ -183,6 +183,11 @@ header a { flex: 1; display: grid; place-items: center; min-height: 56px; paddin
 header a:hover { background: #26304a; }
 header a[aria-current] { background: #fff; color: var(--ink); }
 header a:focus-visible { outline-color: #ffd166; }
+header button { flex: none; display: grid; place-items: center; width: 56px; border: 0; border-radius: 12px; background: none; color: #fff; cursor: pointer; }
+header button:hover { background: #26304a; }
+header button:focus-visible { outline-color: #ffd166; }
+header button svg { width: 26px; height: 26px; }
+@media (max-width: 900px) { header button { display: none !important; } }
 main { padding: 28px 16px 48px; }
 [hidden] { display: none !important; }
 a { color: inherit; text-decoration: none; }
@@ -241,6 +246,7 @@ h3 { margin: 26px 0 10px; color: var(--muted); font-size: 1.15rem; font-weight: 
 <a href="plan.html#week">الجدول</a>
 <a href="plan.html#term">الخطة</a>
 <a href="record.html">الكشف</a>
+<button id="full" aria-label="ملء الشاشة" title="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </nav></header>
 <main>
 <section id="today" hidden aria-label="مهام اليوم"><p class="none">لا حصص هنا بعد. اكتب جدولك من <a href="plan.html#table">الجدول</a>.</p></section>

@@ -7,7 +7,7 @@ import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
 import { SECTION_NAMES } from './sections';
 import { clock, digits, duration, num } from './digits';
-import { mark, newId, parseNum, type RecordCmd } from './record';
+import { mark, newId, parseNum, taskName, TASKS, type RecordCmd } from './record';
 import { CopyHome } from './components/Homework';
 import { NumBox } from './components/NumBox';
 import { PRESETS, SCALE_MAX, SCALE_MIN, SCALE_STEP } from './components/Timer';
@@ -485,12 +485,14 @@ function AbsentList({ stars, send }: { stars: NonNullable<RemoteState['stars']>;
 
 /** حال الواجب كما في الكشف؛ أول ضغطة تعني «لم يحلّه» لأنه الأكثر استعمالًا */
 const HW_STATES: [value: number, text: string, cls: string][] = [[1, 'حلّه', ''], [0, 'لم يحلّه', 'no'], [0.5, 'ناقص', 'mid'], [-1, 'معفى', 'free']];
+const OTHER = 'غيرها';
 type RecTab = 'absent' | 'hw' | 'task' | 'bonus';
-const REC_TABS: { v: RecTab; t: string }[] = [{ v: 'absent', t: 'الغياب' }, { v: 'hw', t: 'الواجب' }, { v: 'task', t: 'نشاط' }, { v: 'bonus', t: 'إضافية' }];
+const REC_TABS: { v: RecTab; t: string }[] = [{ v: 'absent', t: 'الغياب' }, { v: 'hw', t: 'الواجب' }, { v: 'task', t: 'المهام' }, { v: 'bonus', t: 'إضافية' }];
 
 /** الكشف: رصد اليوم للفصل المختار، ويُحفظ في كشف جهاز العرض مباشرة */
 function RecordSheet({ st, send, tab, onTab }: { st: RemoteState; send: (c: RemoteCmd) => void; tab: RecTab; onTab: (t: RecTab) => void }) {
   const [title, setTitle] = useState('');
+  const [taskKind, setTaskKind] = useState<string>(TASKS[0]);
   const [out, setOut] = useState('');
   const [who, setWho] = useState('');
   const [n, setN] = useState('');
@@ -587,15 +589,16 @@ function RecordSheet({ st, send, tab, onTab }: { st: RemoteState; send: (c: Remo
             onSubmit={(e) => {
               e.preventDefault();
               if (!max) return;
-              go({ a: 'add', id: newId(), kind: 'task', title, out: max });
+              go({ a: 'add', id: newId(), kind: 'task', title: taskName(taskKind === OTHER ? '' : taskKind, title), out: max });
               setTitle('');
               setOut('');
             }}
           >
-            <b>نشاط جديد للفصل</b>
-            <input aria-label="اسم النشاط" placeholder="مثال: نشاط الكسور" value={title} maxLength={60} onChange={(e) => setTitle(digits(e.target.value))} />
+            <b>مهمة جديدة للفصل</b>
+            <Segs label="نوع المهمة" value={taskKind} items={[...TASKS.map((t) => ({ v: t as string, t: t as string })), { v: OTHER, t: OTHER }]} onPick={(v) => setTaskKind(String(v))} />
+            <input aria-label="موضوع المهمة" placeholder={taskKind !== OTHER ? 'الموضوع (اختياري)' : 'اسم المهمة'} value={title} maxLength={45} onChange={(e) => setTitle(digits(e.target.value))} />
             <input aria-label="من كم درجة" placeholder="من كم درجة؟" inputMode="decimal" value={out} onChange={(e) => setOut(digits(e.target.value))} />
-            <button className="r2btn r2pri" disabled={!max}>أضف النشاط</button>
+            <button className="r2btn r2pri" disabled={!max}>أعطها للفصل</button>
           </form>
         </>
       )}

@@ -163,6 +163,6 @@ export const titleOf = (s: Slot) => s.exam ?? (s.item ? (s.item.kind === 'lesson
 /** ملف الدرس في الموقع إن وُجد؛ LESSONS يكتبها البناء: g2|٧-١ ← g2-7-1-money.html */
 export function fileOf(sub: Subject, item: Item | null): string | undefined {
   const map = (globalThis as { LESSONS?: Record<string, string> }).LESSONS ?? {};
-  return item?.code && sub !== 'f4' ? map[`${SUBJECTS[sub].grade}|${item.code}`] : undefined;
+  return item?.code && sub !== 'f4' ? map[`${SUBJECTS[sub].grade}|${item.code}${item.explore ? '|استكشاف' : ''}`] : undefined;
 }
 export { END, START };

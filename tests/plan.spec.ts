@@ -40,10 +40,15 @@ test('بيانات الخطة: سبعة عشر أسبوعًا لكل مادة، 
     const ids = PLAN[s].flat().map((x) => x.id);
     expect(new Set(ids).size).toBe(ids.length);
   }
-  // صفحات كتاب الثاني تتزايد بترتيب الخطة
-  const pages = PLAN.g2.flat().flatMap((x) => x.page ?? []);
-  expect(pages).toEqual([...pages].sort((a, b) => a - b));
-  expect(PLAN.g2.flat().filter((x) => x.kind === 'lesson')).toHaveLength(53);
+  // صفحات الكتابين تتزايد بترتيب الخطة
+  for (const k of ['g2', 'g4'] as const) {
+    const pages = PLAN[k].flat().flatMap((x) => x.page ?? []);
+    expect(pages).toEqual([...pages].sort((a, b) => a - b));
+  }
+  const lessons = (k: 'g2' | 'g4') => PLAN[k].flat().filter((x) => x.kind === 'lesson');
+  expect(lessons('g2')).toHaveLength(53);
+  expect(lessons('g4').filter((x) => !x.explore)).toHaveLength(46);
+  expect(lessons('g4').filter((x) => x.explore)).toHaveLength(9);
 });
 
 test('الأسبوع: درس لكل حصة، والتكملة تؤخر فصلًا واحدًا، والإجازة بلا حصص', async ({ page }) => {

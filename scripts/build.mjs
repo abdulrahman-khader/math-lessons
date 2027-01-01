@@ -57,7 +57,7 @@ function lessonMap() {
   const map = {};
   for (const l of findLessons()) {
     const m = readMeta(l);
-    if (/الجزء الثاني/.test(m.source) && existsSync(path.join(dist, outName(l)))) map[`${l.split('/')[0]}|${m.code}`] = outName(l);
+    if (/الجزء الثاني/.test(m.source) && existsSync(path.join(dist, outName(l)))) map[`${l.split('/')[0]}|${m.code}${m.shortTitle.startsWith('استكشاف') ? '|استكشاف' : ''}`] = outName(l);
   }
   return `<script>window.LESSONS=${JSON.stringify(map)}</script>`;
 }

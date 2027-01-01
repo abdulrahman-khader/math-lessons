@@ -96,7 +96,7 @@ test('الأسبوع: درس لكل حصة، والتكملة تؤخر فصلً�
 
 test('خطة الفصل كلها لكل مادة، والجدول يُعدَّل من الصفحة', async ({ page }) => {
   const errors = await open(page, '2027-02-15T07:00:00');
-  await page.getByRole('button', { name: 'خطة الفصل' }).click();
+  await page.getByRole('link', { name: 'الخطة', exact: true }).click();
   await expect(page.locator('.pterm .card:not(.hol)')).toHaveCount(19);
   await expect(page.locator('.pterm .hol')).toHaveCount(2);
   await expect(page.locator('.pterm .now')).toContainText('الأسبوع ٥');
@@ -108,12 +108,13 @@ test('خطة الفصل كلها لكل مادة، والجدول يُعدَّل
     await page.getByRole('button', { name: t }).click();
     await expect(page.locator('.note')).toHaveCount(0);
   }
-  await page.getByRole('button', { name: 'جدول الحصص' }).click();
+  await page.getByRole('link', { name: 'الجدول', exact: true }).click();
+  await page.getByRole('button', { name: 'عدّل الجدول' }).click();
   await page.getByLabel('الأحد، الحصة ٢', { exact: true }).selectOption({ label: 'الرابع ب' });
   await page.getByLabel('بداية الحصة ٢', { exact: true }).fill('9:10');
   await expect(page.getByLabel('بداية الحصة ٢', { exact: true })).toHaveValue('٩:١٠');
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '.edit.png' });
-  await page.getByRole('button', { name: 'الأسبوع', exact: true }).click();
+  await page.getByRole('button', { name: 'رجوع للجدول' }).click();
   await expect(page.locator('.pweek tbody tr').first().locator('td').nth(1)).toContainText('الرابع ب');
   expect(errors).toEqual([]);
 });

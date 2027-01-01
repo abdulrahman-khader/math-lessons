@@ -4,7 +4,9 @@ import { EXAMS, HOLIDAYS, PLAN, SUBJECTS, WEEKS, type Subject } from './plan-dat
 import { allSlots, ar, classList, className, DAYS, fileOf, holiday, keyOf, loadPlan, nearWeek, nextSlot, plus, ready, savePlan, schedule, short, subjectName, titleOf, type PlanData, type Slot, type Table } from './plan';
 
 type Tab = 'week' | 'term' | 'table';
-const TABS: [Tab, string][] = [['week', 'الأسبوع'], ['term', 'خطة الفصل'], ['table', 'جدول الحصص']];
+const tabOf = (): Tab => (location.hash === '#term' ? 'term' : location.hash === '#table' ? 'table' : 'week');
+/** الشريط العلوي نفسه في الصفحة الأولى (`build.mjs`): الأقسام والترتيب والشكل */
+const SITE: [string, string, Tab?][] = [['./', 'الفصول'], ['./#day', 'مهام اليوم'], ['#week', 'الجدول', 'week'], ['#term', 'الخطة', 'term'], ['record.html', 'الكشف']];
 const SCHOOL = [0, 1, 2, 3, 4];
 const EMPTY: Table = { cells: [], times: Array.from({ length: 7 }, () => ['', '']) };
 const weekName = (n: number) => `الأسبوع ${ar(n)}`;
@@ -13,7 +15,7 @@ const span = (sunday: string) => `${short(sunday)} – ${short(plus(sunday, 4))}
 export function PlanApp() {
   const [p, setP] = useState<PlanData>(loadPlan);
   const [failed, setFailed] = useState(false);
-  const [tab, setTab] = useState<Tab>(() => TABS.find(([k]) => location.hash === `#${k}`)?.[0] ?? 'week');
+  const [tab, setTab] = useState<Tab>(tabOf);
   const today = keyOf(new Date());
   const [week, setWeek] = useState(() => nearWeek(today));
   useEffect(() => {
@@ -22,6 +24,13 @@ export function PlanApp() {
     window.addEventListener('storage', on);
     return () => window.removeEventListener('storage', on);
   }, []);
+  // القسم في الرابط، فالشريط وزر الرجوع في المتصفح يعملان كالصفحة الأولى
+  useEffect(() => {
+    const on = () => setTab(tabOf());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const go = (t: Tab) => { location.hash = t; };
   const change = (f: (x: PlanData) => PlanData) => {
     const next = f(loadPlan());
     setP(next);
@@ -31,32 +40,30 @@ export function PlanApp() {
   const none = !p.table?.cells.length;
   return (
     <div className="screen">
-      <header className="top">
-        <a className="b" href="./">الفصول</a>
-        <h1>{tab === 'term' ? 'الخطة' : 'الجدول'}</h1>
-        <nav aria-label="أقسام الصفحة">
-          {TABS.map(([k, n]) => (
-            <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{n}</button>
+      <header className="site">
+        <nav aria-label="أقسام الموقع">
+          {SITE.map(([href, n, k]) => (
+            <a key={href} href={href} aria-current={k && k === (tab === 'table' ? 'week' : tab) ? 'page' : undefined}>{n}</a>
           ))}
         </nav>
       </header>
       {failed && <p className="note bad" role="alert">لم يُحفظ آخر تغيير: المتصفح يمنع الحفظ.</p>}
       {none && tab !== 'table' && (
         <p className="note">
-          جدول الحصص فارغ في هذا المتصفح. <button className="b" onClick={() => setTab('table')}>اكتب الجدول</button>
+          جدول الحصص فارغ في هذا المتصفح. <button className="b" onClick={() => go('table')}>اكتب الجدول</button>
         </p>
       )}
       <main>
-        {tab === 'week' && <Week p={p} slots={slots} week={week} today={today} onWeek={setWeek} change={change} />}
-        {tab === 'term' && <TermPlan p={p} now={nearWeek(today)} onWeek={(w) => { setWeek(w); setTab('week'); }} />}
-        {tab === 'table' && <TableEdit table={p.table ?? EMPTY} onSave={(table) => change((x) => ({ ...x, table }))} />}
+        {tab === 'week' && <Week p={p} slots={slots} week={week} today={today} onWeek={setWeek} onEdit={() => go('table')} change={change} />}
+        {tab === 'term' && <TermPlan p={p} now={nearWeek(today)} onWeek={(w) => { setWeek(w); go('week'); }} />}
+        {tab === 'table' && <TableEdit table={p.table ?? EMPTY} onSave={(table) => change((x) => ({ ...x, table }))} onBack={() => go('week')} />}
       </main>
     </div>
   );
 }
 
 /** أيام الأسبوع بحصصها، كجدول المعلم، وفي كل حصة درسها */
-function Week({ p, slots, week, today, onWeek, change }: { p: PlanData; slots: Slot[]; week: number; today: string; onWeek: (w: number) => void; change: (f: (x: PlanData) => PlanData) => void }) {
+function Week({ p, slots, week, today, onWeek, onEdit, change }: { p: PlanData; slots: Slot[]; week: number; today: string; onWeek: (w: number) => void; onEdit: () => void; change: (f: (x: PlanData) => PlanData) => void }) {
   const sunday = WEEKS[week - 1];
   const times = p.table?.times ?? EMPTY.times;
   const now = nearWeek(today);
@@ -91,6 +98,8 @@ function Week({ p, slots, week, today, onWeek, change }: { p: PlanData; slots: S
         <h2>{weekName(week)} <small>{span(sunday)}</small></h2>
         <button className="b" disabled={week === WEEKS.length} onClick={() => onWeek(week + 1)}>الأسبوع التالي</button>
         {week !== now && <button className="b main" onClick={() => onWeek(now)}>الأسبوع الحالي</button>}
+        <span className="sp" />
+        <button className="b" onClick={onEdit}>عدّل الجدول</button>
       </div>
       <FitPane max={1.3}><div className="card pweek">
         <table>
@@ -171,7 +180,7 @@ function TermPlan({ p, now, onWeek }: { p: PlanData; now: number; onWeek: (w: nu
 }
 
 /** تعديل الجدول: لكل خانة فصلها ومادتها، ولكل حصة وقتها */
-function TableEdit({ table, onSave }: { table: Table; onSave: (t: Table) => void }) {
+function TableEdit({ table, onSave, onBack }: { table: Table; onSave: (t: Table) => void; onBack: () => void }) {
   const choices = classList().flatMap((c) => (c.c.startsWith('g2') ? [{ v: `${c.c}|g2`, n: c.name }] : [{ v: `${c.c}|g4`, n: c.name }, { v: `${c.c}|f4`, n: `مهارات ${c.name}` }]));
   const at = (d: number, n: number) => table.cells.find((x) => x.d === d && x.n === n);
   const put = (d: number, n: number, v: string) => {
@@ -182,6 +191,11 @@ function TableEdit({ table, onSave }: { table: Table; onSave: (t: Table) => void
   const time = (i: number, j: 0 | 1, v: string) => onSave({ ...table, times: table.times.map((t, k) => (k === i ? (j ? [t[0], ar(v)] : [ar(v), t[1]]) : t)) as Table['times'] });
   return (
     <>
+      <div className="bar">
+        <h2>تعديل الجدول</h2>
+        <span className="sp" />
+        <button className="b main" onClick={onBack}>رجوع للجدول</button>
+      </div>
       <FitPane max={1.3}><div className="card pedit">
         <table>
           <thead>

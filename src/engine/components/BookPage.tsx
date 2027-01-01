@@ -1,5 +1,6 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { num } from '../digits';
+import type { HlKey } from '../types';
 import { near } from './Place';
 import { Ctrls, NextButton, Step, TimerButton } from './Steps';
 
@@ -70,8 +71,8 @@ export function BookLine({ min, max, step = 1, color, hops = [] }: { min: number
 }
 
 /** خانة فارغة بلا إطار؛ الإجابة تظهر خضراء مكانها */
-export function BookFill({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className="bkfill"><Step className={'bv ' + (className ?? '')}>{children}</Step></span>;
+export function BookFill({ children, className, hl }: { children: ReactNode; className?: string; /** ما يتحرك في الرسم مع هذه الخطوة */ hl?: HlKey[] }) {
+  return <span className="bkfill"><Step className={'bv ' + (className ?? '')} hl={hl}>{children}</Step></span>;
 }
 
 /** سطور منقطة للكتابة، والحل يظهر عليها سطرًا سطرًا */

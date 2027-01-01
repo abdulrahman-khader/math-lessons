@@ -37,6 +37,8 @@ export { Frogs, FrogExplorer, DoublesExplorer, MissingExplorer } from './compone
 export { Area4, MulOut, MulStep, PartSum, VMul2, AreaModel, DotArray, DotArrays, MonthCal, PlaceRows, TimesTable, VMul, BlockGroups, ShapeRow, type PlaceKind } from './components/Multiply';
 export { ColAdd, useCarryFly } from './components/Columns';
 export { LongDiv, DivWork, divPieces, divCount } from './components/Division';
+export { B4Bar, B4Open, B4ByTimes, B4ByFact, B4Check, B4Example, B4Split, B4Steps, B4Bus, B4Bug, B4Says, B4Sum, B4Under, B4Side, B4Remember, B4Inst, B4Row, B4Div, B4Pattern, B4Text, B4Test, B4Gate, B4Tent, B4Poster } from './components/BookFour';
+export { TileModel, ZerosDivide, ClipTiles } from './components/DivZeros';
 export { DivModel, DivGroups, DivNames, DivExplorer, ClipDiv } from './components/DivBlocks';
 export { Alg, IneqCard, IneqLine, sgn, SvgSigned, type IneqMark } from './components/Inequality';
 export { TenOnes, TensCard, PlaceSum, PlaceCard, RegroupTable, PlaceMat, RegroupExplorer, RoundSum, RoundCard, SubMat, SubRegroupTable, CheckCard, CheckRow, EstAddCard, Blocks3, SvgBlocks, SvgVertical, SvgCarryAdd, clipSlide, storySlide, askSlide, goalsSlide, mindSlide, exitSlide, endSlide } from './components/Place';

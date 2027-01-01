@@ -15,7 +15,10 @@ import lesson from '@lesson';
 import { LessonApp } from './LessonApp';
 import { RemoteApp } from './RemoteApp';
 import { channelFromHash } from './remote';
+import { keepFull } from './full';
 
 // الرابط نفسه بعد #remote=… يفتح شاشة التحكم على الجوال بدل الدرس
 const channel = channelFromHash();
-createRoot(document.getElementById('root')!).render(channel ? <RemoteApp channel={channel} /> : <LessonApp lesson={lesson} />);
+const root = createRoot(document.getElementById('root')!);
+root.render(channel ? <RemoteApp channel={channel} /> : <LessonApp lesson={lesson} />);
+keepFull(() => root.unmount());

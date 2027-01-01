@@ -273,7 +273,7 @@ input.short { width: 72px; }
 @media screen and (min-width: 900px) {
   .screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
   .screen > * { flex: none; }
-  .top { padding-block: 6px; }
+  .top { padding-block: 30px 8px; }
   .screen > .bar { padding: 8px 24px 0; }
   .note { margin-block-start: 8px; }
   main { flex: 1 !important; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 24px 10px; }

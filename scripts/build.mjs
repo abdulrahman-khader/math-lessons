@@ -144,7 +144,7 @@ const lessonsCount = (n) => (n === 1 ? 'درس واحد' : n === 2 ? 'درسان
 
 // الصفحة الأولى: بطاقة لكل صف. الضغط عليها يفتح #g4 مثلًا فتظهر فصول ذلك الصف ودروسه
 const picker = [...grades]
-  .map(([id, g]) => `<a class="tile grade" href="#${id}" style="--c:${g.color}"><b>${esc(g.name)}</b><small>${esc(g.sub)}، ${lessonsCount(g.count)}</small></a>`)
+  .map(([id, g]) => `<a class="tile grade" href="#${id}" style="--c:${g.color}"><b>${esc(g.name)}</b><small>${esc(g.sub)}</small></a>`)
   .join('\n');
 const sections = [...grades].map(
   ([id, g]) =>
@@ -176,8 +176,9 @@ ${fonts}
   --body: "Noto Naskh Arabic", "Geeza Pro", serif; color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: #fff; color: var(--ink); font-family: var(--body); font-size: 18px; line-height: 1.7; }
-header { position: sticky; inset-block-start: 0; z-index: 2; background: var(--ink); padding: 10px max(12px, env(safe-area-inset-right, 0px)); }
-header .in, main { max-width: 1040px; margin-inline: auto; }
+header { position: sticky; inset-block-start: 0; z-index: 2; background: #fff; padding: 30px max(12px, env(safe-area-inset-right, 0px)) 0; }
+/* الشريط نازل عن حافة الشاشة، فلا يلتصق بأعلاها في ملء الشاشة */
+header .in { max-width: 1040px; margin-inline: auto; padding: 8px; border-radius: 20px; background: var(--ink); }
 header nav { display: flex; gap: 8px; }
 header a { flex: 1; display: grid; place-items: center; min-height: 56px; padding: 8px 10px 4px; border-radius: 12px; color: #fff; font-size: 1.3rem; font-weight: 700; text-align: center; line-height: 1.3; }
 header a:hover { background: #26304a; }
@@ -188,7 +189,8 @@ header button:hover { background: #26304a; }
 header button:focus-visible { outline-color: #ffd166; }
 header button svg { width: 26px; height: 26px; }
 @media (max-width: 900px) { header button { display: none !important; } }
-main { padding: 28px 16px 48px; }
+main { max-width: 1064px; margin-inline: auto; padding: 28px 12px 48px; }
+section { scroll-margin-block-start: 130px; }
 [hidden] { display: none !important; }
 a { color: inherit; text-decoration: none; }
 a:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
@@ -216,6 +218,7 @@ a:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .trow .tw { font-weight: 600; }
 .trow small { margin-inline-start: 10px; font-size: .95rem; }
 .toff { margin: 10px 0 0; color: var(--muted); font-weight: 600; }
+@media (max-width: 900px) { header { padding-block-start: 12px; } }
 @media (max-width: 560px) { header nav { gap: 2px; } header a { padding-inline: 2px; font-size: 1rem; } .trow { grid-template-columns: 24px 52px 1fr; } .trow .acts { grid-column: 1 / -1 !important; } .trow .tw, .trow .acts { grid-column: 3; } }
 #picker h2 { margin: 0 0 14px; font-size: 1.6rem; }
 .grades { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
@@ -277,7 +280,8 @@ function show() {
     if (s.id !== id) continue;
     found = true;
     // بلا اختيار: الفصل الذي نحن فيه، إن كانت له دروس
-    const term = want || (secondStarted() && s.querySelector('[data-term="2"]').dataset.n !== '0' ? '2' : '1');
+    const has = (t) => s.querySelector('[data-term="' + t + '"]').dataset.n !== '0';
+    const term = want || (has(2) && (secondStarted() || !has(1)) ? '2' : '1');
     for (const x of s.querySelectorAll('[data-term]')) x.hidden = x.dataset.term !== term;
     for (const a of s.querySelectorAll('.terms a')) a.hash === '#' + id + '/' + term ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   }

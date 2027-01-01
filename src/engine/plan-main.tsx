@@ -5,6 +5,9 @@ import '@fontsource/noto-naskh-arabic/700.css';
 import './styles/record.css';
 import './styles/plan.css';
 import { PlanApp } from './PlanApp';
+import { keepFull } from './full';
 
 // الجدول والخطة (dist/plan.html): يُفتح من الصفحة الأولى
-createRoot(document.getElementById('root')!).render(<PlanApp />);
+const root = createRoot(document.getElementById('root')!);
+root.render(<PlanApp />);
+keepFull(() => root.unmount());

@@ -9,6 +9,9 @@ import '@fontsource/noto-naskh-arabic/arabic-700.css';
 import '@fontsource/baloo-bhaijaan-2/arabic-800.css';
 import './styles/record.css';
 import { RecordApp } from './RecordApp';
+import { keepFull } from './full';
 
 // كشف المتابعة (dist/record.html): يُفتح من قائمة الدروس دون درس
-createRoot(document.getElementById('root')!).render(<RecordApp />);
+const root = createRoot(document.getElementById('root')!);
+root.render(<RecordApp />);
+keepFull(() => root.unmount());

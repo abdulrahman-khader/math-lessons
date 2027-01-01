@@ -17,7 +17,7 @@ import { Pen } from './components/Pen';
 import { RemotePanel } from './components/RemotePanel';
 import { BUILD, deviceChannel, hostLink, remoteEnabled, remoteUrl, setRemoteEnabled, type RemoteCmd, type RemoteState, type WheelMode } from './remote';
 import { TIMER_OFF, TimerWidget, fixView, type TimerState } from './components/Timer';
-import { fullscreen } from './full';
+import { fullscreen, go } from './full';
 import { WheelModal } from './components/Wheel';
 import { StarCheer, StarsModal, TeamPodium, type Cheer } from './components/Stars';
 import { BookCtx } from './components/QuestionSlide';
@@ -272,7 +272,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
   }, []);
   /** على الموقع: قائمة الدروس (index.html بجانب ملف الدرس). ملف محفوظ دون اتصال لا قائمة معه: أول شريحة. */
   const goHome = () => {
-    if (/^https?:$/.test(location.protocol)) location.href = './';
+    if (/^https?:$/.test(location.protocol)) go('./');
     else goto(0);
   };
   const resetSlide = useCallback(() => setResets((r) => ({ ...r, [cur]: (r[cur] ?? 0) + 1 })), [cur]);

@@ -652,3 +652,23 @@ test('نسخة احتياطية من جهاز آخر: درجات المهارا�
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('stars')!).events.some((e: { k: string }) => e.k === 'a~life')).catch(() => false)).toBe(true); // الصفحة تُفتح من جديد بعد الاسترجاع
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('record')!).exam['t1|0|a~life|باسم']).catch(() => 0)).toBe(50);
 });
+
+test('درجات المهام تُؤخذ من الأربعين كما هي، والباقي على الأسابيع، وما زاد عن ٤٠ يُصغَّر', () => {
+  const t2: Term = { id: 't2', name: 'الثاني', year: '', p: [{ from: '2027-01-17', to: '2027-02-04' }, { from: '2027-02-07', to: '2027-04-01' }] };
+  const task = (id: string, day: string, out: number, m: Record<string, number>) => ({ id, k: 'a', day, kind: 'task' as const, title: id, out, m });
+  const ev: StarEvent[] = ['2027-01-18', '2027-01-25', '2027-02-01'].map((x) => ({ t: at(x), k: 'a', s: 'كامل', d: 1, p: 1, w: 'turn' }));
+  const run = (items: RecordData['items']) => {
+    const d = data({ terms: [t2], items, closed: { 't2|0|a': '2027-02-04' } });
+    return period(d, indexOf(d, ev, 'a'), ['كامل', 'نصف', 'ناسي'], t2, 0, '2027-02-05');
+  };
+  const p = run([task('1', '2027-01-18', 5, { كامل: 5, نصف: 2 }), task('2', '2027-02-01', 5, { كامل: 5, نصف: 0 })]);
+  expect(p.per).toBe(10);
+  expect(p.tops).toEqual([15, 10, 15]);
+  expect(p.rows['كامل'].work).toBe(40);
+  expect(p.rows['نصف'].work).toBe(32);
+  expect(p.rows['نصف'].cells).toEqual([12, 10, 10]);
+  expect(p.rows['ناسي'].work).toBe(40); // من لم تُكتب درجته لا ينقص عليه شيء
+  const big = run([task('1', '2027-01-18', 50, { نصف: 25 }), task('2', '2027-02-01', 30, { نصف: 0 })]);
+  expect(big.rows['كامل'].work).toBe(40);
+  expect(big.rows['نصف'].work).toBe(12.5);
+});

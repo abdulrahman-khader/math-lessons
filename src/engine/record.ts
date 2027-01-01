@@ -186,6 +186,8 @@ export interface WeekMark {
   bad: number;
   hw: number[];
   tasks: { title: string; got: number; out: number }[];
+  /** مهام درجتها من الأربعين مباشرة */
+  own: { title: string; got?: number; out: number }[];
   bonus: number;
   /** نسبة كل بند من ١؛ أسبوع بلا مهمة: null، ووزنها يذهب لبقية البنود */
   part: { att: number; part: number | null; hw: number; task: number | null };
@@ -206,6 +208,11 @@ export interface Period {
   weeks: Week[];
   /** نصيب الأسبوع الواحد من الأربعين */
   per: number;
+  /** مجموع درجات مهام الفترة كما كتبها المعلم؛ ما زاد عن الأربعين يُحسب كله من أربعين */
+  tasks: number;
+  /** أعلى درجة في كل أسبوع: نصيبه ومعه مهامه */
+  tops: number[];
+  scale: number;
   /** ما يمكن جمعه حتى الآن */
   soFar: number;
   /** يوم تسجيل الفترة، إن سُجّلت */
@@ -254,7 +261,15 @@ export function indexOf(d: RecordData, events: StarEvent[], k: string): Index {
 /** حال واجب طالب: ما رصده المعلم، وإلا فالغائب معفى والحاضر حلّه */
 export const hwOf = (i: Item, s: string, absent: boolean) => i.m[s] ?? (absent ? -1 : 1);
 
-export function weekMark(d: RecordData, ix: Index, s: string, week: string, per: number): WeekMark {
+/**
+ * من الفصل الدراسي الثاني ١٤٤٨هـ درجة المهمة تُؤخذ كما هي من الأربعين: ورقة عمل من ٥ هي ٥ من أعمال السنة،
+ * والباقي يُقسم على الأسابيع للحضور والمشاركة والواجب. وما قبله يبقى بحسابه القديم (بند من درجة الأسبوع).
+ */
+export const TASKS_FROM = '2027-01-10';
+const counts = (i: Item) => i.kind === 'task' && i.day >= TASKS_FROM;
+
+/** scale: أقل من واحد إن زادت درجات مهام الفترة عن الأربعين */
+export function weekMark(d: RecordData, ix: Index, s: string, week: string, per: number, scale = 1): WeekMark {
   const r = d.rules;
   let absent = 0;
   let excused = 0;
@@ -277,7 +292,10 @@ export function weekMark(d: RecordData, ix: Index, s: string, week: string, per:
   }
   const mine = ix.items.filter((i) => weekOf(i.day) === week);
   const hw = mine.filter((i) => i.kind === 'hw').map((i) => hwOf(i, s, gone.has(i.day))).filter((x) => x >= 0);
-  const tasks = mine.filter((i) => i.kind === 'task' && i.m[s] !== undefined).map((i) => ({ title: i.title, got: i.m[s], out: i.out }));
+  const tasks = mine.filter((i) => i.kind === 'task' && !counts(i) && i.m[s] !== undefined).map((i) => ({ title: i.title, got: i.m[s], out: i.out }));
+  // من لم تُكتب درجته لا ينقص عليه شيء
+  const own = mine.filter(counts).map((i) => ({ title: i.title, got: i.m[s] as number | undefined, out: i.out }));
+  const extra = own.reduce((a, t) => a + (t.got ?? t.out), 0) * scale;
   const bonus = ix.bonus.filter((b) => b.s === s && weekOf(b.day) === week).reduce((a, b) => a + b.n, 0);
   const marks = ix.marks.has(week);
   const part = {
@@ -296,8 +314,8 @@ export function weekMark(d: RecordData, ix: Index, s: string, week: string, per:
     sum += v * r[key];
     w += r[key];
   }
-  const raw = clamp((w ? sum / w : 1) * per - bad * r.badCut + bonus, 0, per);
-  return { absent, excused, stars, turns: marks ? turns : null, bad, hw, tasks, bonus, part, raw };
+  const raw = clamp((w ? sum / w : 1) * per - bad * r.badCut + bonus, 0, per) + extra;
+  return { absent, excused, stars, turns: marks ? turns : null, bad, hw, tasks, own, bonus, part, raw };
 }
 
 /** يقسم مجموعًا على مربعات الكشف بأنصاف الدرجات، ومجموع المربعات هو المجموع نفسه: ٤٠ ← ٤ في كل مربع */
@@ -364,7 +382,11 @@ export function period(d: RecordData, ix: Index, students: string[], term: Term,
   // الفترة المسجّلة تقف عند يوم تسجيلها، وأسابيعها التي لم تأتِ لا تُنقص من الأربعين
   const weeks = weeksOf(d, ix, closed && closed < span.to ? { ...span, to: closed } : span, today).map((w): Week => (closed && w.state === 'wait' ? { ...w, state: 'empty' } : w));
   const n = weeks.filter((w) => w.state === 'on' || w.state === 'wait').length;
-  const per = n ? WORK / n : 0;
+  const ours = ix.items.filter(counts);
+  const sums = weeks.map((w) => (w.state === 'on' ? ours.filter((i) => weekOf(i.day) === w.id).reduce((a, i) => a + i.out, 0) : 0));
+  const tasks = sums.reduce((a, b) => a + b, 0);
+  const scale = tasks > WORK ? WORK / tasks : 1;
+  const per = n ? (WORK - tasks * scale) / n : 0;
   const on = weeks.filter((w) => w.state === 'on').length;
   const rows: Period['rows'] = {};
   for (const s of students) {
@@ -380,7 +402,7 @@ export function period(d: RecordData, ix: Index, students: string[], term: Term,
         hands += o;
         return o;
       }
-      raw += weekMark(d, ix, s, w.id, per).raw;
+      raw += weekMark(d, ix, s, w.id, per, scale).raw;
       const c = half(raw) - put;
       put += c;
       return c;
@@ -390,7 +412,7 @@ export function period(d: RecordData, ix: Index, students: string[], term: Term,
     const exam = d.exam[`${term.id}|${p}|${ix.k}|${s}`] ?? null;
     rows[s] = { cells, hand, ...(given !== undefined ? { flat: spread(given) } : {}), work, exam, total: !closed || work === null || exam === null ? null : work + exam };
   }
-  return { weeks, per, soFar: half(on * per), rows, ...(closed ? { closed } : {}) };
+  return { weeks, per, tasks, scale, tops: sums.map((x) => per + x * scale), soFar: half(on * per + tasks * scale), rows, ...(closed ? { closed } : {}) };
 }
 
 export interface Summary {

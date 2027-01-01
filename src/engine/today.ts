@@ -1,7 +1,7 @@
 import { allSlots, ar, className, dow, DAYS, END, fileOf, keyOf, plus, ready, short, showDay, subjectName, titleOf, weekNo } from './plan';
 import { HOLIDAYS } from './plan-data';
 import { copyText } from './copy';
-import { fullscreen } from './full';
+import { fullscreen, keepFull } from './full';
 import { homeText } from './homework';
 import type { LessonMeta } from './types';
 
@@ -59,3 +59,4 @@ async function draw() {
 }
 void draw();
 document.getElementById('full')?.addEventListener('click', fullscreen);
+keepFull();

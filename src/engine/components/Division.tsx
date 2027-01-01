@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { digits, num } from '../digits';
 import { useSlide } from '../context';
+import { Eq } from './Layout';
 import { Step } from './Steps';
 
 /* ---------- القسمة المطوّلة كما في كتاب الصف الخامس ----------
@@ -56,7 +57,7 @@ const G = (c: number) => c + 1;
  * byHl: تظهر القطع مع خطوات الحل (hl: n0، n1، …) في أمثلة الشرح، ومعها ملاحظة بجانب الخطوة الحالية
  * («كمْ ٣٦ في ٣٩؟ ١»، «نضربُ ١ × ٣٦»…) كما في هوامش الكتاب، ويُبرز الجزء الذي نقسمه الآن.
  */
-export function LongDiv({ a, d, byHl, noAns }: { a: number; d: number; byHl?: boolean; noAns?: boolean }) {
+export function LongDiv({ a, d, byHl, noAns, place, check }: { a: number; d: number; byHl?: boolean; noAns?: boolean; /** كل رقم في الناتج فوق منزلته (كتاب الرابع: «ضع ٨ فوق منزلة الآحاد») */ place?: boolean; /** سطر «تحقّق» بعد الجواب: الناتج × المقسوم عليه + الباقي */ check?: boolean }) {
   const { activeHl, nowHl } = useSlide();
   const n = String(a).length;
   const pieces = divPieces(a, d);
@@ -89,7 +90,7 @@ export function LongDiv({ a, d, byHl, noAns }: { a: number; d: number; byHl?: bo
     );
   };
   const items = pieces.map((p, j) => {
-    if (p.t === 'q') return part(j, 'dq', { gridRow: 1, gridColumn: g(p.qi) }, cells(p.v));
+    if (p.t === 'q') return part(j, 'dq', { gridRow: 1, gridColumn: g(place ? p.col : p.qi) }, cells(p.v));
     if (p.t === 'down')
       return part(
         j,
@@ -163,6 +164,7 @@ export function LongDiv({ a, d, byHl, noAns }: { a: number; d: number; byHl?: bo
         )}
       </div>
       {!noAns && !byHl && <Step className="dans">{r ? `${num(q)} والباقي ${num(r)}` : num(q)}</Step>}
+      {check && <Step className="dcheck"><Eq>{`${num(q)} × ${num(d)}${r ? ` + ${num(r)}` : ''} = ${num(a)}`}</Eq></Step>}
     </div>
   );
 }
@@ -235,7 +237,7 @@ export const divCount = (a: number, d: number) => divPieces(a, d).length;
  * قسمة مطوّلة مكتوبة كاملةً كما حلّها طالب في الكتاب (لأسئلة «اكتشف الخطأ»): تُعرض كما هي بلا ضغطات.
  * rows: [النص، ترتيب آخر رقم في المقسوم، هل هو سطر طرح]. q يُكتب من فوق أول رقم في المقسوم.
  */
-export function DivWork({ a, d, q, rows, name }: { a: number; d: number; q: string; rows: [string, number, boolean?][]; name?: ReactNode }) {
+export function DivWork({ a, d, q, rows, name, rest }: { a: number; d: number; q: string; rows: [string, number, boolean?][]; name?: ReactNode; rest?: number }) {
   const n = String(a).length;
   const sign = G(n) + 1;
   const txt = (s: string) => s.split('').map((c, i) => <span key={i}>{digits(c)}</span>);
@@ -259,6 +261,7 @@ export function DivWork({ a, d, q, rows, name }: { a: number; d: number; q: stri
           );
         })}
       </div>
+      {rest !== undefined && <span className="drest">{rest ? `والباقي ${num(rest)}` : '\u00a0'}</span>}
     </div>
   );
 }

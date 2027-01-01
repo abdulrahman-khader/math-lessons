@@ -948,6 +948,10 @@ body.flow .alabel { min-width: 0; }
 #app[data-design="v2"] .ldiv .dv.src, #app[data-design="v2"] .ldiv .ddividend span.src { background: #dbe8fb !important; border-radius: 6px; }
 #app[data-design="v2"] .ldiv .dnote { inline-size: auto; align-self: center; justify-self: end; padding: 2px 12px; margin-inline-start: 14px; border-radius: 10px; background: #e8f0fb; direction: rtl; white-space: nowrap; font-size: 32px; font-weight: 700; color: var(--dblue); }
 #app[data-design="v2"] .ldiv-wrap .step.dans, #app[data-design="v2"] .qgrid .qcard .ldiv-wrap .step.dans { margin: 0; padding: 2px 14px; min-height: 0; font-size: 40px; font-weight: 800; color: var(--ans); background: none; }
+#app[data-design="v2"] .ldiv-wrap .step.dcheck, #app[data-design="v2"] .qgrid .qcard .ldiv-wrap .step.dcheck { margin: 0; padding: 0; min-height: 0; font-size: 30px; font-weight: 700; color: var(--muted); background: none !important; border: 0; }
+#app[data-design="v2"] .ldiv-wrap .drest { font-size: 32px; font-weight: 800; color: var(--ink); }
+#app[data-design="v2"] .divsvg { display: block; inline-size: 100%; max-block-size: 620px; direction: ltr; }
+#app[data-design="v2"] .divsvg.groups { max-block-size: 380px; }
 #app[data-design="v2"] .ldiv.dwork .dq { color: var(--ink); }
 #app[data-design="v2"] .ldiv-wrap .dname { font-size: 30px; font-weight: 800; color: var(--ink); }
 #app[data-design="v2"] .ldiv { position: relative; }

@@ -124,6 +124,8 @@ export function defineChart<T extends ChartSpec>(c: T): T {
 
 /** مفاتيح الإبراز في الرسم: العنوان، المحوران، الخط، كل النقاط، أو عنصر عند الموضع i */
 export type HlKey =
+  /** مراحل نموذج القسمة (DivModel): المقسوم، توزيع العشرات، فك الباقي، توزيع الآحاد */
+  | `m${0 | 1 | 2 | 3}`
   | 'title'
   | 'xaxis'
   | 'yaxis'

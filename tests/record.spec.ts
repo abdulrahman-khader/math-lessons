@@ -547,18 +547,21 @@ test('الفصلان الدراسيان لا يختلطان: الكشف ينتق
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('record')!).exam)).toEqual({ 't|0|a|باسم': 17 });
   await page.reload();
   await expect(terms.getByRole('button', { name: 'الثاني' })).toHaveAttribute('aria-pressed', 'true'); // كل فتح على الفصل الحالي، بلا تحويل
-  // قائمة الدروس: لا دروس في الثاني بعد، فتفتح على الأول
+  // قائمة الدروس: تفتح على الفصل الحالي وحدها ما دام له دروس
   const index = url.replace('record.html', 'index.html');
   await page.goto(index + '#g4');
   const sec = page.locator('section#g4');
-  await expect(sec.locator('.terms a[aria-current]')).toHaveText('الفصل الدراسي الأول');
-  await expect(sec.locator('a.lesson:visible').first()).toBeVisible();
-  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '.index.png' });
-  await sec.getByRole('link', { name: 'الفصل الدراسي الثاني' }).click();
-  await expect(sec.locator('a.lesson:visible')).toHaveCount(0);
-  await expect(sec.locator('.none:visible')).toHaveCount(1);
-  // وحين تنزل له دروس يفتح عليه وحده
-  await page.evaluate(() => { document.querySelector<HTMLElement>('section#g4 [data-term="2"]')!.dataset.n = '1'; location.hash = '#g4'; });
   await expect(sec.locator('.terms a[aria-current]')).toHaveText('الفصل الدراسي الثاني');
+  await expect(sec.locator('a.lesson:visible').first()).toContainText('٧-١');
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '.index.png' });
+  await sec.getByRole('link', { name: 'الفصل الدراسي الأول' }).click();
+  await expect(sec.locator('a.lesson:visible').first()).toContainText('١-١');
+  // وصف ليس له دروس في الثاني يفتح على الأول
+  await page.evaluate(() => { location.hash = '#g5'; });
+  const g5 = page.locator('section#g5');
+  await expect(g5.locator('.terms a[aria-current]')).toHaveText('الفصل الدراسي الأول');
+  await g5.getByRole('link', { name: 'الفصل الدراسي الثاني' }).click();
+  await expect(g5.locator('a.lesson:visible')).toHaveCount(0);
+  await expect(g5.locator('.none:visible')).toHaveCount(1);
   expect(errors).toEqual([]);
 });

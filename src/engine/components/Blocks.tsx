@@ -29,10 +29,11 @@ export const Intro = ({ children }: { children: ReactNode }) => <p className="in
 export const BookLabel = ({ children }: { children: ReactNode }) => <b className="blabel">{children}</b>;
 
 /** مصدر الكتاب وحده في الصف الأول، حين لا يكون للشريحة عنوان */
-export function BookSource({ children }: { children: ReactNode }) {
+export function BookSource({ home, children }: { home?: boolean; children: ReactNode }) {
   return (
     <div className="row bookrow">
       <Tag kind="qs">{children}</Tag>
+      {home && <Tag kind="warn">واجب</Tag>}
     </div>
   );
 }
@@ -43,10 +44,10 @@ export function Grid({ cols = 2, children }: { cols?: 1 | 2 | 3 | 4; children: R
 }
 
 /** مجموعة أسئلة من الكتاب تحت تعليمات واحدة: المصدر، ثم التعليمات، ثم البطاقات */
-export function QuestionGroup({ source, instruction, above, cols = 2, time, children }: { source: ReactNode; instruction?: ReactNode; above?: ReactNode; cols?: 1 | 2 | 3 | 4; time?: number; children: ReactNode }) {
+export function QuestionGroup({ source, instruction, above, cols = 2, time, home, children }: { /** أسئلة للبيت: بطاقة «واجب» بجانب المصدر */ home?: boolean; source: ReactNode; instruction?: ReactNode; above?: ReactNode; cols?: 1 | 2 | 3 | 4; time?: number; children: ReactNode }) {
   return (
     <>
-      <BookSource>{source}</BookSource>
+      <BookSource home={home}>{source}</BookSource>
       {instruction && <QText>{instruction}</QText>}
       {above}
       <Grid cols={cols}>{children}</Grid>

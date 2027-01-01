@@ -23,7 +23,7 @@ const INK = '#1d1d1d';
 const T = (n: number) => Math.floor(n / 10);
 const O = (n: number) => n % 10;
 const tensT = (n: number) => (n === 0 ? 'لَا عَشَرَاتِ' : tensText(n));
-const onesT = (n: number) => (n === 0 ? 'لَا آحَادَ' : n === 1 ? 'وَاحِدٌ' : n === 2 ? 'اثْنَانِ' : `${num(n)} ${n > 10 ? 'آحَادًا' : 'آحَادٍ'}`);
+export const onesT = (n: number) => (n === 0 ? 'لَا آحَادَ' : n === 1 ? 'وَاحِدٌ' : n === 2 ? 'اثْنَانِ' : `${num(n)} ${n > 10 ? 'آحَادًا' : 'آحَادٍ'}`);
 
 /* ---------- العددان ---------- */
 
@@ -52,17 +52,15 @@ function usePair(a0: number, b0: number, reset: () => void) {
 }
 type Pair = ReturnType<typeof usePair>;
 
-/** زرّا + و− بجانب رقم داخل الرسم */
-function PlusMinus({ x, y, k, pair }: { x: number; y: number; k: Key; pair: Pair }) {
-  const [v, min, max] = pair.range[k];
-  const color = k[1] === 't' ? TENS : ONES;
+/** زرّا + و− داخل الرسم، أحدهما فوق الآخر */
+export function Pm({ x, y, label, value: v, min, max, color, set }: { x: number; y: number; label: string; value: number; min: number; max: number; color: string; set: (v: number) => void }) {
   const one = (d: 1 | -1) => {
     const off = d > 0 ? v >= max : v <= min;
     const cy = y - d * 34;
-    const go = () => !off && pair.set(k, v + d);
+    const go = () => !off && set(v + d);
     return (
       <g
-        className="stpm" role="button" tabIndex={off ? -1 : 0} aria-disabled={off} aria-label={`${d > 0 ? 'زيادة' : 'إنقاص'} ${NAMES[k]}`} opacity={off ? 0.25 : 1}
+        className="stpm" role="button" tabIndex={off ? -1 : 0} aria-disabled={off} aria-label={`${d > 0 ? 'زيادة' : 'إنقاص'} ${label}`} opacity={off ? 0.25 : 1}
         onClick={(e) => (e.currentTarget.blur(), go())}
         onKeyDown={(e) => {
           if (e.key !== 'Enter') return;
@@ -82,14 +80,18 @@ function PlusMinus({ x, y, k, pair }: { x: number; y: number; k: Key; pair: Pair
     </>
   );
 }
+const PlusMinus = ({ x, y, k, pair }: { x: number; y: number; k: Key; pair: Pair }) => {
+  const [value, min, max] = pair.range[k];
+  return <Pm x={x} y={y} label={NAMES[k]} value={value} min={min} max={max} color={k[1] === 't' ? TENS : ONES} set={(v) => pair.set(k, v)} />;
+};
 
-const Btn = ({ children, on, off, primary }: { children: ReactNode; on: () => void; off?: boolean; primary?: boolean }) => (
+export const Btn = ({ children, on, off, primary }: { children: ReactNode; on: () => void; off?: boolean; primary?: boolean }) => (
   <button type="button" className={'btn' + (primary ? ' primary' : '')} disabled={off} onClick={(e) => (e.currentTarget.blur(), on())}>
     {children}
   </button>
 );
 
-const Txt = ({ x, y, size, color = INK, children }: { x: number; y: number; size: number; color?: string; children: ReactNode }) => (
+export const Txt = ({ x, y, size, color = INK, children }: { x: number; y: number; size: number; color?: string; children: ReactNode }) => (
   <text x={x} y={y} fontSize={size} textAnchor="middle" fontWeight={800} fill={color} direction="rtl">
     {children}
   </text>

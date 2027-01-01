@@ -186,8 +186,6 @@ export interface WeekMark {
   bad: number;
   hw: number[];
   tasks: { title: string; got: number; out: number }[];
-  /** مهام درجتها من الأربعين مباشرة */
-  own: { title: string; got?: number; out: number }[];
   bonus: number;
   /** نسبة كل بند من ١؛ أسبوع بلا مهمة: null، ووزنها يذهب لبقية البنود */
   part: { att: number; part: number | null; hw: number; task: number | null };
@@ -197,6 +195,7 @@ export interface WeekMark {
 export interface PeriodRow {
   /** درجة كل أسبوع كما تُكتب في الكشف؛ null: لا درجة */
   cells: (number | null)[];
+  level?: Level;
   hand: boolean[];
   /** المربعات العشرة حين يكتب المعلم المجموع بنفسه، بدل درجات الأسابيع */
   flat?: number[];
@@ -208,11 +207,8 @@ export interface Period {
   weeks: Week[];
   /** نصيب الأسبوع الواحد من الأربعين */
   per: number;
-  /** مجموع درجات مهام الفترة كما كتبها المعلم؛ ما زاد عن الأربعين يُحسب كله من أربعين */
-  tasks: number;
-  /** أعلى درجة في كل أسبوع: نصيبه ومعه مهامه */
-  tops: number[];
-  scale: number;
+  /** بنود أعمال السنة ودرجة كل بند؛ لا توجد في فصل دراسي بالحساب القديم */
+  shares?: [PartKey, number][];
   /** ما يمكن جمعه حتى الآن */
   soFar: number;
   /** يوم تسجيل الفترة، إن سُجّلت */
@@ -226,7 +222,8 @@ const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 /** بيانات فصل واحد مرتّبة للبحث السريع: طالب|يوم */
 export interface Index {
   k: string;
-  ev: Map<string, { stars: number; turns: number; bad: number; absent: boolean }>;
+  /** why: سبب كل إكس، وفارغ لما سُجّل بلا سبب */
+  ev: Map<string, { stars: number; turns: number; bad: number; why: string[]; absent: boolean }>;
   /** أسابيع بنظام الدرجات (من الأحد) */
   marks: Set<string>;
   /** الأيام التي سُجّل فيها شيء */
@@ -243,12 +240,14 @@ export function indexOf(d: RecordData, events: StarEvent[], k: string): Index {
     const day = dayKey(e.t);
     days.add(day);
     const id = `${e.s}|${day}`;
-    const c = ev.get(id) ?? { stars: 0, turns: 0, bad: 0, absent: false };
+    const c = ev.get(id) ?? { stars: 0, turns: 0, bad: 0, why: [], absent: false };
     if (e.p !== undefined) marks.add(weekOf(day));
     if (e.w === 'turn' || e.w === 'group') c.turns++;
     if (e.d > 0) c.stars += e.p ?? 1;
-    else if (e.d < 0) c.bad++;
-    else c.absent = true;
+    else if (e.d < 0) {
+      c.bad++;
+      c.why.push(e.why ?? '');
+    } else c.absent = true;
     ev.set(id, c);
   }
   const items = d.items.filter((i) => i.k === k);
@@ -262,14 +261,64 @@ export function indexOf(d: RecordData, events: StarEvent[], k: string): Index {
 export const hwOf = (i: Item, s: string, absent: boolean) => i.m[s] ?? (absent ? -1 : 1);
 
 /**
- * من الفصل الدراسي الثاني ١٤٤٨هـ درجة المهمة تُؤخذ كما هي من الأربعين: ورقة عمل من ٥ هي ٥ من أعمال السنة،
- * والباقي يُقسم على الأسابيع للحضور والمشاركة والواجب. وما قبله يبقى بحسابه القديم (بند من درجة الأسبوع).
+ * من الفصل الدراسي الثاني ١٤٤٨هـ: أعمال السنة أربعة بنود تُحسب على الفترة كلها لا أسبوعًا أسبوعًا، وتتحدّث بعد كل حصة.
+ * ما قبله يبقى بحسابه القديم (`weekMark`).
  */
-export const TASKS_FROM = '2027-01-10';
-const counts = (i: Item) => i.kind === 'task' && i.day >= TASKS_FROM;
+export const byLevel = (t: Term) => t.p[0].from >= '2027-01-10';
+export type PartKey = 'task' | 'part' | 'hw' | 'att';
+export const PART_NAMES: Record<PartKey, string> = { task: 'المهام', part: 'المشاركة', hw: 'الواجبات', att: 'الحضور والانضباط' };
+/** الثاني بلا واجبات، فدرجتها للمهام */
+const SHARES: Record<string, [PartKey, number][]> = {
+  g2: [['task', 25], ['part', 10], ['att', 5]],
+  g4: [['task', 20], ['part', 10], ['hw', 5], ['att', 5]],
+};
+/** من كانت فرصه أقل من هذا لا يكفي للحكم على مستواه */
+export const FEW = 3;
+export interface Level {
+  /** درجة كل بند بترتيب shares؛ null: لم يُرصد له فيه شيء، فلا يُحسب عليه وتذهب درجته إلى بقية البنود */
+  parts: (number | null)[];
+  tasks: { title: string; got: number; out: number }[];
+  stars: number;
+  turns: number;
+  hw: number[];
+  absent: number;
+  excused: number;
+  bad: number;
+}
+function level(d: RecordData, ix: Index, s: string, shares: [PartKey, number][], inside: (day: string) => boolean): Level {
+  const r: Level = { parts: [], tasks: [], stars: 0, turns: 0, hw: [], absent: 0, excused: 0, bad: 0 };
+  for (const day of ix.days) {
+    const c = inside(day) ? ix.ev.get(`${s}|${day}`) : undefined;
+    if (!c) continue;
+    r.stars += c.stars;
+    r.turns += c.turns;
+    r.bad += c.bad;
+    if (c.absent) d.exc[`${ix.k}|${s}|${day}`] ? r.excused++ : r.absent++;
+  }
+  for (const i of ix.items) {
+    if (!inside(i.day)) continue;
+    if (i.kind === 'hw') {
+      const v = hwOf(i, s, !!ix.ev.get(`${s}|${i.day}`)?.absent);
+      if (v >= 0) r.hw.push(v);
+    } else if (i.m[s] !== undefined) r.tasks.push({ title: i.title, got: i.m[s], out: i.out });
+  }
+  for (const b of ix.bonus) if (b.s === s && inside(b.day)) r.stars += b.n;
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+  const rate: Record<Exclude<PartKey, 'att'>, number | null> = {
+    task: r.tasks.length ? sum(r.tasks.map((t) => t.got)) / sum(r.tasks.map((t) => t.out)) : null,
+    // مستواه في كل الفرص التي أخذها. الإضافية ترفعه ولا تتعدى الكاملة
+    part: r.turns ? Math.min(1, r.stars / r.turns) : r.stars ? 1 : null,
+    hw: r.hw.length ? mean(r.hw) : null,
+  };
+  r.parts = shares.map(([k, max]) => {
+    if (k === 'att') return half(Math.max(0, max - r.absent * d.rules.absCut - r.bad * d.rules.badCut));
+    const v = rate[k];
+    return v === null ? null : half(clamp(v, 0, 1) * max);
+  });
+  return r;
+}
 
-/** scale: أقل من واحد إن زادت درجات مهام الفترة عن الأربعين */
-export function weekMark(d: RecordData, ix: Index, s: string, week: string, per: number, scale = 1): WeekMark {
+export function weekMark(d: RecordData, ix: Index, s: string, week: string, per: number): WeekMark {
   const r = d.rules;
   let absent = 0;
   let excused = 0;
@@ -292,10 +341,7 @@ export function weekMark(d: RecordData, ix: Index, s: string, week: string, per:
   }
   const mine = ix.items.filter((i) => weekOf(i.day) === week);
   const hw = mine.filter((i) => i.kind === 'hw').map((i) => hwOf(i, s, gone.has(i.day))).filter((x) => x >= 0);
-  const tasks = mine.filter((i) => i.kind === 'task' && !counts(i) && i.m[s] !== undefined).map((i) => ({ title: i.title, got: i.m[s], out: i.out }));
-  // من لم تُكتب درجته لا ينقص عليه شيء
-  const own = mine.filter(counts).map((i) => ({ title: i.title, got: i.m[s] as number | undefined, out: i.out }));
-  const extra = own.reduce((a, t) => a + (t.got ?? t.out), 0) * scale;
+  const tasks = mine.filter((i) => i.kind === 'task' && i.m[s] !== undefined).map((i) => ({ title: i.title, got: i.m[s], out: i.out }));
   const bonus = ix.bonus.filter((b) => b.s === s && weekOf(b.day) === week).reduce((a, b) => a + b.n, 0);
   const marks = ix.marks.has(week);
   const part = {
@@ -314,8 +360,8 @@ export function weekMark(d: RecordData, ix: Index, s: string, week: string, per:
     sum += v * r[key];
     w += r[key];
   }
-  const raw = clamp((w ? sum / w : 1) * per - bad * r.badCut + bonus, 0, per) + extra;
-  return { absent, excused, stars, turns: marks ? turns : null, bad, hw, tasks, own, bonus, part, raw };
+  const raw = clamp((w ? sum / w : 1) * per - bad * r.badCut + bonus, 0, per);
+  return { absent, excused, stars, turns: marks ? turns : null, bad, hw, tasks, bonus, part, raw };
 }
 
 /** يقسم مجموعًا على مربعات الكشف بأنصاف الدرجات، ومجموع المربعات هو المجموع نفسه: ٤٠ ← ٤ في كل مربع */
@@ -376,19 +422,19 @@ export function ordinal(n: number): string {
  * درجات فترة لفصل كامل. الأربعون تُقسم بالتساوي على أسابيع الفترة (الإجازة والأسبوع الذي لم يُرصد فيه شيء لا يدخلان).
  * الخانات بأنصاف الدرجات، ومجموعها هو «المجموع» المكتوب بالضبط: الكسر الباقي من أسبوع ينتقل إلى الذي بعده.
  */
-export function period(d: RecordData, ix: Index, students: string[], term: Term, p: 0 | 1, today = dayKey(Date.now())): Period {
+export function period(d: RecordData, ix: Index, students: string[], term: Term, p: 0 | 1, today = dayKey(Date.now()), grade = 'g4'): Period {
   const closed = d.closed[`${term.id}|${p}|${ix.k}`] as string | undefined;
   const span = term.p[p];
   // الفترة المسجّلة تقف عند يوم تسجيلها، وأسابيعها التي لم تأتِ لا تُنقص من الأربعين
   const weeks = weeksOf(d, ix, closed && closed < span.to ? { ...span, to: closed } : span, today).map((w): Week => (closed && w.state === 'wait' ? { ...w, state: 'empty' } : w));
   const n = weeks.filter((w) => w.state === 'on' || w.state === 'wait').length;
-  const ours = ix.items.filter(counts);
-  const sums = weeks.map((w) => (w.state === 'on' ? ours.filter((i) => weekOf(i.day) === w.id).reduce((a, i) => a + i.out, 0) : 0));
-  const tasks = sums.reduce((a, b) => a + b, 0);
-  const scale = tasks > WORK ? WORK / tasks : 1;
-  const per = n ? (WORK - tasks * scale) / n : 0;
+  const per = n ? WORK / n : 0;
   const on = weeks.filter((w) => w.state === 'on').length;
   const rows: Period['rows'] = {};
+  const last = closed && closed < span.to ? closed : span.to;
+  const inside = (day: string) => day >= span.from && day <= last && !d.off[weekOf(day)];
+  // ثانٍ رُصد له واجب: بنوده كبنود الرابع
+  const shares = byLevel(term) ? SHARES[grade === 'g2' && !ix.items.some((i) => i.kind === 'hw' && inside(i.day)) ? 'g2' : 'g4'] : undefined;
   for (const s of students) {
     let raw = 0;
     let put = 0;
@@ -402,17 +448,23 @@ export function period(d: RecordData, ix: Index, students: string[], term: Term,
         hands += o;
         return o;
       }
-      raw += weekMark(d, ix, s, w.id, per, scale).raw;
+      raw += weekMark(d, ix, s, w.id, per).raw;
       const c = half(raw) - put;
       put += c;
       return c;
     });
     const given = d.flat[`${term.id}|${p}|${ix.k}|${s}`] as number | undefined;
-    const work = given !== undefined ? half(given) : on ? Math.min(WORK, put + hands) : null;
+    const lv = shares && level(d, ix, s, shares, inside);
+    let auto = Math.min(WORK, put + hands);
+    if (lv) {
+      const known = shares.filter((_, i) => lv.parts[i] !== null).reduce((a, [, max]) => a + max, 0);
+      auto = half((lv.parts.reduce<number>((a, v) => a + (v ?? 0), 0) / known) * WORK);
+    }
+    const work = given !== undefined ? half(given) : on ? auto : null;
     const exam = d.exam[`${term.id}|${p}|${ix.k}|${s}`] ?? null;
-    rows[s] = { cells, hand, ...(given !== undefined ? { flat: spread(given) } : {}), work, exam, total: !closed || work === null || exam === null ? null : work + exam };
+    rows[s] = { cells, hand, ...(lv ? { level: lv } : {}), ...(given !== undefined ? { flat: spread(given) } : lv && work !== null ? { flat: spread(work) } : {}), work, exam, total: !closed || work === null || exam === null ? null : work + exam };
   }
-  return { weeks, per, tasks, scale, tops: sums.map((x) => per + x * scale), soFar: half(on * per + tasks * scale), rows, ...(closed ? { closed } : {}) };
+  return { weeks, per, soFar: shares ? WORK : half(on * per), ...(shares ? { shares } : {}), rows, ...(closed ? { closed } : {}) };
 }
 
 export interface Summary {
@@ -420,6 +472,8 @@ export interface Summary {
   excused: string[];
   stars: number;
   bad: number;
+  /** كل إكس بتاريخه وسببه */
+  bads: { day: string; why: string }[];
   hwDone: number;
   hwAll: number;
   hwMissed: { day: string; title: string; v: number }[];
@@ -428,7 +482,7 @@ export interface Summary {
 }
 /** كل ما سُجّل لطالب بين يومين */
 export function summary(d: RecordData, ix: Index, s: string, span: Span): Summary {
-  const r: Summary = { absent: [], excused: [], stars: 0, bad: 0, hwDone: 0, hwAll: 0, hwMissed: [], tasks: [], bonus: [] };
+  const r: Summary = { absent: [], excused: [], stars: 0, bad: 0, bads: [], hwDone: 0, hwAll: 0, hwMissed: [], tasks: [], bonus: [] };
   const inside = (day: string) => day >= span.from && day <= span.to;
   const gone = new Set<string>();
   for (const day of [...ix.days].sort()) {
@@ -436,6 +490,7 @@ export function summary(d: RecordData, ix: Index, s: string, span: Span): Summar
     if (!c) continue;
     r.stars += c.stars;
     r.bad += c.bad;
+    for (const why of c.why) r.bads.push({ day, why });
     if (c.absent) {
       gone.add(day);
       (d.exc[`${ix.k}|${s}|${day}`] ? r.excused : r.absent).push(day);
@@ -455,6 +510,30 @@ export function summary(d: RecordData, ix: Index, s: string, span: Span): Summar
   }
   r.bonus = ix.bonus.filter((b) => b.s === s && inside(b.day));
   return r;
+}
+
+/** ما يُكتب مكان السبب في إكس سُجّل قبل أن يُطلب السبب */
+export const NO_WHY = 'لم يُكتب السبب';
+
+/** كل ما سُجّل لطالب بتاريخه، الأقدم أولًا: للتقرير المفصل */
+export function history(d: RecordData, ix: Index, s: string, span: Span): { day: string; kind: string; what: string; got: string }[] {
+  const out: ReturnType<typeof history> = [];
+  for (const day of [...ix.days].sort()) {
+    if (day < span.from || day > span.to) continue;
+    const c = ix.ev.get(`${s}|${day}`);
+    const put = (kind: string, what: string, got: string) => out.push({ day, kind, what, got });
+    if (c?.absent) put('غياب', '', d.exc[`${ix.k}|${s}|${day}`] ? 'بعذر' : 'بلا عذر');
+    if (c && (c.turns || c.stars)) put('المشاركة', '', c.turns ? `${mark(c.stars)} من ${num(c.turns)}` : mark(c.stars));
+    for (const why of c?.why ?? []) put('إكس', why || NO_WHY, '✕');
+    for (const i of ix.items) {
+      if (i.day !== day) continue;
+      const v = i.kind === 'hw' ? hwOf(i, s, !!c?.absent) : i.m[s];
+      if (i.kind === 'hw') put('واجب', i.title === 'واجب' ? '' : i.title, v === 1 ? 'حلّه' : v === 0 ? 'لم يحلّه' : v === -1 ? 'معفى' : 'ناقص');
+      else put('مهمة', i.title, v === undefined ? 'لم تُكتب' : `${mark(v)} من ${mark(i.out)}`);
+    }
+    for (const b of ix.bonus) if (b.s === s && b.day === day) put('درجة إضافية', b.why, mark(b.n));
+  }
+  return out;
 }
 
 export const mark = (x: number | null | undefined) => (x === null || x === undefined ? '' : num(Math.round(x * 100) / 100));

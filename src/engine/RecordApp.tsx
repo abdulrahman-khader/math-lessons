@@ -1,15 +1,16 @@
 import { FitPane } from './FitPane';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { GRADES, baseKey, classesOf, isLife, lifeKey, useRoster, setGrade } from './classes';
+import { WhyBox } from './components/Why';
 import { NumBox } from './components/NumBox';
 import { IconFull } from './components/icons';
 import { fullscreen } from './full';
 import { digits, num } from './digits';
 import { unseal, type Sealed } from './sealed';
 import term1 from './assets/term1.sealed.txt?raw';
-import { termAt, weekInTerm, EXAM, LIFE_EXAM, TERM_WEEKS, WORK, addDays, addToAll, undoAdd, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, newId, parseNum, certWeek, currentRecord, markGiven, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, applyRecord, TASKS, taskName, type Item, type Period, type RecordData, type Rules, type School, type Term } from './record';
+import { termAt, weekInTerm, EXAM, LIFE_EXAM, TERM_WEEKS, WORK, addDays, addToAll, undoAdd, dayKey, dayName, dayTime, hwOf, indexOf, half, mark, newId, parseNum, certWeek, currentRecord, markGiven, period, put, shortDate, spread, useRecord, weekMark, weekOf, weeksOf, applyRecord, TASKS, taskName, byLevel, FEW, NO_WHY, PART_NAMES, summary, type Item, type RecordData, type Rules, type School, type Term } from './record';
 import { CUTS, FULL, LEVELS, levelOf, type Level } from './finals';
-import { AbsenceReport, CERTS, Certificate, Cover, FINAL_CERTS, FinalCertificate, finalStyle, finalsOf, FullReport, HomeworkReport, Sheet, StudentReport, certStyle, type PaperClass, full, section } from './RecordPapers';
+import { AbsenceReport, CERTS, Certificate, Cover, FINAL_CERTS, FinalCertificate, finalStyle, finalsOf, FullReport, HomeworkReport, Sheet, StudentLogPapers, StudentReport, certStyle, type PaperClass, full, section } from './RecordPapers';
 import { Podium } from './components/Stars';
 import { backup, byName, copyText, rankingText, dayEvents, dayStars, lostNames, pastWeeks, restore, topRows, useStars, weekLabel, weekRows, weekStart, type StarEvent } from './stars';
 
@@ -87,8 +88,11 @@ export function RecordApp() {
   const [chosen, setChosen] = useState<Record<string, string[]>>({});
   const [who, setWho] = useState('');
   const [cell, setCell] = useState<{ s: string; p: 0 | 1; week: string } | null>(null);
+  const [part, setPart] = useState<{ s: string; p: 0 | 1 } | null>(null);
   const [more, setMore] = useState<0 | 1 | null>(null);
   const [give, setGive] = useState<{ p: 0 | 1; s?: string } | null>(null);
+  /** مع تقرير الطالب ورقة بكل ما سُجّل له وتاريخه */
+  const [dated, setDated] = useState(true);
   const [printing, setPrinting] = useState<'one' | 'all' | 'students' | 'certs' | 'finals' | null>(null);
   const term = d.terms.find((t) => t.id === d.cur)!;
 
@@ -101,7 +105,7 @@ export function RecordApp() {
             const id = life ? lifeKey(c.id) : c.id;
             const ix = indexOf(d, events, id);
             const students = [...c.students].sort(byName);
-            return { id, subject: life ? 'المهارات الحياتية والأسرية' : d.school.subject, exam: life ? LIFE_EXAM : EXAM, gradeKey: g.k, grade: `${g.name.replace('الصف ', '')} الابتدائي`, name: section(c.name, g.name, all.length === 1), students, ix, periods: [period(d, ix, students, term, 0), period(d, ix, students, term, 1)] };
+            return { id, subject: life ? 'المهارات الحياتية والأسرية' : d.school.subject, exam: life ? LIFE_EXAM : EXAM, gradeKey: g.k, grade: `${g.name.replace('الصف ', '')} الابتدائي`, name: section(c.name, g.name, all.length === 1), students, ix, periods: [period(d, ix, students, term, 0, undefined, g.k), period(d, ix, students, term, 1, undefined, g.k)] };
           }),
       ),
     [roster, d, events, term, life],
@@ -217,8 +221,9 @@ export function RecordApp() {
     });
   const otherTerm = d.terms.find((t) => t.id !== term.id && Object.keys(d.exam).some((k) => k.startsWith(t.id + '|')));
   const mineOut = picked(c);
+  const studentPapers = (s: string) => [<StudentReport key={s} d={d} term={term} c={c} s={s} />, ...(dated ? [<StudentLogPapers key={`${s}|log`} d={d} term={term} c={c} s={s} />] : [])];
   const paper = (r: Report, x: PaperClass) =>
-    r === 'cert' ? <>{certs(x)}</> : r === 'final' ? <>{finalPapers(x)}</> : r === 'full' ? <FullReport d={d} term={term} c={x} /> : r === 'abs' ? <AbsenceReport d={d} term={term} c={x} /> : r === 'hw' ? <HomeworkReport d={d} term={term} c={x} /> : <StudentReport d={d} term={term} c={x} s={student} />;
+    r === 'cert' ? <>{certs(x)}</> : r === 'final' ? <>{finalPapers(x)}</> : r === 'full' ? <FullReport d={d} term={term} c={x} /> : r === 'abs' ? <AbsenceReport d={d} term={term} c={x} /> : r === 'hw' ? <HomeworkReport d={d} term={term} c={x} /> : <>{studentPapers(student)}</>;
   const stale = d.saved === undefined || Date.now() - d.saved > WEEKMS;
   const worth = d.items.length + d.bonus.length + Object.keys(d.exam).length + Object.keys(d.closed).length > 0;
 
@@ -308,16 +313,17 @@ export function RecordApp() {
                   c={c}
                   onWork={(s, p) => setGive({ s, p })}
                   onCell={(s, p, week) => setCell({ s, p, week })}
+                  onPart={(s, p) => setPart({ s, p })}
                   exam={(s, p) => {
                     const id = `${term.id}|${p}|${c.id}|${s}`;
                     return <NumBox key={id} value={d.exam[id]} max={c.exam} group={`exam${p}`} label={`تحريري ${s}، الفترة ${PNAMES[p]}`} onSave={(v) => update((x) => ({ ...x, exam: put(x.exam, id, v) }))} />;
                   }}
                 />
               </FitPane>
-              <p className="tip">اضغط أي درجة أسبوع لترى كيف حُسبت أو تغيّرها، أو اضغط «المجموع» لتكتب أعمال السنة لطالب واحد. واكتب درجة الاختبار في خانة «التحريري»، وزر الإدخال ينقلك إلى الطالب التالي.</p>
+              <p className="tip">{byLevel(term) ? 'الدرجات تتحدّث بعد كل حصة، والبند الذي لم ترصد فيه شيئًا لا يُحسب على الطالب. اضغط أي درجة لترى كيف حُسبت' : 'اضغط أي درجة أسبوع لترى كيف حُسبت أو تغيّرها'}، أو اضغط «المجموع» لتكتب أعمال السنة لطالب واحد. واكتب درجة الاختبار في خانة «التحريري»، وزر الإدخال ينقلك إلى الطالب التالي.</p>
             </>
           )}
-          {tab === 'day' && <Daily key={c.id} d={d} c={c} term={term} events={events} edit={edit} update={update} />}
+          {tab === 'day' && <Daily key={c.id} d={d} c={c} events={events} edit={edit} update={update} />}
           {tab === 'task' && <Tasks key={c.id} d={d} term={term} c={c} update={update} />}
           {tab === 'week' && (
             <Weekly
@@ -336,6 +342,7 @@ export function RecordApp() {
                 {REPORTS.filter(([k]) => !life || !MATHS_ONLY.includes(k)).map(([k, n]) => (
                   <button key={k} className="b" aria-pressed={report === k} onClick={() => setReport(k)}>{n}</button>
                 ))}
+                {report === 'student' && <button className="b" aria-pressed={dated} onClick={() => setDated(!dated)}>التفصيل بالتواريخ</button>}
                 {report === 'student' && (
                   <select aria-label="الطالب" value={student} onChange={(e) => setWho(e.target.value)}>
                     {c.students.map((s) => <option key={s}>{s}</option>)}
@@ -457,6 +464,7 @@ export function RecordApp() {
         {naming && <ClassNames />}
         {more !== null && <MoreBox d={d} c={c} term={term} p={more} update={update} onClose={() => setMore(null)} />}
         {give && <GiveBox d={d} c={c} term={term} at={give} update={update} onClose={() => setGive(null)} />}
+        {part && <LevelBox d={d} c={c} term={term} at={part} onClose={() => setPart(null)} onWork={() => { setGive(part); setPart(null); }} />}
         {cell && <CellBox d={d} c={c} at={cell} update={update} onClose={() => setCell(null)} />}
       </div>
       {printing && (
@@ -471,7 +479,7 @@ export function RecordApp() {
           ) : printing === 'finals' ? (
             classes.flatMap(finalPapers)
           ) : printing === 'students' ? (
-            c.students.map((s) => <StudentReport key={s} d={d} term={term} c={c} s={s} />)
+            c.students.flatMap(studentPapers)
           ) : tab === 'sheet' ? (
             <Sheet d={d} term={term} c={c} />
           ) : (
@@ -529,8 +537,10 @@ function PeriodBox({ c, term, p, update, onGive, onMore }: { c: PaperClass; term
   const on = per.weeks.filter((w) => w.state === 'on').length;
   const early = today < term.p[p].to;
   const exams = c.students.filter((s) => per.rows[s].exam !== null).length;
+  // فرصه قليلة حين يكون نصف الفصل قد تجاوزها
+  const few = per.shares && !per.closed ? c.students.filter((s) => (per.rows[s].level?.turns ?? 0) < FEW) : [];
   const close = () => {
-    if (early && !confirm(`الفترة ${PNAMES[p]} تنتهي ${shortDate(term.p[p].to)}. إن سجّلتها اليوم حُسبت الأربعون على ${num(on)} من الأسابيع المرصودة فقط. تسجّلها الآن؟`)) return;
+    if (early && !confirm(`الفترة ${PNAMES[p]} تنتهي ${shortDate(term.p[p].to)}. ${per.shares ? 'إن سجّلتها اليوم ثبتت درجاتهم على ما رُصد حتى الآن.' : `إن سجّلتها اليوم حُسبت الأربعون على ${num(on)} من الأسابيع المرصودة فقط.`} تسجّلها الآن؟`)) return;
     update((x) => ({ ...x, closed: put(x.closed, id, today) }));
   };
   const open = () => {
@@ -546,9 +556,10 @@ function PeriodBox({ c, term, p, update, onGive, onMore }: { c: PaperClass; term
               ? 'مسجّلة، ودرجات الاختبار مكتملة'
               : `مسجّلة. بقي اختبار ${num(c.students.length - exams)} من ${num(c.students.length)}`
             : on
-              ? `لم تُسجَّل. المجموع حتى الآن من ${mark(per.soFar)}`
+              ? per.shares ? 'لم تُسجَّل. هذا مستواهم حتى الآن' : `لم تُسجَّل. المجموع حتى الآن من ${mark(per.soFar)}`
               : 'لم يُرصد فيها شيء بعد'}
         </span>
+        {few.length > 0 && few.length * 2 <= c.students.length && <span className="few">فرصهم أقل من {num(FEW)}: {few.slice(0, 4).join('، ')}{few.length > 4 ? ` و${num(few.length - 4)} غيرهم` : ''}</span>}
       </div>
       <span className="bar">
         {per.closed ? <button className="b" onClick={open}>إلغاء التسجيل</button> : <button className="b main" disabled={!on} onClick={close}>سجّل الفترة {PNAMES[p]}</button>}
@@ -665,7 +676,7 @@ function CellBox({ d, c, at, update, onClose }: { d: RecordData; c: PaperClass; 
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => ref.current?.showModal(), []);
   const per = c.periods[at.p];
-  const m = weekMark(d, c.ix, at.s, at.week, per.per, per.scale);
+  const m = weekMark(d, c.ix, at.s, at.week, per.per);
   const id = `${c.id}|${at.s}|${at.week}`;
   const i = per.weeks.findIndex((w) => w.id === at.week);
   const v = per.rows[at.s].cells[i];
@@ -682,15 +693,14 @@ function CellBox({ d, c, at, update, onClose }: { d: RecordData; c: PaperClass; 
       <div>
         <h2>{at.s}</h2>
         <p>
-          أسبوع {shortDate(at.week)} إلى {shortDate(addDays(at.week, 4))}: <b>{mark(v)}</b> من {mark(half(per.tops[i]))}
+          أسبوع {shortDate(at.week)} إلى {shortDate(addDays(at.week, 4))}: <b>{mark(v)}</b> من {mark(per.per)}
         </p>
         <table>
           <tbody>
             {line('الحضور', m.absent + m.excused ? `غياب ${num(m.absent)}، بعذر ${num(m.excused)}` : 'لم يغب', m.part.att)}
             {line('المشاركة', m.turns === null ? `درجات: ${num(m.stars)}` : m.turns ? `${mark(m.stars)} من ${num(m.turns)}` : m.stars ? `إضافية: ${mark(m.stars)}` : 'لم يأتِ دوره', m.part.part)}
             {line('الواجب', m.hw.length ? `${mark(m.hw.reduce((a, b) => a + b, 0))} من ${num(m.hw.length)}` : 'لم يُسجَّل واجب', m.part.hw)}
-            {m.own.map((t, j) => <tr key={j}><th scope="row">{t.title}</th><td>{t.got === undefined ? 'لم تُكتب درجته' : `${mark(t.got)} من ${mark(t.out)}`}</td><td>{t.got === undefined ? 'كاملة' : ''}</td></tr>)}
-            {m.tasks.length > 0 && line('المهام', m.tasks.length ? m.tasks.map((t) => `${t.title} ${mark(t.got)}/${mark(t.out)}`).join('، ') : 'لا توجد مهمة', m.part.task)}
+            {line('المهام', m.tasks.length ? m.tasks.map((t) => `${t.title} ${mark(t.got)}/${mark(t.out)}`).join('، ') : 'لا توجد مهمة', m.part.task)}
             <tr><th scope="row">الإكسات</th><td>{num(m.bad)}</td><td>{m.bad ? `تنقص ${mark(m.bad * d.rules.badCut)}` : ''}</td></tr>
             <tr><th scope="row">إضافية</th><td>{mark(m.bonus)}</td><td /></tr>
           </tbody>
@@ -708,11 +718,50 @@ function CellBox({ d, c, at, update, onClose }: { d: RecordData; c: PaperClass; 
   );
 }
 
-/** ما بقي من الأربعين لمهام أخرى في الفترة */
-const taskRoom = (p: Period) => Math.max(0, WORK - p.tasks);
+/** كيف حُسبت أعمال السنة لطالب: بند بند */
+function LevelBox({ d, c, term, at, onClose, onWork }: { d: RecordData; c: PaperClass; term: Term; at: { s: string; p: 0 | 1 }; onClose: () => void; onWork: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => ref.current?.showModal(), []);
+  const per = c.periods[at.p];
+  const row = per.rows[at.s];
+  const m = row.level!;
+  const typed = d.flat[`${d.cur}|${at.p}|${c.id}|${at.s}`] !== undefined;
+  const span = term.p[at.p];
+  const r = summary(d, c.ix, at.s, { from: span.from, to: per.closed && per.closed < span.to ? per.closed : span.to });
+  const days = (name: string, list: string[]) => (list.length ? [`${name}: ${list.map(shortDate).join('، ')}`] : []);
+  const why: Record<string, string[]> = {
+    task: r.tasks.length ? r.tasks.map((t) => `${shortDate(t.day)} ${t.title}: ${mark(t.got)} من ${mark(t.out)}`) : ['لا توجد درجة مهمة بعد'],
+    part: [m.turns ? `${mark(m.stars)} من ${num(m.turns)} ${m.turns > 10 ? 'فرصة' : 'فرص'}` : m.stars ? `درجات إضافية: ${mark(m.stars)}` : 'لم يأخذ فرصة بعد'],
+    hw: m.hw.length ? [`حل ${mark(r.hwDone)} من ${num(r.hwAll)}`, ...days('لم يحل', r.hwMissed.filter((x) => !x.v).map((x) => x.day)), ...days('ناقص', r.hwMissed.filter((x) => x.v).map((x) => x.day))] : ['لم يُسجَّل واجب بعد'],
+    att: r.absent.length + r.excused.length + r.bad ? [...days('غياب بلا عذر', r.absent), ...days('غياب بعذر', r.excused), ...r.bads.map((b) => `إكس ${shortDate(b.day)}: ${b.why || NO_WHY}`)] : ['لا غياب ولا إكس'],
+  };
+  return (
+    <dialog ref={ref} className="cellbox lv" onClose={onClose} onClick={(e) => e.target === e.currentTarget && ref.current?.close()}>
+      <div>
+        <h2>{at.s}</h2>
+        <p>أعمال السنة، الفترة {PNAMES[at.p]}{per.closed ? '' : ' حتى الآن'}: <b>{mark(row.work)}</b> من {num(WORK)}{typed && ' (كتبتها بيدك)'}</p>
+        <table>
+          <tbody>
+            {per.shares!.map(([k, max], i) => (
+              <tr key={k}>
+                <th scope="row">{PART_NAMES[k]}</th>
+                <td>{why[k].map((t, j) => <div key={j}>{t}</div>)}</td>
+                <td>{m.parts[i] === null ? 'لا يُحسب' : `${mark(m.parts[i])} من ${num(max)}`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="bar">
+          <button className="b main" onClick={() => ref.current?.close()}>تم</button>
+          <button className="b" onClick={onWork}>اكتب المجموع بيدي</button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
 
 /** مهمة جديدة للفصل كله: نوعها، وموضوعها إن شاء، ومن كم */
-function TaskForm({ left, onAdd, onCancel }: { left: number; onAdd: (title: string, out: number) => void; onCancel?: () => void }) {
+function TaskForm({ onAdd, onCancel }: { onAdd: (title: string, out: number) => void; onCancel?: () => void }) {
   const [kind, setKind] = useState<string>(TASKS[0]);
   const [about, setAbout] = useState('');
   const [text, setText] = useState('');
@@ -735,7 +784,6 @@ function TaskForm({ left, onAdd, onCancel }: { left: number; onAdd: (title: stri
       <label>من كم درجة؟ <input className="short" inputMode="decimal" value={text} onChange={(e) => setText(digits(e.target.value))} /></label>
       <button className="b main" disabled={!out}>أعطها للفصل</button>
       {onCancel && <button className="b" type="button" onClick={onCancel}>إلغاء</button>}
-      <p className="tip">{out && out > left ? `الباقي من الأربعين ${mark(left)} فقط، فتُصغَّر درجات المهام كلها لتصير من ٤٠.` : `تُؤخذ من أعمال السنة. الباقي لك من الأربعين في هذه الفترة: ${mark(left) || '٠'}.`}</p>
     </form>
   );
 }
@@ -748,16 +796,15 @@ function Tasks({ d, term, c, update }: { d: RecordData; term: Term; c: PaperClas
   const now = list.find((i) => i.id === pick) ?? list[0];
   const today = dayKey(Date.now());
   const live = termAt(d, today).id === term.id;
-  const cur = today > term.p[0].to ? 1 : 0;
   const done = (i: Item) => c.students.filter((s) => i.m[s] !== undefined).length;
   const at = now && now.day > term.p[0].to ? 1 : 0;
-  const sum = c.periods[at].tasks;
+  const max = c.periods[at].shares?.find(([k]) => k === 'task')?.[1];
+  const outs = list.filter((i) => (i.day > term.p[0].to ? 1 : 0) === at).reduce((a, i) => a + i.out, 0);
   const set = (f: (i: Item) => Item) => update((x) => ({ ...x, items: x.items.map((i) => (i.id === now.id ? f(i) : i)) }));
   return (
     <>
       {live && (adding || !list.length) && (
         <TaskForm
-          left={taskRoom(c.periods[cur])}
           onCancel={list.length ? () => setAdding(false) : undefined}
           onAdd={(title, out) => {
             const id = newId();
@@ -799,8 +846,8 @@ function Tasks({ d, term, c, update }: { d: RecordData; term: Term; c: PaperClas
               </tbody>
             </table></div>
           ))}</div></FitPane>
-          <p className="tip">من لم تُكتب درجته لا ينقص عليه شيء، ومن لم يسلّم فاكتب له ٠.
-            {sum > 0 && ` مهام الفترة ${PNAMES[at]} ${mark(Math.min(WORK, sum))} من أعمال السنة (٤٠)، والباقي ${mark(WORK - Math.min(WORK, sum)) || '٠'} للحضور والمشاركة والواجب.`}</p>
+          <p className="tip">من لم تُكتب درجته لا تُحسب عليه المهمة، ومن لم يسلّم فاكتب له ٠.
+            {max !== undefined && ` مهام الفترة ${PNAMES[at]} درجاتها ${mark(outs)}${outs === max ? '، وهي كل درجة المهام في أعمال السنة.' : `، وتُحوَّل إلى ${num(max)} في أعمال السنة.`}`}</p>
         </>
       )}
     </>
@@ -809,10 +856,12 @@ function Tasks({ d, term, c, update }: { d: RecordData; term: Term; c: PaperClas
 
 const HW: [number, string, string][] = [[1, 'حلّه', 'ok'], [0.5, 'ناقص', 'mid'], [0, 'لم يحلّه', 'no'], [-1, 'معفى', 'free']];
 
-function Daily({ d, c, term, events, edit, update }: { d: RecordData; term: Term; c: PaperClass; events: StarEvent[]; edit: (put: StarEvent[], out: StarEvent[]) => void; update: Update }) {
+function Daily({ d, c, events, edit, update }: { d: RecordData; c: PaperClass; events: StarEvent[]; edit: (put: StarEvent[], out: StarEvent[]) => void; update: Update }) {
   const today = dayKey(Date.now());
   const [day, setDay] = useState(today);
   const [task, setTask] = useState(false);
+  /** إكس جديد لطالب، أو تعديل سبب إكس سابق */
+  const [whyFor, setWhyFor] = useState<{ s: string; old?: StarEvent } | null>(null);
   const [bonus, setBonus] = useState<{ s: string; n: string; why: string } | null>(null);
   const items = d.items.filter((i) => i.k === c.id && i.day === day);
   const at = dayTime(day);
@@ -830,9 +879,15 @@ function Daily({ d, c, term, events, edit, update }: { d: RecordData; term: Term
       <div className="cnt">
         <button aria-label={`أنقص ${name} لـ${s}`} disabled={!last} onClick={() => last && edit([], [last])}>−</button>
         <b>{num(n)}</b>
-        <button aria-label={`زد ${name} لـ${s}`} onClick={() => edit(dayStars(events, c.id, s, at, 1).map(({ p, ...e }) => ({ ...e, d: sign, ...(sign > 0 && p !== undefined ? { p } : {}) })), [])}>+</button>
+        <button aria-label={`زد ${name} لـ${s}`} onClick={() => (sign < 0 ? setWhyFor({ s }) : edit(dayStars(events, c.id, s, at, 1), []))}>+</button>
       </div>
     );
+  };
+  const bad = (why: string) => {
+    const { s, old } = whyFor!;
+    if (old) edit([{ ...old, why }], [old]);
+    else edit(dayStars(events, c.id, s, at, 1).map(({ p: _, ...e }) => ({ ...e, d: -1 as const, why })), []);
+    setWhyFor(null);
   };
   const extra = bonus ? parseNum(bonus.n) : null;
   return (
@@ -848,7 +903,8 @@ function Daily({ d, c, term, events, edit, update }: { d: RecordData; term: Term
         <button className="b main" onClick={() => addItem('hw', 'واجب', 1)}>أضف واجبًا</button>
         <button className="b main" onClick={() => setTask(true)}>أضف مهمة</button>
       </div>
-      {task && <TaskForm left={taskRoom(c.periods[day > term.p[0].to ? 1 : 0])} onAdd={(title, out) => { addItem('task', title, out); setTask(false); }} onCancel={() => setTask(false)} />}
+      {whyFor && <WhyBox name={whyFor.s} now={whyFor.old?.why} onPick={bad} onClose={() => setWhyFor(null)} />}
+      {task && <TaskForm onAdd={(title, out) => { addItem('task', title, out); setTask(false); }} onCancel={() => setTask(false)} />}
       <FitPane><div className="halves">{halves(c.students).map((part, h) => <div key={h} className="scroll">
         <table className="daily">
           <thead>
@@ -873,7 +929,7 @@ function Daily({ d, c, term, events, edit, update }: { d: RecordData; term: Term
           <tbody>
             {part.map((s, i) => {
               const n = h * part0(c.students.length) + i;
-              const e = c.ix.ev.get(`${s}|${day}`) ?? { stars: 0, turns: 0, bad: 0, absent: false };
+              const e = c.ix.ev.get(`${s}|${day}`) ?? { stars: 0, turns: 0, bad: 0, why: [], absent: false };
               const state = !e.absent ? 'here' : d.exc[`${c.id}|${s}|${day}`] ? 'exc' : 'gone';
               const mine = c.ix.bonus.filter((b) => b.s === s && b.day === day);
               return (
@@ -888,7 +944,12 @@ function Daily({ d, c, term, events, edit, update }: { d: RecordData; term: Term
                     </div>
                   </td>
                   <td>{count(s, 1, e.stars, 'الدرجات')}</td>
-                  <td>{count(s, -1, e.bad, 'الإكسات')}</td>
+                  <td>
+                    {count(s, -1, e.bad, 'الإكسات')}
+                    {e.bad > 0 && dayEvents(events, c.id, s, at).filter((x) => x.d < 0).map((x, j) => (
+                      <button key={j} className="why" aria-label={`سبب إكس ${s}: ${x.why || NO_WHY}`} onClick={() => setWhyFor({ s, old: x })}>{x.why || 'اكتب السبب'}</button>
+                    ))}
+                  </td>
                   {items.map((i) => {
                     if (i.kind === 'task') return <td key={i.id}><NumBox value={i.m[s]} max={i.out} group={i.id} label={`${i.title} ${s}`} onSave={(v) => setItem(i.id, (x) => ({ ...x, m: put(x.m, s, v) }))} /></td>;
                     const at = HW.findIndex(([v]) => v === hwOf(i, s, e.absent));
@@ -925,7 +986,7 @@ function Daily({ d, c, term, events, edit, update }: { d: RecordData; term: Term
           </tbody>
         </table>
       </div>)}</div></FitPane>
-      <p className="tip">الدرجات والإكسات والغياب التي تسجّلها في الحصة تظهر هنا وحدها. الأسبوع الذي لا تضيف فيه واجبًا تُحسب درجة واجبه كاملة للجميع.</p>
+      <p className="tip">الدرجات والإكسات والغياب التي تسجّلها في الحصة تظهر هنا وحدها. اضغط سبب الإكس لتغييره.</p>
     </>
   );
 }
@@ -962,9 +1023,12 @@ const RULE: [keyof Rules, string, number][] = [
   ['att', 'وزن الحضور', 10],
   ['part', 'وزن المشاركة', 10],
   ['hw', 'وزن الواجب', 10],
+  ['task', 'وزن المهام', 10],
   ['badCut', 'ما ينقصه كل إكس من درجة الأسبوع', 10],
   ['absCut', 'ما ينقصه كل غياب من الحضور (٠٫٥ يعني النصف)', 1],
 ];
+
+const LEVEL_RULE: typeof RULE = [['badCut', 'ما ينقصه كل إكس', 5], ['absCut', 'ما ينقصه كل غياب بلا عذر', 1]];
 
 function Settings({ d, term, classes, update, onSave, onNames }: { d: RecordData; term: Term; classes: PaperClass[]; update: Update; onSave: () => void; onNames: () => void }) {
   const setTerm = (f: (t: Term) => Term) => update((x) => ({ ...x, terms: x.terms.map((t) => (t.id === term.id ? f(t) : t)) }));
@@ -1013,9 +1077,16 @@ function Settings({ d, term, classes, update, onSave, onNames }: { d: RecordData
       </section>
       <section className="card">
         <h2>حساب أعمال السنة (٤٠)</h2>
-        <p>درجات المهام تُؤخذ من الأربعين كما تكتبها: ورقة عمل من ٥ هي ٥ من أعمال السنة. والباقي يُقسم بالتساوي على أسابيع الفترة، ودرجة كل أسبوع تُوزّع على هذه البنود حسب أوزانها. المشاركة هي ما أخذه الطالب من عدد أدواره وحصص المجموعات، ومن لم يأتِ دوره لا ينقص عليه شيء.</p>
+        {byLevel(term) ? (
+          <>
+            <p>تُحسب على الفترة كلها، وتتحدّث بعد كل حصة. الرابع والمهارات الحياتية: المهام ٢٠، والمشاركة ١٠، والواجبات ٥، والحضور والانضباط ٥. والثاني بلا واجبات: المهام ٢٥، والمشاركة ١٠، والحضور والانضباط ٥.</p>
+            <p>المشاركة هي مستوى الطالب في كل الفرص التي أخذها: درجاته من عددها، ثم من ١٠. والحضور والانضباط يبدأ كاملًا وينقص بالإكس وبالغياب بلا عذر.</p>
+          </>
+        ) : (
+        <p>الأربعون تُقسم بالتساوي على أسابيع الفترة، ودرجة كل أسبوع تُوزّع على هذه البنود حسب أوزانها. المشاركة هي ما أخذه الطالب من عدد أدواره وحصص المجموعات، ومن لم يأتِ دوره لا ينقص عليه شيء.</p>
+        )}
         <div className="flds">
-          {RULE.map(([k, n, max]) => (
+          {(byLevel(term) ? LEVEL_RULE : RULE).map(([k, n, max]) => (
             <label key={k} className="fld">{n} <NumBox value={d.rules[k]} max={max} label={n} onSave={(v) => v !== undefined && update((x) => ({ ...x, rules: { ...x.rules, [k]: v } }))} /></label>
           ))}
         </div>

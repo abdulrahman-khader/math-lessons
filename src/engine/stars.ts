@@ -29,6 +29,8 @@ export interface StarEvent {
   w?: 'turn' | 'group' | 'team' | 'log';
   /** اسم مجموعة الطالب (فريقه) في تلك الحصة؛ لا يوجد إن كان بلا فريق، ولا في الضغطات القديمة */
   g?: string;
+  /** سبب الإكس كما اختاره المعلم أو كتبه؛ لا يوجد في الإكسات القديمة */
+  why?: string;
   /** ضغطة واحدة أعطت أكثر من درجة: درجاتها كلها تحمل الرقم نفسه، فيلغيها «تراجع» معًا */
   b?: number;
 }
@@ -417,11 +419,12 @@ export function useStars() {
       window.removeEventListener('storage', onStorage);
     };
   }, []);
-  const add = useCallback((k: string, s: string, d: 1 | -1 | 0, w?: 'turn' | 'group', n = 1, p = 1) => {
+  const add = useCallback((k: string, s: string, d: 1 | -1 | 0, w?: 'turn' | 'group', n = 1, p = 1, why?: string) => {
     // السجل كله يبقى: كل أسبوع ونجومه محفوظة، ولا يُحذف شيء مع الوقت
     const e: StarEvent = { t: Date.now(), k, s, d, ...(d > 0 ? { p } : {}) };
     if (place) e.l = place;
     if (w) e.w = w;
+    if (d < 0 && why) e.why = why;
     const g = teamName(k, s);
     if (g) e.g = g;
     // عدة نجوم بضغطة واحدة: ضغطات متتالية بفارق ملّي ثانية، يجمعها b

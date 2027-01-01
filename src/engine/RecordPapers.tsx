@@ -1,10 +1,10 @@
-import { useMemo, type ReactNode } from 'react';
+import { Fragment, useMemo, type ReactNode } from 'react';
 import cert2 from './assets/cert-g2.webp';
 import cert4 from './assets/cert-g4.webp';
 import { DESIGNS, FINALS, drawCert, drawFinal } from './certs';
 import { LEVELS, finalWords, levelOf, type Level } from './finals';
 import { digits, num } from './digits';
-import { COLS, WORK, dayName, mark, shortDate, ordinal, summary, type Index, type Period, type RecordData, type Span, type Term } from './record';
+import { history, NO_WHY, COLS, PART_NAMES, WORK, dayName, mark, shortDate, ordinal, summary, type Index, type Period, type RecordData, type Span, type Term } from './record';
 
 /** أوراق A4 بالعرض: كشف المتابعة كشكل المدرسة، والغلاف، والتقارير. ما على الشاشة هو ما يُطبع */
 export interface PaperClass {
@@ -146,10 +146,12 @@ export function Cover({ d, term, classes }: { d: RecordData; term: Term; classes
 
 /** الكشف. على الشاشة: لمس خانة أسبوع يفتح تفصيلها، وخانة التحريري تُكتب مباشرة.
  *  المطبوع لا يكتب مجموعًا لفترة لم تُسجَّل، حتى لا يُسلَّم مجموع ناقص */
-export function Sheet({ d, term, c, onCell, onWork, exam }: { d: RecordData; term: Term; c: PaperClass; onCell?: (s: string, p: 0 | 1, week: string) => void; onWork?: (s: string, p: 0 | 1) => void; exam?: (s: string, p: 0 | 1, row: number) => ReactNode }) {
+export function Sheet({ d, term, c, onCell, onPart, onWork, exam }: { onPart?: (s: string, p: 0 | 1) => void; d: RecordData; term: Term; c: PaperClass; onCell?: (s: string, p: 0 | 1, week: string) => void; onWork?: (s: string, p: 0 | 1) => void; exam?: (s: string, p: 0 | 1, row: number) => ReactNode }) {
   const rows = Math.max(ROWS, c.students.length);
   const used = c.periods.map((p) => p.weeks.map((w, i) => ({ ...w, i })).filter((w) => w.state === 'on' || w.state === 'wait'));
-  const cols = used.map((u) => Math.max(COLS, u.length));
+  // على الشاشة: خانة لكل بند. والمطبوع: المربعات العشرة كشكل المدرسة
+  const parts = c.periods.map((p) => (onPart ? p.shares : undefined));
+  const cols = used.map((u, p) => parts[p]?.length ?? (c.periods[p].shares ? COLS : Math.max(COLS, u.length)));
   return (
     <Paper d={d} term={term} c={c} name="كشف متابعة الطلاب">
       <table className={'sheet' + (rows > ROWS ? ' many' : '')}>
@@ -175,9 +177,15 @@ export function Sheet({ d, term, c, onCell, onWork, exam }: { d: RecordData; ter
           </tr>
           <tr className="sub">
             {cols.map((n, p) => [
-              <th key={`${p}a`} colSpan={n} className="pstart">
-                المهام الأدائية والمشاركة والتفاعل
-              </th>,
+              ...(parts[p]?.map(([k, max], i) => (
+                <th key={`${p}${k}`} className={i ? undefined : 'pstart'}>
+                  {PART_NAMES[k]}<small>{num(max)}</small>
+                </th>
+              )) ?? [
+                <th key={`${p}a`} colSpan={n} className="pstart">
+                  المهام الأدائية والمشاركة والتفاعل
+                </th>,
+              ]),
               <th key={`${p}w`} className="sum">
                 المجموع<small>{num(WORK)}</small>
               </th>,
@@ -204,6 +212,14 @@ export function Sheet({ d, term, c, onCell, onWork, exam }: { d: RecordData; ter
                   const r = s === undefined ? undefined : per.rows[s];
                   return [
                     ...Array.from({ length: cols[p] }, (_, j) => {
+                      if (parts[p]) {
+                        const text = per.weeks.some((w) => w.state === 'on') ? mark(r?.level?.parts[j]) : '';
+                        return (
+                          <td key={`${p}${j}`} className={'cell' + (j ? '' : ' pstart')}>
+                            {text && s !== undefined && <button aria-label={`${s}، ${PART_NAMES[parts[p][j][0]]}، الفترة ${p ? 'الثانية' : 'الأولى'}، ${text}`} onClick={() => onPart?.(s, p as 0 | 1)}>{text}</button>}
+                          </td>
+                        );
+                      }
                       const w = used[p][j] as (typeof used)[number][number] | undefined;
                       const v = r?.flat ? r.flat[j] : w && r ? r.cells[w.i] : null;
                       const go = !r?.flat && w && s !== undefined && w.state === 'on' && onCell;
@@ -383,12 +399,43 @@ export function StudentReport({ d, term, c, s }: { d: RecordData; term: Term; c:
       <div className="sgrid">
         {list('أيام الغياب بلا عذر', r.absent.map(full))}
         {list('أيام الغياب بعذر', r.excused.map(full))}
-        {list('واجبات ناقصة أو غير محلولة', r.hwMissed.map((m) => `${m.title} ${shortDate(m.day)}${m.v ? ' (ناقص)' : ''}`))}
-        {list('المهام', r.tasks.map((t) => `${t.title}: ${mark(t.got)} من ${mark(t.out)}`))}
-        {list('درجات إضافية', r.bonus.map((b) => `${mark(b.n)}${b.why ? ` (${b.why})` : ''}`))}
+        {list('الإكسات وأسبابها', r.bads.map((b) => `${full(b.day)}: ${b.why || NO_WHY}`))}
+        {list('واجبات ناقصة أو غير محلولة', r.hwMissed.map((m) => `${full(m.day)}: ${m.title}${m.v ? ' (ناقص)' : ''}`))}
+        {c.periods.map((p, i) => p.shares && p.rows[s].work !== null && <Fragment key={i}>{list(`أعمال السنة، ${PERIODS[i]}`, p.shares.flatMap(([k, max], j) => { const v = p.rows[s].level?.parts[j] ?? null; return v === null ? [] : [`${PART_NAMES[k]} ${mark(v)} من ${num(max)}`]; }))}</Fragment>)}
+        {list('المهام', r.tasks.map((t) => `${shortDate(t.day)} ${t.title}: ${mark(t.got)} من ${mark(t.out)}`))}
+        {list('درجات إضافية', r.bonus.map((b) => `${shortDate(b.day)}: ${mark(b.n)}${b.why ? ` (${b.why})` : ''}`))}
       </div>
     </Paper>
   );
+}
+
+/** صفوف كل عمود في التقرير المفصل؛ الورقة عمودان */
+const LOG_ROWS = 23;
+/** كل ما سُجّل للطالب بالتاريخ: الإكس وسببه، والغياب، والواجبات، والمهام، والمشاركة. ورقة أو أكثر على قدر ما سُجّل */
+export function StudentLogPapers({ d, term, c, s }: { d: RecordData; term: Term; c: PaperClass; s: string }) {
+  const rows = history(d, c.ix, s, whole(term));
+  const pages = Array.from({ length: Math.ceil(rows.length / (LOG_ROWS * 2)) }, (_, i) => rows.slice(i * LOG_ROWS * 2, (i + 1) * LOG_ROWS * 2));
+  return pages.map((page, n) => (
+    <Paper key={n} d={d} term={term} c={c} student={s} name="تقرير مفصل بالتواريخ">
+      <div className="slogs">
+        {[page.slice(0, LOG_ROWS), page.slice(LOG_ROWS)].filter((x) => x.length).map((col, i) => (
+          <table key={i} className="rep">
+            <thead><tr><th>التاريخ</th><th>البند</th><th>التفصيل</th><th>النتيجة</th></tr></thead>
+            <tbody>
+              {col.map((r, j) => (
+                <tr key={j} className={r.kind === 'إكس' ? 'x' : undefined}>
+                  <th scope="row">{col[j - 1]?.day === r.day ? '' : `${dayName(r.day)} ${shortDate(r.day)}`}</th>
+                  <td>{r.kind}</td>
+                  <td>{r.what}</td>
+                  <td>{r.got}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ))}
+      </div>
+    </Paper>
+  ));
 }
 
 /** تصميم المعلم نفسه (صورة للثاني وصورة لغيره)، وباقي الأشكال مرسومة في certs.js */

@@ -109,9 +109,19 @@ test('لوحة النجوم: نجمة وغلطة ومجموع وتراجع، و�
   const miss = (n: string) => box.locator(`[aria-label="إكس على ${n}"]`);
   for (let i = 0; i < 3; i++) await star('محمد').click();
   await miss('محمد').click();
+  // لا يُسجَّل إكس بلا سبب: سبب جاهز، أو يكتبه المعلم
+  const why = page.locator('.whybox');
+  await expect(why.getByRole('button', { name: 'سجّل' })).toBeDisabled();
+  await why.getByRole('button', { name: 'إلغاء' }).click();
+  await expect(card(page, 'محمد').locator('.scount')).toContainText('✖ ٠');
+  await miss('محمد').click();
+  await why.getByLabel('اكتب السبب').fill('رمى الورق 2');
+  await why.getByRole('button', { name: 'سجّل' }).click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('stars')!).events.at(-1).why)).toBe('رمى الورق ٢');
   await expect(card(page, 'محمد').locator('.stot')).toHaveText('٢');
   await expect(card(page, 'محمد').locator('.scount')).toContainText('٣');
   await miss('أحمد').click();
+  await why.getByRole('button', { name: 'إزعاج الفصل' }).click();
   await expect(card(page, 'أحمد').locator('.stot')).toHaveText('٠');
   await box.getByRole('button', { name: /تراجع عن آخر ضغطة: إكس على أحمد/ }).click();
   await expect(card(page, 'أحمد').locator('.scount')).toContainText('✖ ٠');
@@ -136,6 +146,7 @@ test('النجمة والغلطة تُعلنان على الشاشة باسم ا
   const box = page.locator('.sbox');
   await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
   await box.locator('[aria-label="إكس على أحمد"]').click();
+  await page.locator('.whys button').first().click();
   await expect(page.locator('.cheer.bad .cheer-name')).toHaveText('أحمد');
   await expect(page.locator('.cheer.bad .cheer-msg')).toHaveCount(0); // الاسم وحده، بلا كلمة «غلطة»
   await box.locator('[aria-label="درجة لـخالد"]').click();
@@ -359,7 +370,10 @@ test('من أخذ ٣ أغلاط تظهر بطاقته بعلامة الحرما�
   await openTool(page, 'نجم الأسبوع');
   const box = page.locator('.sbox');
   await box.getByRole('button', { name: 'هذا الأسبوع' }).click();
-  for (let i = 0; i < 3; i++) await box.locator('[aria-label="إكس على أحمد"]').click();
+  for (let i = 0; i < 3; i++) {
+    await box.locator('[aria-label="إكس على أحمد"]').click();
+    await page.locator('.whys button').first().click();
+  }
   await expect(card(page, 'أحمد')).not.toHaveClass(/barred/); // مخفية حتى يُظهرها المعلم
   await box.getByRole('button', { name: 'إظهار الدرجات' }).click();
   await expect(card(page, 'أحمد')).toHaveClass(/barred/);
@@ -534,6 +548,7 @@ test('لوحة النجوم: ضغطة تعطي من نجمة إلى أربع، �
   await expect(card(page, 'محمد').locator('.stot')).toHaveText('٤');
   // الغلطة تبقى واحدة مهما كان عدد النجوم
   await box.locator('[aria-label="إكس على أحمد"]').click();
+  await page.locator('.whys button').first().click();
   await expect(card(page, 'أحمد').locator('.scount')).toContainText('✖ ١');
   await box.locator('.sundo').click();
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });

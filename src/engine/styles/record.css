@@ -116,6 +116,8 @@ input.short { width: 72px; }
 .seg .exc[aria-pressed='true'] { background: var(--amber); }
 .cnt { display: inline-flex; align-items: center; gap: 4px; }
 .cnt b { min-width: 28px; }
+/* سبب الإكس تحت عدده؛ لمسه يغيّره */
+.daily .why { display: block; max-width: 170px; margin: 2px auto 0; padding: 0 4px; border: 0; background: none; color: var(--red); font-size: .85rem; line-height: 1.5; white-space: normal; text-decoration: underline; }
 .cnt button { width: 38px; height: 38px; border: 1px solid #b9c4ce; border-radius: 8px; background: #fff; font-size: 1.2rem; line-height: 1; }
 .hw { min-width: 92px; min-height: 38px; border: 1px solid; border-radius: 8px; background: #fff; font-weight: 600; }
 .hw.ok { color: var(--green); background: #edf6f1; }
@@ -129,6 +131,8 @@ input.short { width: 72px; }
 
 /* ——— تفصيل خانة ——— */
 .cellbox { width: min(480px, 94vw); padding: 0; border: 0; border-radius: 14px; color: inherit; }
+.cellbox.lv { width: min(640px, 94vw); }
+.cellbox.lv :is(th, td:last-child) { white-space: nowrap; vertical-align: top; }
 .cellbox::backdrop { background: rgb(20 30 40 / .45); }
 .cellbox > * { display: grid; gap: 14px; padding: 22px; }
 .cellbox table { width: 100%; border-collapse: collapse; }
@@ -207,6 +211,11 @@ input.short { width: 72px; }
 .snums div { display: grid; padding: 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--sub); text-align: center; }
 .snums b { font-size: 20px; line-height: 1.4; }
 .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-block-start: 14px; }
+/* التقرير المفصل بالتواريخ: عمودان */
+.slogs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.slogs :is(th, td) { height: 21px; white-space: nowrap; }
+.slogs td:nth-child(3) { max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+.slogs .x > td { color: var(--red); font-weight: 600; }
 .sbox { padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; }
 
 .cover { justify-content: space-between; background: #fff; }
@@ -317,6 +326,8 @@ input.short { width: 72px; }
   .top nav { margin-inline-start: 0; }
 }
 
+/* من فرصه قليلة في الفترة */
+.pbox .few { color: #8a5a00; font-weight: 600; }
 /* المادة قبل الفصول، بينهما فراغ حتى لا تبدو فصلًا */
 .subj { margin-inline-end: 22px; }
 @media (max-width: 900px) { .top .fullbtn { display: none; } }

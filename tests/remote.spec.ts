@@ -525,6 +525,8 @@ test('الجوال يعطي نجمة وغلطة لطالب ويعرض لوحة �
   await phone.locator('[aria-label="درجة لـمحمد"]').click();
   await phone.locator('[aria-label="درجة لـمحمد"]').click();
   await phone.locator('[aria-label="إكس على محمد"]').click();
+  await phone.locator('.whybox').getByRole('button', { name: 'لعب أثناء الدرس' }).click();
+  await expect.poll(() => ipad.evaluate(() => JSON.parse(localStorage.getItem('stars')!).events.at(-1).why)).toBe('لعب أثناء الدرس');
   // الأسماء أبجدية: خالد قبل محمد
   await expect(phone.locator('.rstar b')).toHaveText(['خالد', 'محمد']);
   await expect(phone.locator('.rstar', { hasText: 'محمد' }).locator('.r2cnt.star')).toHaveText('✓٢');

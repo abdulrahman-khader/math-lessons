@@ -102,9 +102,9 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
     setCheer((c) => ({ name, d: 1, stars, n: (c?.n ?? 0) + 1 }));
     sStar();
   };
-  const giveStar = (name: string, d: 1 | -1, stars = 1) => {
+  const giveStar = (name: string, d: 1 | -1, stars = 1, why?: string) => {
     if (!klass?.students.includes(name)) return;
-    addStarEvent(book, name, d, undefined, stars);
+    addStarEvent(book, name, d, undefined, stars, 1, why);
     setCheer((c) => ({ name, d, stars, n: (c?.n ?? 0) + 1 }));
     if (d > 0) sStar();
     else sBad();
@@ -353,7 +353,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         setStarsOpen(c.open);
         break;
       case 'star':
-        giveStar(c.s, c.d > 0 ? 1 : -1);
+        giveStar(c.s, c.d > 0 ? 1 : -1, 1, typeof c.why === 'string' ? c.why.trim().slice(0, 40) : undefined);
         break;
       case 'podium':
         if (c.a === 'open') setStarsOpen(true);

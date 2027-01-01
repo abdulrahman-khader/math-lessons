@@ -9,6 +9,7 @@ import { SECTION_NAMES } from './sections';
 import { clock, digits, duration, num } from './digits';
 import { mark, newId, parseNum, taskName, TASKS, type RecordCmd } from './record';
 import { CopyHome } from './components/Homework';
+import { WhyBox } from './components/Why';
 import { NumBox } from './components/NumBox';
 import { PRESETS, SCALE_MAX, SCALE_MIN, SCALE_STEP } from './components/Timer';
 import { copyText, MAX_MISTAKES, rankingText, rankRows, topRows } from './stars';
@@ -397,8 +398,10 @@ function RemoteRanking({ list, title }: { list: NonNullable<RemoteState['stars']
 
 /** نجم الأسبوع: إظهار اللوحة على الشاشة، ونجمة أو إكس لكل طالب؛ الضغط على الاسم يفتح حذف نجمة أو إكس */
 function StarsSheet({ stars, klassName, send }: { stars: NonNullable<RemoteState['stars']>; klassName?: string; send: (c: RemoteCmd) => void }) {
+  const [whyFor, setWhyFor] = useState<string | null>(null);
   return (
     <>
+      {whyFor && <WhyBox name={whyFor} onPick={(why) => (send({ c: 'star', s: whyFor, d: -1, why }), setWhyFor(null))} onClose={() => setWhyFor(null)} />}
       <div className="r2line">
         <span>على الشاشة</span>
         <button className="r2btn" onClick={() => send({ c: 'stars', open: !stars.open })}>
@@ -424,7 +427,7 @@ function StarsSheet({ stars, klassName, send }: { stars: NonNullable<RemoteState
             </Collapsible.Trigger>
             <span className="r2cnt star">✓{num(st)}</span>
             <span className={'r2cnt bad' + (mi >= MAX_MISTAKES ? ' barred' : '')}>✕{num(mi)}</span>
-            <button className="r2sq bad" aria-label={`إكس على ${name}`} onClick={() => send({ c: 'star', s: name, d: -1 })}>
+            <button className="r2sq bad" aria-label={`إكس على ${name}`} onClick={() => setWhyFor(name)}>
               ✕
             </button>
             <button className="r2sq star" aria-label={`درجة لـ${name}`} onClick={() => send({ c: 'star', s: name, d: 1 })}>

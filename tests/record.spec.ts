@@ -653,22 +653,72 @@ test('نسخة احتياطية من جهاز آخر: درجات المهارا�
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('record')!).exam['t1|0|a~life|باسم']).catch(() => 0)).toBe(50);
 });
 
-test('درجات المهام تُؤخذ من الأربعين كما هي، والباقي على الأسابيع، وما زاد عن ٤٠ يُصغَّر', () => {
-  const t2: Term = { id: 't2', name: 'الثاني', year: '', p: [{ from: '2027-01-17', to: '2027-02-04' }, { from: '2027-02-07', to: '2027-04-01' }] };
-  const task = (id: string, day: string, out: number, m: Record<string, number>) => ({ id, k: 'a', day, kind: 'task' as const, title: id, out, m });
-  const ev: StarEvent[] = ['2027-01-18', '2027-01-25', '2027-02-01'].map((x) => ({ t: at(x), k: 'a', s: 'كامل', d: 1, p: 1, w: 'turn' }));
-  const run = (items: RecordData['items']) => {
-    const d = data({ terms: [t2], items, closed: { 't2|0|a': '2027-02-04' } });
-    return period(d, indexOf(d, ev, 'a'), ['كامل', 'نصف', 'ناسي'], t2, 0, '2027-02-05');
+test('حساب الفترة: المهام ٢٠ والمشاركة بمستواه من ١٠ والواجبات ٥ والحضور ٥، أولًا بأول', () => {
+  const t2: Term = { id: 't2', name: 'الثاني', year: '', p: [{ from: '2027-01-17', to: '2027-04-01' }, { from: '2027-04-04', to: '2027-07-01' }] };
+  const item = (kind: 'hw' | 'task', day: string, out: number, m: Record<string, number>) => ({ id: day + kind, k: 'a', day, kind, title: '', out, m });
+  const turn = (s: string, day: string, p: number, i = 0): StarEvent => ({ t: at(day, i), k: 'a', s, d: 1, p, w: 'turn' });
+  const names = ['متوسط', 'قليل', 'هادئ'];
+  const ev = [
+    ...[1, 1, 1, 1, 1, 0, 0, 0].map((p, i) => turn('متوسط', '2027-01-18', p, i)), // ٥ من ٨
+    { t: at('2027-01-19'), k: 'a', s: 'متوسط', d: 0 as const }, // غياب بلا عذر
+    { t: at('2027-01-20'), k: 'a', s: 'متوسط', d: -1 as const },
+    turn('قليل', '2027-01-25', 0.5),
+  ];
+  const run = (items: RecordData['items'], grade?: string, over: Partial<RecordData> = {}) => {
+    const d = data({ terms: [t2], items, ...over });
+    return period(d, indexOf(d, ev, 'a'), names, t2, 0, '2027-01-27', grade);
   };
-  const p = run([task('1', '2027-01-18', 5, { كامل: 5, نصف: 2 }), task('2', '2027-02-01', 5, { كامل: 5, نصف: 0 })]);
-  expect(p.per).toBe(10);
-  expect(p.tops).toEqual([15, 10, 15]);
-  expect(p.rows['كامل'].work).toBe(40);
-  expect(p.rows['نصف'].work).toBe(32);
-  expect(p.rows['نصف'].cells).toEqual([12, 10, 10]);
-  expect(p.rows['ناسي'].work).toBe(40); // من لم تُكتب درجته لا ينقص عليه شيء
-  const big = run([task('1', '2027-01-18', 50, { نصف: 25 }), task('2', '2027-02-01', 30, { نصف: 0 })]);
-  expect(big.rows['كامل'].work).toBe(40);
-  expect(big.rows['نصف'].work).toBe(12.5);
+  const p = run([item('task', '2027-01-18', 5, { متوسط: 4, قليل: 5 }), item('task', '2027-01-25', 5, { متوسط: 3 }), item('hw', '2027-01-20', 1, { متوسط: 0 }), item('hw', '2027-01-25', 1, {})]);
+  expect(p.shares!.reduce((a, x) => a + x[1], 0)).toBe(40);
+  expect(p.rows['متوسط'].level!.parts).toEqual([14, 6.5, 2.5, 4]);
+  expect(p.rows['متوسط'].work).toBe(27);
+  expect(p.rows['متوسط'].flat!.reduce((a, b) => a + b, 0)).toBe(27); // المربعات العشرة في الورقة
+  expect(p.rows['قليل'].level!.parts).toEqual([20, 5, 5, 5]);
+  // لم يأخذ فرصة ولا مهمة: لا يُحسب عليه
+  expect(p.rows['هادئ'].level!.parts).toEqual([null, null, 5, 5]);
+  expect(p.rows['هادئ'].work).toBe(40);
+  // الثاني بلا واجبات
+  const g2 = run([item('task', '2027-01-18', 10, { متوسط: 8 })], 'g2');
+  expect(g2.shares!.map((x) => x[1])).toEqual([25, 10, 5]);
+  expect(g2.rows['متوسط'].level!.parts).toEqual([20, 6.5, 4]);
+  // بعذر لا ينقص، وما بعد التسجيل لا يدخل
+  const shut = run([item('task', '2027-01-25', 5, { متوسط: 0 })], 'g4', { closed: { 't2|0|a': '2027-01-20' }, exc: { 'a|متوسط|2027-01-19': 1 } });
+  expect(shut.rows['متوسط'].level!.parts).toEqual([null, 6.5, null, 4.5]);
+});
+
+test('إكس بسببه من الرصد اليومي، وتقرير الطالب يكتب كل شيء بتاريخه', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.clock.setFixedTime(new Date('2027-01-25T09:00:00'));
+  await page.goto(url);
+  await page.evaluate(() => {
+    const at = (d: string) => new Date(`${d}T10:00:00`).getTime();
+    localStorage.setItem('classes', JSON.stringify({ grades: { g4: { classes: [{ id: 'k1', name: 'أ', students: ['بدر', 'تامر'], team: {} }] } } }));
+    localStorage.setItem('stars', JSON.stringify({ events: [{ t: at('2027-01-18'), k: 'k1', s: 'بدر', d: 1, p: 1, w: 'turn' }, { t: at('2027-01-19'), k: 'k1', s: 'بدر', d: -1 }, { t: at('2027-01-20'), k: 'k1', s: 'بدر', d: 0 }] }));
+    localStorage.setItem('record', JSON.stringify({ v: 1, cur: 't2', saved: at('2027-01-25'), terms: [{ id: 't2', name: 'الفصل الدراسي الثاني', year: '١٤٤٨هـ', p: [{ from: '2027-01-17', to: '2027-04-01' }, { from: '2027-04-04', to: '2027-07-01' }] }], items: [{ id: 'h', k: 'k1', day: '2027-01-21', kind: 'hw', title: 'ص ٣٠', out: 1, m: { بدر: 0 } }, { id: 't', k: 'k1', day: '2027-01-21', kind: 'task', title: 'مطوية', out: 5, m: { بدر: 4 } }] }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'الرصد اليومي' }).click();
+  await page.getByRole('button', { name: 'زد الإكسات لـبدر' }).click();
+  await page.locator('.whybox').getByRole('button', { name: 'كلام أثناء الشرح' }).click();
+  const why = page.locator('.daily .why');
+  await expect(why).toHaveText('كلام أثناء الشرح');
+  // تعديل السبب يبقي الإكس واحدًا
+  await why.click();
+  await page.getByLabel('اكتب السبب').fill('أخذ قلم زميله');
+  await page.keyboard.press('Enter');
+  await expect(why).toHaveText(['أخذ قلم زميله']);
+  await page.getByRole('button', { name: 'التقارير' }).click();
+  await page.getByRole('button', { name: 'تقرير طالب' }).click();
+  const log = page.locator('.screen .slogs');
+  await expect(log.locator('tbody tr')).toHaveCount(6);
+  await expect(log.locator('tr.x')).toHaveCount(2);
+  await expect(log.locator('tr.x').first()).toContainText('لم يُكتب السبب');
+  await expect(log.locator('tr.x').last()).toContainText('أخذ قلم زميله');
+  await expect(log.locator('tr', { hasText: 'ص ٣٠' })).toContainText('لم يحلّه');
+  await expect(log.locator('tr', { hasText: 'مطوية' })).toContainText('٤ من ٥');
+  await expect(page.locator('.screen .sbox', { hasText: 'الإكسات وأسبابها' })).toContainText('٢٥/١: أخذ قلم زميله');
+  await page.getByRole('button', { name: 'التفصيل بالتواريخ' }).click();
+  await expect(log).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

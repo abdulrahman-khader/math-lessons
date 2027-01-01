@@ -99,7 +99,7 @@ export type RemoteCmd =
   | { c: 'wheelRestore' }
   /** نجم الأسبوع: فتح اللوحة على الشاشة، ودرجة (+١) أو إكس (−١) لطالب من الفصل المختار، والتراجع عن آخر ضغطة */
   | { c: 'stars'; open: boolean }
-  | { c: 'star'; s: string; d: number }
+  | { c: 'star'; s: string; d: number; why?: string }
   | { c: 'starUndo' }
   /** إجابة من خرج اسمه في العجلة: ١ صحيحة، ٠٫٥ ناقصة. الأخرى تحلّ محلها، والضغط على المختارة يلغيها */
   | { c: 'answer'; s: string; p: 0.5 | 1 }

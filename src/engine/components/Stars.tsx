@@ -1,3 +1,4 @@
+import { WhyBox } from './Why';
 import { useEffect, useRef, useState } from 'react';
 import { digits, num } from '../digits';
 import { allClasses, gradeName, useRoster, type Klass } from '../classes';
@@ -22,7 +23,7 @@ interface Props {
   onEdit?: (put: StarEvent[], out: StarEvent[]) => void;
   /** إعلان النجوم المضافة من سجل الطالب على الشاشة */
   onCheer?: (name: string, stars: number) => void;
-  onStar: (name: string, d: 1 | -1, n?: number) => void;
+  onStar: (name: string, d: 1 | -1, n?: number, why?: string) => void;
   onUndo: () => void;
   onManage: () => void;
   /** ما يُقال حين لم يُختر فصل */
@@ -47,6 +48,8 @@ export function StarsModal({ open, start, term, onClose, klass, events, picks = 
   const [arch, setArch] = useState(-1);
   /** الأعداد مخفية عند كل فتح، ولا تظهر للطلاب إلا إذا أظهرها المعلم */
   const [shown, setShown] = useState(false);
+  /** من ينتظر إكسه السبب */
+  const [whyFor, setWhyFor] = useState<string | null>(null);
   /** كم نجمة تعطي ضغطة زر النجمة في اللوحة؛ يعود واحدة عند كل فتح */
   const [per, setPer] = useState(1);
   /** الطالب المفتوح في «سجل الطالب»، أو null لقائمة الأسماء */
@@ -62,6 +65,7 @@ export function StarsModal({ open, start, term, onClose, klass, events, picks = 
       setArch(-1);
       setKid(null);
     }
+    setWhyFor(null);
   }, [open, start]);
   // فصل آخر: لا يبقى طالب الفصل السابق مفتوحًا
   useEffect(() => setKid(null), [klass?.id]);
@@ -90,7 +94,7 @@ export function StarsModal({ open, start, term, onClose, klass, events, picks = 
   const weeks = klass ? pastWeeks(events, klass.id, now, term ?? termNow()) : [];
   const rows = klass ? tally(events, klass.id, klass.students, cur) : [];
 
-  const give = (name: string, d: 1 | -1) => onStar(name, d, d > 0 ? per : 1);
+  const give = (name: string) => onStar(name, 1, per);
   /** نجوم آخر ضغطة، يلغيها «تراجع» كلها */
   const lastN = last?.b === undefined ? 1 : events.filter((e) => e.k === last.k && e.s === last.s && e.b === last.b).length;
   /** الأسبوع الذي تعرضه اللوحة الآن، لنسخ ترتيبه */
@@ -115,6 +119,7 @@ export function StarsModal({ open, start, term, onClose, klass, events, picks = 
 
   return (
     <div className="modal show" role="dialog" aria-label="نجم الأسبوع" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      {whyFor && <WhyBox name={whyFor} onPick={(why) => (onStar(whyFor, -1, 1, why), setWhyFor(null))} onClose={() => setWhyFor(null)} />}
       <div className="mbox sbox">
         <div className="crow">
           <h3>
@@ -198,7 +203,7 @@ export function StarsModal({ open, start, term, onClose, klass, events, picks = 
                   key={flash?.name === r.name ? `${r.name}-${flash.n}` : r.name}
                   className={'scard' + (flash?.name === r.name ? (flash.d > 0 ? ' up' : ' down') : '') + (shown && r.barred ? ' barred' : '')}
                 >
-                  <button className="sb up" aria-label={`${counted(per, 'درجة', 'درجتان', 'درجات')} لـ${r.name}`} onClick={() => give(r.name, 1)}>
+                  <button className="sb up" aria-label={`${counted(per, 'درجة', 'درجتان', 'درجات')} لـ${r.name}`} onClick={() => give(r.name)}>
                     <bdi dir="ltr">+{num(per)}</bdi>
                   </button>
                   <span className="smid">
@@ -219,7 +224,7 @@ export function StarsModal({ open, start, term, onClose, klass, events, picks = 
                   <span className={'stot' + (shown ? '' : ' hid')} title="المجموع">
                     {shown ? num(r.total) : '؟'}
                   </span>
-                  <button className="sb down" aria-label={`إكس على ${r.name}`} onClick={() => give(r.name, -1)}>
+                  <button className="sb down" aria-label={`إكس على ${r.name}`} onClick={() => setWhyFor(r.name)}>
                     ✖
                   </button>
                 </div>

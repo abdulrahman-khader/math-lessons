@@ -12,7 +12,7 @@ const span = (sunday: string) => `${short(sunday)} – ${short(plus(sunday, 4))}
 export function PlanApp() {
   const [p, setP] = useState<PlanData>(loadPlan);
   const [failed, setFailed] = useState(false);
-  const [tab, setTab] = useState<Tab>('week');
+  const [tab, setTab] = useState<Tab>(() => TABS.find(([k]) => location.hash === `#${k}`)?.[0] ?? 'week');
   const today = keyOf(new Date());
   const [week, setWeek] = useState(() => nearWeek(today));
   useEffect(() => {
@@ -31,8 +31,8 @@ export function PlanApp() {
   return (
     <div className="screen">
       <header className="top">
-        <a className="b" href="./">الدروس</a>
-        <h1>الجدول والخطة</h1>
+        <a className="b" href="./">الفصول</a>
+        <h1>{tab === 'term' ? 'الخطة' : 'الجدول'}</h1>
         <nav aria-label="أقسام الصفحة">
           {TABS.map(([k, n]) => (
             <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{n}</button>

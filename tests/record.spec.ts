@@ -557,11 +557,11 @@ test('الفصلان الدراسيان لا يختلطان: الكشف ينتق
   await sec.getByRole('link', { name: 'الفصل الدراسي الأول' }).click();
   await expect(sec.locator('a.lesson:visible').first()).toContainText('١-١');
   // وصف ليس له دروس في الثاني يفتح على الأول
-  await page.evaluate(() => { location.hash = '#g5'; });
-  const g5 = page.locator('section#g5');
-  await expect(g5.locator('.terms a[aria-current]')).toHaveText('الفصل الدراسي الأول');
-  await g5.getByRole('link', { name: 'الفصل الدراسي الثاني' }).click();
-  await expect(g5.locator('a.lesson:visible')).toHaveCount(0);
-  await expect(g5.locator('.none:visible')).toHaveCount(1);
+  await page.evaluate(() => { location.hash = '#g2'; });
+  const g2 = page.locator('section#g2');
+  await expect(g2.locator('.terms a[aria-current]')).toHaveText('الفصل الدراسي الأول');
+  await g2.getByRole('link', { name: 'الفصل الدراسي الثاني' }).click();
+  await expect(g2.locator('a.lesson:visible')).toHaveCount(0);
+  await expect(g2.locator('.none:visible')).toHaveCount(1);
   expect(errors).toEqual([]);
 });

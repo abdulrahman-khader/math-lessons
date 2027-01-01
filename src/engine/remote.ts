@@ -243,6 +243,8 @@ export interface RemoteState {
   /** العجلة تختار فريقًا، والفرق التي خرجت في جولتها */
   wheelMode?: WheelMode;
   wheelTeamTurns?: number[];
+  /** رسالة الواجب الجاهزة للنسخ */
+  homeText?: string;
   /** الدرس بالتصميم الجديد (المؤقت ثابت في الرأس) */
   v2?: boolean;
   /** الفرق ظاهرة على الشاشة */

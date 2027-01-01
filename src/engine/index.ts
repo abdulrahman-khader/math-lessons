@@ -48,3 +48,5 @@ export { BookTab, BookLine, BookFill, BookLines, BookRoundSum, BookRow, BookClou
 export { Big, Col, Hops, Area, Under } from './components/ReviewPics';
 export { reviewSlides, ReviewSummary, BookFact, BookPick, BookGrid, type ReviewLesson, type ReviewQ } from './components/Review';
 export { Digit, Character } from './components/DigitPeople';
+export { homeSlide } from './components/Homework';
+export { AidKit, Bend, Cotton, Cut, Emoji, Gauze, LsAct, LsBank, LsCols, LsHead, LsKits, LsPic, LsSay, LsLetters, LsList, LsMatch, LsNote, LsOpen, LsOrder, LsPick, LsTrue, LsVenn, LsShow, LsWrite, Nose, Shelf, Sling, Stapler, Wipes } from './components/LifeSkills';

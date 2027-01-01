@@ -3,7 +3,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 import { Menu } from '@base-ui/react/menu';
-import { IconFull, IconHome, IconBoard, IconPen, IconPhone, IconReset, IconSound, IconStar, IconTimer, IconWheel } from './icons';
+import { copyText } from '../stars';
+import { IconCopy, IconFull, IconHome, IconBoard, IconPen, IconPhone, IconReset, IconSound, IconStar, IconTimer, IconWheel } from './icons';
 import { clock, num } from '../digits';
 import { SECTION_NAMES } from '../sections';
 import { sEnd, sTick } from '../sound';
@@ -63,6 +64,8 @@ export interface ToolsMenuProps {
   pen: boolean;
   togglePen: () => void;
   openBoard: () => void;
+  /** رسالة الواجب، فارغة إن لم يكن في الدرس واجب */
+  homework: string;
   timer: boolean;
   toggleTimer: () => void;
   wheel: () => void;
@@ -105,6 +108,7 @@ function ToolsMenu(p: ToolsMenuProps) {
               <Tool icon={<IconFull />} label="ملء الشاشة" hint="F" onClick={p.fullscreen} />
               <Menu.Separator className="v2msep" />
               <Tool icon={<IconBoard />} label="صفحة الكتابة" hint="W" onClick={p.openBoard} />
+              {p.homework && <Tool icon={<IconCopy />} label="نسخ رسالة الواجب" onClick={() => void copyText(p.homework)} />}
               <Tool icon={<IconPen />} label="قلم الرسم" on={p.pen} onClick={p.togglePen} />
               <Tool icon={<IconTimer />} label="المؤقت" on={p.timer} onClick={p.toggleTimer} />
               <Tool icon={<IconWheel />} label="عجلة الأسماء" onClick={p.wheel} />

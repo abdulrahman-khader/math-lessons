@@ -118,9 +118,12 @@ test('خطة الفصل كلها لكل مادة، والجدول يُعدَّل
   expect(errors).toEqual([]);
 });
 
-test('لوحة اليوم في الصفحة الأولى: حصص اليوم، وبعد آخر حصة اليوم التالي، وبلا جدول لا تظهر', async ({ page }) => {
+test('لوحة اليوم في الصفحة الأولى: حصص اليوم، وبعد آخر حصة اليوم التالي، وبلا جدول تدل عليه', async ({ page }) => {
   const errors = await open(page, '2027-01-18T09:00:00', 'index.html');
   const box = page.locator('#today');
+  await expect(page.locator('#picker')).toBeVisible();
+  await expect(box).toBeHidden();
+  await page.getByRole('link', { name: 'مهام اليوم' }).click();
   await expect(box.locator('h2')).toContainText('اليوم الاثنين ١٨ يناير');
   await expect(box.locator('.trow')).toHaveCount(4);
   await expect(box.locator('.trow').nth(2)).toContainText('النقود');
@@ -131,7 +134,7 @@ test('لوحة اليوم في الصفحة الأولى: حصص اليوم، و
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await page.evaluate(() => (location.hash = '#g4'));
   await expect(box).toBeHidden();
-  await page.evaluate(() => (location.hash = ''));
+  await page.evaluate(() => (location.hash = '#day'));
   await expect(box).toBeVisible();
   await page.clock.setFixedTime(new Date('2027-01-18T14:00:00'));
   await page.reload();
@@ -142,7 +145,6 @@ test('لوحة اليوم في الصفحة الأولى: حصص اليوم، و
   await expect(box).toContainText('إجازة عيد الفطر حتى ١٣ مارس');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await expect(page.locator('#picker')).toBeVisible();
-  await expect(box).toBeHidden();
+  await expect(box).toContainText('اكتب جدولك');
   expect(errors).toEqual([]);
 });

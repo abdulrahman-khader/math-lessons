@@ -52,14 +52,23 @@ if (part || chosen.length < 4 || jobs < 2) {
   if (codes.some((c) => c !== 0)) process.exit(1);
 }
 if (part) process.exit(0);
+/** درس من كتاب المهارات الحياتية والأسرية */
+function isLife(m) {
+  return m.subject.startsWith('المهارات');
+}
 /** صف ورقم درس ← ملفه، لدروس الفصل الثاني: منه تعرف الخطة أي درس له عرض جاهز */
 function lessonMap() {
   const map = {};
+  const homes = {};
   for (const l of findLessons()) {
     const m = readMeta(l);
-    if (/الجزء الثاني/.test(m.source) && existsSync(path.join(dist, outName(l)))) map[`${l.split('/')[0]}|${m.code}${m.shortTitle.startsWith('استكشاف') ? '|استكشاف' : ''}`] = outName(l);
+    if (!/الجزء الثاني/.test(m.source) || !existsSync(path.join(dist, outName(l)))) continue;
+    if (m.home) homes[outName(l)] = { subject: m.subject, shortTitle: m.shortTitle, home: m.home };
+    // المهارات الحياتية بلا أرقام دروس: تعرفها الخطة بعنوانها
+    if (isLife(m)) map[`f4|${m.shortTitle}`] = outName(l);
+    else map[`${l.split('/')[0]}|${m.code}${m.shortTitle.startsWith('استكشاف') ? '|استكشاف' : ''}`] = outName(l);
   }
-  return `<script>window.LESSONS=${JSON.stringify(map)}</script>`;
+  return `<script>window.LESSONS=${JSON.stringify(map)};window.HOMES=${JSON.stringify(homes)}</script>`;
 }
 // لوحة «اليوم» في الصفحة الأولى: سكربت صغير بلا React يُضمَّن في الفهرس
 const todayJs = await (async () => {
@@ -106,14 +115,17 @@ const fonts = [
   .join('\n');
 
 /** لون لكل صف بترتيبه، من ألوان أقسام التصميم الجديد */
-const GRADE_COLORS = ['#0f7c85', '#1554b8', '#5a1f9e', '#b8226a'];
+const COLORS = { g2: '#43751c', g4: '#1554b8', f4: '#8a5a00' };
+/** الصفوف التي يدرّسها المعلم الآن؛ دروس غيرها تبقى ملفاتها ولا تظهر في الصفحة الأولى */
+const SHOWN = ['g2', 'g4', 'f4'];
 const built = findLessons().filter((l) => existsSync(path.join(dist, outName(l))));
 /** مجلد الصف (g2، g4) ← اسمه، وفصوله بالترتيب، ودروس كل فصل */
 const grades = new Map();
 for (const l of built) {
   const m = readMeta(l);
-  const id = l.split('/')[0];
-  if (!grades.has(id)) grades.set(id, { name: m.grade, count: 0, terms: [new Map(), new Map()], color: GRADE_COLORS[grades.size % GRADE_COLORS.length] });
+  const id = isLife(m) ? 'f4' : l.split('/')[0];
+  if (!SHOWN.includes(id)) continue;
+  if (!grades.has(id)) grades.set(id, { name: id === 'f4' ? 'المهارات الحياتية' : m.grade, sub: id === 'f4' ? 'الصف الرابع' : m.subject, count: 0, terms: [new Map(), new Map()], color: COLORS[id] });
   const g = grades.get(id);
   g.count++;
   // الفصل الدراسي من مصدر الدرس: «الجزء الثاني» من الكتاب هو الفصل الثاني
@@ -130,11 +142,11 @@ const lessonsCount = (n) => (n === 1 ? 'درس واحد' : n === 2 ? 'درسان
 
 // الصفحة الأولى: بطاقة لكل صف. الضغط عليها يفتح #g4 مثلًا فتظهر فصول ذلك الصف ودروسه
 const picker = [...grades]
-  .map(([id, g]) => `<a class="tile grade" href="#${id}" style="--c:${g.color}"><b>${esc(g.name)}</b><small>${lessonsCount(g.count)}</small></a>`)
+  .map(([id, g]) => `<a class="tile grade" href="#${id}" style="--c:${g.color}"><b>${esc(g.name)}</b><small>${esc(g.sub)}، ${lessonsCount(g.count)}</small></a>`)
   .join('\n');
 const sections = [...grades].map(
   ([id, g]) =>
-    `<section id="${id}" class="lessons" hidden style="--c:${g.color}">\n<a class="back" href="#">الصفوف</a>\n<h2>${esc(g.name)}</h2>\n` +
+    `<section id="${id}" class="lessons" hidden style="--c:${g.color}">\n<a class="back" href="#">الفصول</a>\n<h2>${esc(g.name)}</h2>\n` +
     `<nav class="terms" aria-label="الفصل الدراسي"><a href="#${id}/1">الفصل الدراسي الأول</a><a href="#${id}/2">الفصل الدراسي الثاني</a></nav>\n` +
     g.terms
       .map(
@@ -162,10 +174,13 @@ ${fonts}
   --body: "Noto Naskh Arabic", "Geeza Pro", serif; color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: #fff; color: var(--ink); font-family: var(--body); font-size: 18px; line-height: 1.7; }
-header { background: var(--band); border-block-end: 3px solid var(--band-line); padding: 14px max(16px, env(safe-area-inset-right, 0px)); }
+header { position: sticky; inset-block-start: 0; z-index: 2; background: var(--ink); padding: 10px max(12px, env(safe-area-inset-right, 0px)); }
 header .in, main { max-width: 1040px; margin-inline: auto; }
-header b { display: block; font-size: 1.7rem; font-weight: 700; line-height: 1.5; }
-header span { color: var(--muted); font-size: 1rem; font-weight: 500; }
+header nav { display: flex; gap: 8px; }
+header a { flex: 1; display: grid; place-items: center; min-height: 56px; padding: 8px 10px 4px; border-radius: 12px; color: #fff; font-size: 1.3rem; font-weight: 700; text-align: center; line-height: 1.3; }
+header a:hover { background: #26304a; }
+header a[aria-current] { background: #fff; color: var(--ink); }
+header a:focus-visible { outline-color: #ffd166; }
 main { padding: 28px 16px 48px; }
 [hidden] { display: none !important; }
 a { color: inherit; text-decoration: none; }
@@ -176,10 +191,6 @@ a:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .tile:hover { background: #eceef2; }
 .tile b { font-weight: 700; line-height: 1.5; }
 .tile small { color: var(--muted); font-weight: 600; font-size: 1rem; }
-.stars { --c: var(--gold); margin-block-end: 36px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 16px; }
-.stars svg { flex: none; width: 44px; height: 44px; fill: #f5b400; stroke: #e8a400; stroke-width: .8; stroke-linejoin: round; }
-.stars b { font-size: 1.5rem; }
-.stars span { display: flex; flex-direction: column; }
 #today { margin-block-end: 28px; }
 #today h2 { margin: 0 0 10px; font-size: 1.6rem; }
 #today h2 small { margin-inline-start: 12px; color: var(--muted); font-size: 1rem; font-weight: 600; }
@@ -188,14 +199,17 @@ a:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 .trow[data-c="g2:0"] { --k: #43751c; --kt: #edf6e4; }
 .trow[data-c="g4:0"] { --k: #1554b8; --kt: #e6eefb; }
 .trow[data-c="g4:1"] { --k: #b93a12; --kt: #fdece5; }
-.trow b, .trow .go { color: var(--k); font-weight: 700; }
+.trow b { color: var(--k); font-weight: 700; }
 .trow .tn { font-size: 1.3rem; font-weight: 700; }
+.trow .acts { display: flex; gap: 8px; }
+.trow .go, .trow button { padding: 6px 16px 2px; border: 2px solid var(--k); border-radius: 999px; background: #fff; color: var(--k); font: inherit; font-weight: 700; cursor: pointer; }
+.trow .go { background: var(--k); color: #fff; }
+.trow .go, .trow button { white-space: nowrap; }
 .trow .tt, .trow small { color: var(--muted); font-weight: 600; }
 .trow .tw { font-weight: 600; }
 .trow small { margin-inline-start: 10px; font-size: .95rem; }
 .toff { margin: 10px 0 0; color: var(--muted); font-weight: 600; }
-.tile.stars + .tile.stars { margin-block-start: -20px; }
-@media (max-width: 560px) { .trow { grid-template-columns: 24px 52px 1fr; } .trow .tw, .trow .go { grid-column: 3; } }
+@media (max-width: 560px) { header nav { gap: 2px; } header a { padding-inline: 2px; font-size: 1rem; } .trow { grid-template-columns: 24px 52px 1fr; } .trow .acts { grid-column: 1 / -1 !important; } .trow .tw, .trow .acts { grid-column: 3; } }
 #picker h2 { margin: 0 0 14px; font-size: 1.6rem; }
 .grades { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
 .grade { min-height: 140px; }
@@ -219,13 +233,17 @@ h3 { margin: 26px 0 10px; color: var(--muted); font-size: 1.15rem; font-weight: 
 </style>
 </head>
 <body>
-<header><div class="in"><b>دروس الرياضيات التفاعلية</b><span>عروض للسبورة الذكية</span></div></header>
+<header><nav class="in" aria-label="أقسام الموقع">
+<a href="#" data-v="">الفصول</a>
+<a href="#day" data-v="day">مهام اليوم</a>
+<a href="plan.html#week">الجدول</a>
+<a href="plan.html#term">الخطة</a>
+<a href="record.html">الكشف</a>
+</nav></header>
 <main>
-<section id="today" hidden aria-label="حصص اليوم"></section>
-<a class="tile stars" href="plan.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5h15A1.5 1.5 0 0 1 21 6v13.500a1.5 1.5 0 0 1-1.5 1.500h-15A1.5 1.5 0 0 1 3 19.500V6a1.5 1.5 0 0 1 1.5-1.500z"/><path d="M3.5 9.500h17M8 2.500v4M16 2.500v4M7.5 13.500h3M13.5 13.500h3M7.5 17h3" fill="none" stroke="#fff" stroke-width="1.8"/></svg><span><b>الجدول والخطة</b><small>حصص الأسبوع ودرس كل حصة وخطة الفصل والإجازات</small></span></a>
-<a class="tile stars" href="record.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5h14a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 20V4A1.5 1.5 0 0 1 5 2.5z"/><path d="M7 8h10M7 12h10M7 16h10" fill="none" stroke="#fff" stroke-width="1.8"/></svg><span><b>كشف المتابعة</b><small>الدرجات ونجم الأسبوع والغياب والواجبات والتقارير والشهادات</small></span></a>
+<section id="today" hidden aria-label="مهام اليوم"><p class="none">لا حصص هنا بعد. اكتب جدولك من <a href="plan.html#table">الجدول</a>.</p></section>
 <div id="picker">
-<h2>اختر الصف</h2>
+<h2>الفصول</h2>
 <div class="grades">
 ${picker}
 </div>
@@ -255,15 +273,13 @@ function show() {
     for (const x of s.querySelectorAll('[data-term]')) x.hidden = x.dataset.term !== term;
     for (const a of s.querySelectorAll('.terms a')) a.hash === '#' + id + '/' + term ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   }
-  document.getElementById('picker').hidden = found;
-  // الكشف في الصفحة الأولى فقط، فتبدأ دروس الصف من أعلى الصفحة
-  for (const s of document.querySelectorAll('.stars')) s.hidden = found;
-  const t = document.getElementById('today');
-  t.hidden = found || !t.firstChild;
+  const day = id === 'day';
+  document.getElementById('picker').hidden = found || day;
+  document.getElementById('today').hidden = !day;
+  for (const a of document.querySelectorAll('header a[data-v]')) (a.dataset.v === 'day') === day ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', show);
-addEventListener('today', show);
 show();
 </script>
 ${lessonMap()}

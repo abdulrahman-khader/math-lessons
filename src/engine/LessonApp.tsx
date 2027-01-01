@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { EngineCtx, SlideScope, V2Ctx, type EngineApi, type SlideApi } from './context';
+import { EngineCtx, HomeCtx, SlideScope, V2Ctx, type EngineApi, type SlideApi } from './context';
 import { TimerPill, V2Header, V2Progress } from './components/V2Chrome';
 import { num } from './digits';
 import { SECTION_NAMES, TEAM_COLORS, V2_TEAM_COLORS } from './sections';
@@ -12,6 +12,7 @@ import { classesOf, gradeOf, setClass, setGrade, shuffleTeams, useRoster, type K
 import { ClassesModal, GroupsModal } from './components/Classes';
 import type { Lesson, SectionKey, SlideDef } from './types';
 import { Home } from './components/Home';
+import { homeText } from './homework';
 import { Pen } from './components/Pen';
 import { RemotePanel } from './components/RemotePanel';
 import { BUILD, deviceChannel, hostLink, remoteEnabled, remoteUrl, setRemoteEnabled, type RemoteCmd, type RemoteState, type WheelMode } from './remote';
@@ -534,6 +535,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         groupMarks: grouped,
         wheelAnswer: answer && answer.s === wheelResult && answer.p ? answer.p : null,
         teamPodium,
+        homeText: homeText(lesson.meta) || undefined,
       };
       if (klass && state.stars) state.teamOf = state.stars.list.map(([n]) => (n in klass.team && klass.team[n] < st.nTeams ? klass.team[n] : -1));
       if (klass && state.stars) {
@@ -728,6 +730,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
   return (
     <EngineCtx.Provider value={engine}>
       <V2Ctx.Provider value={v2}>
+      <HomeCtx.Provider value={m}>
       <BookCtx.Provider value={m.id.startsWith('g2-')}>
       <div id="app" ref={appRef} data-lesson={m.id} data-design={m.design} data-look={m.look} data-book-questions={m.bookQuestions}>
         <div id="stage" ref={stageRef} style={layout.flow ? undefined : { transform: `translate(-50%, -50%) scale(${layout.scale})` }}>
@@ -746,6 +749,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
                   pen,
                   togglePen: () => setPen(!pen),
                   openBoard: () => setBoard(true),
+                  homework: homeText(m),
                   timer: timer.show,
                   toggleTimer: () => setTimer((x) => (x.show ? { ...x, show: false, run: false } : { ...x, show: true, run: false, left: 60 })),
                   wheel: () => setWheelOpen(true),
@@ -927,6 +931,7 @@ export function LessonApp({ lesson }: { lesson: Lesson }) {
         </div>
       </div>
       </BookCtx.Provider>
+      </HomeCtx.Provider>
       </V2Ctx.Provider>
     </EngineCtx.Provider>
   );

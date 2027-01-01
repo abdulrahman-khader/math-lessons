@@ -137,6 +137,12 @@ for (const file of files) {
       expect(nums).toEqual(Array.from({ length: expected }, (_, i) => i + 1));
     });
 
+    test('أسئلة الواجب: المعلَّمة في الشرائح هي التي في شريحة الواجب', async ({ page }) => {
+      await open(page, file, []);
+      const nums = (sel: string) => page.locator(sel).evaluateAll((els) => els.map((e) => e.firstChild?.textContent ?? ''));
+      expect(await nums('.bknum.hw')).toEqual(await nums('.hwnum'));
+    });
+
     test('إعادة الشريحة تمحو الخطوات والإجابات', async ({ page }) => {
       await open(page, file, []);
       const n = await slideCount(page);

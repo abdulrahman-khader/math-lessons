@@ -8,6 +8,7 @@ import { ToggleGroup } from '@base-ui/react/toggle-group';
 import { SECTION_NAMES } from './sections';
 import { clock, digits, duration, num } from './digits';
 import { mark, newId, parseNum, type RecordCmd } from './record';
+import { CopyHome } from './components/Homework';
 import { NumBox } from './components/NumBox';
 import { PRESETS, SCALE_MAX, SCALE_MIN, SCALE_STEP } from './components/Timer';
 import { copyText, MAX_MISTAKES, rankingText, rankRows, topRows } from './stars';
@@ -530,6 +531,12 @@ function RecordSheet({ st, send, tab, onTab }: { st: RemoteState; send: (c: Remo
       )}
       {tab === 'hw' && (
         <>
+          {st.homeText && (
+            <div className="r2hw">
+              <pre>{st.homeText}</pre>
+              <CopyHome className="r2btn" text={st.homeText} />
+            </div>
+          )}
           <p className="r2note">{items.length ? 'المس اسم الطالب لتغيير حاله.' : 'أضف واجب اليوم، فيُكتب لكل الحاضرين «حلّه»، ثم المس من لم يحلّه.'}</p>
           {items.map((i) => (
             <section key={i.id} className="r2item">

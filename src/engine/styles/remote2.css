@@ -270,3 +270,6 @@ body.remote-body:has(.remote.r2) { background: #fff; }
 .r2line .numbox { width: 84px; min-height: 42px; text-align: center; }
 .r2line .numbox.bad { border-color: var(--bad); background: var(--bad-t); }
 .r2line .r2btn.on { background: var(--ink); color: #fff; }
+/* رسالة الواجب الجاهزة للنسخ */
+.r2hw { display: grid; gap: 10px; margin-block-end: 16px; }
+.r2hw pre { margin: 0; padding: 12px 14px; border-radius: 12px; background: #fff3e0; color: #1a1a1a; font: inherit; line-height: 1.7; white-space: pre-wrap; }

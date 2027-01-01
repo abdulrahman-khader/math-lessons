@@ -2,6 +2,12 @@
 // «التالي» يشير إلى اليسار و«السابق» إلى اليمين. لا تستعملها في سياق LTR.
 const base = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
+export const IconCopy = () => (
+  <svg {...base}>
+    <rect x={9} y={9} width={11} height={11} rx={2} />
+    <path d="M15 5H6a2 2 0 0 0-2 2v8" strokeLinecap="round" />
+  </svg>
+);
 export const IconHome = () => (
   <svg {...base}>
     <path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" />

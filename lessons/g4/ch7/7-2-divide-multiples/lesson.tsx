@@ -1,5 +1,5 @@
 import {
-  B4Bar, B4ByFact, B4ByTimes, B4Check, B4Div, B4Example, B4Gate, B4Inst, B4Open, B4Pattern, B4Poster, B4Remember, B4Row, B4Tent, B4Test, B4Text, BookLabel, Cols, Eq, LongDiv, QCol, QText, SlideHead, Solution, Step, TileModel, WritePage, ZerosDivide, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
+  B4Bar, B4ByFact, B4ByTimes, B4Check, B4Div, B4Example, B4Gate, B4Inst, B4Open, B4Pattern, B4Poster, B4Remember, B4Row, B4Tent, B4Test, B4Text, BookLabel, Cols, Eq, LongDiv, QCol, QText, SlideHead, Solution, Step, TileModel, WritePage, ZerosDivide, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, homeSlide, mindSlide, storySlide,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -23,6 +23,7 @@ export default defineLesson({
     minutes: 45,
     idea: 'أستعملُ حقائقَ القسمةِ الأساسيَّةَ والأنماطَ لأقسِمَ ذِهْنيًّا.',
     bookQuestions: 31,
+    home: [{ page: 20, q: [9, 10, 11, 15, 16, 17] }, { page: 21, q: [26, 27, 28, 29, 30, 31] }],
   },
   sectionDesc: { engage: 'نتذكر، قصة', explore: 'قطع المئات، نمط الأصفار', explain: 'أمثلة الكتاب', elab: 'نعمل معًا', check: 'الأسئلة ١–٨', practice: 'الأسئلة ٩–٢١', hot: 'الأسئلة ٢٢–٣١', close: 'ملخص، تذكرة الخروج' },
   slides: [
@@ -341,7 +342,7 @@ export default defineLesson({
         <>
           <B4Bar kind="review" page="ص ٢١" />
           <B4Text
-            n={30} home
+            n={30}
             question="قَسَّمتِ المعلمةُ ٣٥ طالبةً في ٧ مجموعاتٍ بالتَّساوِي. فكمْ طالبةً فِي كلِّ مجموعةٍ؟"
             lines={[<Eq>٣٥ ÷ ٧ = ٥</Eq>, 'في كلِّ مجموعةٍ ٥ طالباتٍ']}
           />
@@ -355,7 +356,7 @@ export default defineLesson({
         <>
           <B4Bar kind="review" page="ص ٢١" />
           <B4Text
-            n={31} home
+            n={31}
             question="بدأَ ٦ طلابٍ كتابةَ تقاريرَ عنْ ٢٧ مَعْلَمًا سياحيًّا في المملكةِ. اذا أرادوا اقتسام الكتابة عن هذه المعالم بالتساوي، هل يمكنهم ذلك؟ كم تقريرًا سيكتب كلًا منهم؟ وكم طالبًا سيكتب تقريرًا إضافيًا؟"
             lines={[<><Eq>٢٧ ÷ ٦ = ٤</Eq> والباقي ٣</>, 'لا يمكنُهمْ؛ لأنَّ ٣ تقاريرَ تبقَى', 'يكتبُ كلٌّ منهمْ ٤ تقاريرَ', '٣ طلابٍ يكتبونَ تقريرًا إضافيًّا']}
           />
@@ -364,6 +365,7 @@ export default defineLesson({
     },
     mindSlide(<>قسمةُ<br />المضاعفاتِ</>, [{ cap: 'أوَّلًا', text: 'أجدُ الحقيقةَ الأساسيَّةَ' }, { cap: 'ثانيًا', text: 'أكتبُ الأصفارَ' }, { cap: 'تحقَّقْ', text: 'أضربُ النَّاتجَ في المقسومِ عليهِ' }, { cap: 'انتبهْ', text: '٣٠٠ ÷ ٦ = ٥٠ لأنَّ ٣٠ ÷ ٦ = ٥' }]),
     exitSlide('أقسم ذهنيًّا', [['٨٠ ÷ ٢ = ؟', ['٤٠', '٤', '٤٠٠'], '٤٠'], ['٤٩٠٠ ÷ ٧ = ؟', ['٧٠٠', '٧٠', '٧٠٠٠'], '٧٠٠'], ['٣٠٠٠٠ ÷ ٦ = ؟', ['٥٠٠٠', '٥٠٠', '٥٠٠٠٠'], '٥٠٠٠']]),
+    homeSlide,
     endSlide,
   ],
 });

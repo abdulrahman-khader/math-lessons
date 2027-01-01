@@ -1520,7 +1520,18 @@ body.flow .alabel { min-width: 0; }
 .b4side { display: flex; align-items: flex-start; gap: 30px; }
 .b4side > :first-child { flex: 1; min-inline-size: 0; }
 
-#app[data-design="v2"] .b4inst mark, #app[data-design="v2"] .b4text .bkask mark { margin-inline-start: 20px; padding: 6px 20px 0; border-radius: 999px; background: #b8500a; color: #fff; font-size: 26px; font-weight: 700; }
+#app[data-design="v2"] .b4inst mark { margin-inline-start: 20px; padding: 6px 20px 0; border-radius: 999px; background: #b8500a; color: #fff; font-size: 26px; font-weight: 700; }
+/* سؤال الواجب: رقمه برتقالي وتحته «واجب» */
+#app[data-lesson] .bknum.hw { position: relative; background: #b8500a; outline: 5px solid #ffc46b; }
+.bknum.hw i { position: absolute; inset-block-start: 68px; inset-inline-start: 50%; transform: translateX(50%); padding: 7px 12px 0; border-radius: 8px; background: #ffe3b8; color: #8a3b00; font-size: 26px; font-style: normal; font-weight: 800; line-height: 1.3; }
+.hwork { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 34px; }
+#app[data-design="v2"] .hwork h2 { margin: 0; color: #b8500a; font-size: 80px; font-weight: 800; line-height: 1.5; }
+.hwpage { display: flex; align-items: center; gap: 48px; padding: 26px 36px; border-radius: 24px; background: #fff3e0; }
+.hwpage > b { flex: none; font-size: 56px; line-height: 1.5; }
+.hwpage > b span { font-size: 76px; }
+.hwpage > div { display: flex; flex-wrap: wrap; gap: 22px; }
+.hwnum { display: grid; place-items: center; min-inline-size: 104px; block-size: 104px; padding-block-start: 12px; border-radius: 50%; background: #b8500a; color: #fff; font-size: 62px; font-weight: 800; line-height: 1; }
+.hwcopy { align-self: flex-start; }
 .b4row { flex: 1; min-block-size: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 24px; padding-block-start: 14px; }
 .b4item { min-inline-size: 0; display: flex; align-items: flex-start; gap: 18px; }
 .b4item > div { flex: 1; min-inline-size: 0; }
@@ -1528,7 +1539,6 @@ body.flow .alabel { min-width: 0; }
 .b4pattern { display: grid; gap: 34px; }
 .b4box { min-inline-size: 72px; block-size: 72px; display: grid; place-items: center; padding: 10px 8px 0; background: #dcdfe3; }
 .b4blank { min-inline-size: 120px; }
-.b4text .bkask mark { display: inline-block; line-height: 1.5; }
 .b4intro { margin: 0; font-size: 34px; font-weight: 600; line-height: 1.65; }
 .b4lines { display: grid; gap: 14px; padding-block-start: 18px; padding-inline-start: 78px; font-size: 48px; font-weight: 700; line-height: 1.6; }
 .b4write { flex: none; padding: 14px 46px 4px 30px; background: #fcc917; clip-path: polygon(0 50%, 34px 0, 100% 0, 100% 100%, 34px 100%); color: #1d57a6; font-size: 34px; font-weight: 700; line-height: 1.5; }
@@ -1558,3 +1568,94 @@ body.flow .alabel { min-width: 0; }
   .b4test { grid-template-columns: 1fr; }
   .b4bar, .b4title, .b4pair.one, .b4text { flex-wrap: wrap; }
 }
+
+/* كتاب المهارات الحياتية والأسرية */
+.lspage { margin-inline-start: auto; padding: 8px 22px 2px; border-radius: 12px; background: #b8500a; color: #fff; font-size: 24px; font-weight: 700; }
+.lsopen, .lsact { flex: 1; min-block-size: 0; display: flex; flex-direction: column; gap: 22px; }
+.lstitle { display: flex; align-items: center; gap: 26px; padding: 12px 24px; border-radius: 18px; background: #5f7d12; }
+.lstitle > b { flex: none; padding: 10px 22px 4px; border: 4px solid #cfe08f; border-radius: 10px; background: #fff; color: #1d3f8f; font-size: 30px; }
+#app[data-design="v2"] .lstitle h2 { margin: 0; color: #fff; font-size: 56px; line-height: 1.5; }
+.lsrow { flex: 1; min-block-size: 0; display: flex; gap: 32px; }
+.lsrow > aside { flex: none; align-self: flex-start; inline-size: 380px; display: grid; gap: 0; font-size: 34px; line-height: 1.7; }
+.lsrow > aside > div { padding: 14px 24px; border-radius: 18px 18px 0 0; background: #ffe9d2; }
+.lsrow > aside > div b { color: #b8500a; }
+.lsrow > aside ul { margin: 0; padding-inline-start: 26px; color: #1d3f8f; font-weight: 600; }
+.lsrow > aside > p { margin: 0; padding: 16px 24px; border-radius: 0 0 18px 18px; background: #cfeafa; font-weight: 600; }
+.lsrow > aside > p b { display: block; color: #1d3f8f; }
+.lsmain { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; gap: 20px; }
+.lshead { display: flex; align-items: center; }
+#app[data-design="v2"] .lshead h2 { margin: 0; padding: 8px 30px 0; border-inline-start: 22px solid #8fb31d; border-radius: 10px; background: #eaf2cf; color: #1d3f8f; font-size: 42px; line-height: 1.7; }
+.lstab { display: flex; align-items: flex-end; margin-block-end: -22px; }
+#app[data-design="v2"] .lstab h2 { margin: 0; padding: 6px 40px 0; border-radius: 16px 16px 0 0; background: #f59a1b; color: #1a1a1a; font-size: 34px; line-height: 1.7; }
+#app[data-design="v2"] .app .lstab h2 { background: #1d3f8f; color: #fff; }
+.lstab .lspage { margin-block-end: 8px; }
+.lsbox { flex: 1; min-block-size: 0; display: flex; flex-direction: column; gap: 18px; padding: 20px 28px; border: 4px solid #f59a1b; border-radius: 0 0 22px 22px; border-start-end-radius: 22px; }
+.app .lsbox { border-color: #1d3f8f; }
+.lsq { display: flex; gap: 18px; }
+.lsq p { margin: 0; font-size: 38px; font-weight: 700; line-height: 1.7; }
+.lswrite { flex: 1; min-inline-size: 0; font-size: 40px; font-weight: 700; }
+.lswrite > b { color: #b0202a; }
+.lswrite p { margin: 0; min-block-size: 84px; padding-block-start: 12px; border-block-end: 4px dotted #aab2bd; line-height: 1.7; }
+.lslist { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; font-size: 38px; font-weight: 700; line-height: 1.6; }
+.lslist li { display: flex; align-items: center; gap: 20px; min-block-size: 64px; }
+.lslist li > i, .lstrue li > i { flex: none; display: grid; place-items: center; inline-size: 52px; block-size: 52px; padding-block-start: 8px; border-radius: 10px; background: #5f7d12; color: #fff; font-size: 30px; font-style: normal; line-height: 1; }
+.lslist li > i.dot, .lstrue li > i.dot { inline-size: 24px; block-size: 24px; padding: 0; border-radius: 5px; background: #f59a1b; }
+.lslist .bkfill { flex: 1; }
+#app[data-design="v2"] .lslist .bkfill .step.bv { color: var(--ink); }
+.lslist.pics li { min-block-size: 142px; border-block-end: 3px solid #e2e6ec; }
+#app[data-design="v2"] .lslist.pics .bkfill .step.bv { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.lspic { flex: none; display: block; direction: ltr; }
+.lspic svg { display: block; block-size: 132px; inline-size: auto; }
+.lsnote { display: flex; align-items: center; gap: 24px; padding: 18px 30px; border-radius: 20px; background: #dff1de; font-size: 36px; font-weight: 600; line-height: 1.8; }
+.lsnote > div { flex: 1; }
+.lsnote p { margin: 0; }
+.lsnote > b { align-self: flex-start; flex: none; padding: 8px 20px 0; border-radius: 12px; background: #12753a; color: #fff; font-size: 30px; }
+.lsnote.peach { background: #fde6d8; }
+.lsnote.lime { background: #eef5d3; }
+.lsnote.red { border: 4px solid #d8232a; background: #fff; color: #b0202a; font-size: 46px; font-weight: 700; }
+.lscols { flex: 1; min-block-size: 0; display: flex; gap: 40px; align-items: flex-start; }
+.lspick { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px 20px; }
+.lspick > div { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 14px 8px 8px; border: 4px solid #a9c43f; border-radius: 16px; font-size: 34px; }
+#app[data-design="v2"] .bkfill .step.bv.no { color: var(--bad); }
+.lsvenn { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); }
+.lsvenn > div { padding: 24px 30px; border: 5px solid #f59a1b; border-radius: 220px; text-align: center; font-size: 36px; font-weight: 700; }
+.lsvenn > div:nth-child(2) { margin-inline: -40px; background: #fff4e0; border-radius: 60px; }
+.lsvenn > div > b { color: #1d3f8f; }
+.lsvenn p { margin: 0; min-block-size: 66px; line-height: 1.7; }
+.lstrue { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 36px; font-weight: 700; }
+.lstrue li { display: flex; align-items: center; gap: 20px; min-block-size: 96px; border-block-end: 3px dotted #aab2bd; }
+.app .lstrue li > i { background: #1d3f8f; }
+.lstrue li > div { flex: 1; line-height: 1.5; }
+.lstrue p { margin: 0; }
+.lstrue li > div .bkfill { font-size: 32px; }
+.lsq1 { flex: none; display: grid; place-items: center; inline-size: 64px; block-size: 64px; border: 4px solid #1d7f8f; border-radius: 10px; font-size: 42px; line-height: 1; }
+.lsmatch { display: grid; grid-template-columns: 1fr 260px 1fr; align-items: center; font-size: 36px; font-weight: 700; }
+.lsmatch > div { display: grid; gap: 16px; }
+.lsmatch span { display: grid; place-items: center; block-size: 110px; padding: 8px 20px 0; border-radius: 60px; background: #f2cdb4; text-align: center; line-height: 1.5; }
+.lsmatch svg { direction: ltr; inline-size: 260px; block-size: 362px; }
+.lsmatch path { stroke: var(--ans); stroke-width: 8; stroke-linecap: round; }
+.lskeys { display: grid; font-size: 34px; font-weight: 700; line-height: 1.55; }
+.lsletters { flex: none; direction: ltr; max-inline-size: 100%; }
+.lsletters rect { fill: #fff; stroke: #58a9d8; stroke-width: 3; }
+.lsletters rect.dark { fill: #f8dfa0; stroke: #c98a12; }
+.lsletters rect.on { fill: #cfeed6; stroke: #0a7a36; }
+.lsletters rect.dark.on { fill: #ffd166; stroke: #0a7a36; }
+.lsletters rect.mk { fill: #eceef2; stroke: #c3c8d1; }
+.lsletters text { fill: var(--ink); font-weight: 700; }
+.lswords { display: flex; flex-wrap: wrap; gap: 8px 28px; font-size: 40px; font-weight: 700; line-height: 1.7; }
+.lssay { margin: 0; font-size: 40px; font-weight: 700; line-height: 1.9; }
+.lsbank { display: flex; flex-wrap: wrap; gap: 14px; }
+.lsbank span { padding: 10px 24px 2px; border: 4px solid #c98a12; border-radius: 14px; background: #fff6dc; font-size: 36px; font-weight: 700; line-height: 1.6; }
+.lskits { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
+.lskits > div { display: grid; justify-items: center; gap: 6px; font-size: 42px; font-weight: 700; }
+.lskits > div > :last-child { inline-size: 100%; min-block-size: 76px; border: 4px solid #d8232a; border-radius: 14px; text-align: center; line-height: 1.7; }
+body.flow .lsrow, body.flow .lscols { flex-direction: column; }
+body.flow .lspick, body.flow .lskits { grid-template-columns: 1fr 1fr; }
+body.flow .lsmatch { grid-template-columns: 1fr; }
+body.flow .lsmatch svg { display: none; }
+body.flow .lsvenn { grid-template-columns: 1fr; gap: 12px; }
+body.flow .lsrow > aside { inline-size: 100%; }
+.lspic.big svg { block-size: 260px; }
+.lsshow { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+.lsshow > div { display: grid; justify-items: center; align-content: start; gap: 18px; padding: 20px; border: 4px solid #f59a1b; border-radius: 20px; text-align: center; font-size: 38px; line-height: 1.6; }
+body.flow .lsshow { grid-template-columns: 1fr; }

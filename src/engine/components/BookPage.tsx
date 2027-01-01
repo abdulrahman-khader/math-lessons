@@ -1,6 +1,7 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { num } from '../digits';
 import type { HlKey } from '../types';
+import { BookNum } from './Homework';
 import { near } from './Place';
 import { Ctrls, NextButton, Step, TimerButton } from './Steps';
 
@@ -117,7 +118,7 @@ export function BookRow({ items, time }: { items: { n: number; a: number; b: num
       <div className="bkrow">
         {items.map((q) => (
           <div key={q.n} className="bkitem" data-qnum={q.n}>
-            <span className="bknum">{num(q.n)}</span>
+            <BookNum n={q.n} />
             <BookRoundSum a={q.a} b={q.b} />
           </div>
         ))}
@@ -147,7 +148,7 @@ export function BookText({ n, talk, question, lines, blank, side, time }: { n: n
       <div className="bktext" data-qnum={n}>
         <div className="bkmain">
           <div className="bkask">
-            <span className="bknum">{num(n)}</span>
+            <BookNum n={n} />
             {talk && <span className="bktalk">أَتَحَدَّثُ</span>}
             <p>{question}</p>
           </div>

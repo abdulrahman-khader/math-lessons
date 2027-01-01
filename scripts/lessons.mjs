@@ -27,7 +27,8 @@ export const outName = (lesson) => {
 export function readMeta(lesson) {
   const src = readFileSync(path.join(root, 'lessons', lesson, 'lesson.tsx'), 'utf8');
   const field = (k) => src.match(new RegExp(`\\b${k}:\\s*'([^']*)'`))?.[1] ?? '';
-  return { code: field('code'), shortTitle: field('shortTitle'), grade: field('grade'), chapter: field('chapter'), source: field('source') };
+  const home = src.match(/\n    home: (\[.*\]),\n/)?.[1];
+  return { home: home && JSON.parse(home.replace(/(page|q):/g, '"$1":')), subject: field('subject'), code: field('code'), shortTitle: field('shortTitle'), grade: field('grade'), chapter: field('chapter'), source: field('source') };
 }
 
 /** يختار الدرس من سطر الأوامر: جزء من المسار يكفي، مثل 3-4 */

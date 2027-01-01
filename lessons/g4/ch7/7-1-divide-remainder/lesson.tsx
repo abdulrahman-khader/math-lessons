@@ -1,5 +1,5 @@
 import {
-  B4Bar, B4Bug, B4Bus, B4Check, B4Example, B4Inst, B4Open, B4Remember, B4Row, B4Says, B4Split, B4Steps, B4Sum, B4Text, BookLabel, Cols, DivExplorer, DivGroups, DivModel, Eq, LongDiv, QCol, QText, SlideHead, Solution, Step, WritePage, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
+  B4Bar, B4Bug, B4Bus, B4Check, B4Example, B4Inst, B4Open, B4Remember, B4Row, B4Says, B4Split, B4Steps, B4Sum, B4Text, BookLabel, Cols, DivExplorer, DivGroups, DivModel, Eq, LongDiv, QCol, QText, SlideHead, Solution, Step, WritePage, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, homeSlide, mindSlide, storySlide,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -21,6 +21,7 @@ export default defineLesson({
     minutes: 45,
     idea: 'أُجْرِي القِسمةَ معَ وجودِ باقٍ وبدونِ باقٍ.',
     bookQuestions: 19,
+    home: [{ page: 17, q: [11, 12, 13, 14] }],
   },
   sectionDesc: { engage: 'نتذكر، قصة', explore: 'قطع النماذج', explain: 'أمثلة الكتاب', elab: 'نعمل معًا', check: 'الأسئلة ١–٦', practice: 'الأسئلة ٧–١٦', hot: 'الأسئلة ١٧–١٩', close: 'ملخص، تذكرة الخروج' },
   slides: [
@@ -278,6 +279,7 @@ export default defineLesson({
     },
     mindSlide(<>القسمةُ<br />معَ باقٍ</>, [{ cap: 'أوَّلًا', text: 'أقسمُ العشراتِ، ثمَّ أضربُ وأطرحُ وأُقارنُ' }, { cap: 'ثانيًا', text: 'أُنزِلُ الآحادَ وأقسمُ' }, { cap: 'الباقي', text: 'أقلُّ منَ المقسومِ عليهِ' }, { cap: 'تحقَّقْ', text: 'الناتجُ × المقسومُ عليهِ + الباقي' }]),
     exitSlide('أقسم وأتحقق', [['٢٤ ÷ ٢ = ؟', ['١٢', '١١', '٢٢'], '١٢'], ['٣٥ ÷ ٣ = ؟', ['١١ والباقي ٢', '١٢', '١١ والباقي ٣'], '١١ والباقي ٢'], ['٦٧ ÷ ٤ = ؟', ['١٦ والباقي ٣', '١٥ والباقي ٧', '١٦ والباقي ١'], '١٦ والباقي ٣']]),
+    homeSlide,
     endSlide,
   ],
 });

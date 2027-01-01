@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { HlKey } from './types';
+import type { HlKey, LessonMeta } from './types';
 import type { RemoteChart, RemoteFamily, RemoteMcq, RemoteWidget } from './remote';
 
 /** أداة تفاعلية عامة تسجّل نفسها ليتحكم بها الجوال (انظر useRemoteWidget) */
@@ -47,6 +47,8 @@ export const EngineCtx = createContext<EngineApi | null>(null);
 
 /** الدرس بالتصميم الجديد (meta.design === 'v2') */
 export const V2Ctx = createContext(false);
+/** بيانات الدرس، لمعرفة أسئلة الواجب */
+export const HomeCtx = createContext<LessonMeta | null>(null);
 export const useV2 = () => useContext(V2Ctx);
 
 export function useEngine(): EngineApi {

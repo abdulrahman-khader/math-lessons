@@ -27,6 +27,8 @@ export interface LessonMeta {
   design?: 'v2';
   /** book: شرائح بشكل صفحة الكتاب، برأس أهدأ وخانات فارغة لقلم السبورة. تجربة على درس واحد. */
   look?: 'book';
+  /** أسئلة الواجب بصفحاتها: تعلَّم أرقامها في الشرائح، وتُكتب منها شريحة الواجب ورسالته */
+  home?: { page: number; q: number[] }[];
 }
 
 export interface SlideDef {

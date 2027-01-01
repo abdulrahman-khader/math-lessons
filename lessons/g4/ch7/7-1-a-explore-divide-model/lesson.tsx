@@ -1,5 +1,5 @@
 import {
-  B4Bar, B4Check, B4Example, B4Inst, B4Open, B4Row, B4Side, B4Split, B4Steps, B4Text, B4Under, Cols, DivExplorer, DivGroups, DivModel, DivNames, Eq, Mark, QCol, QText, SlideHead, Solution, Step, WritePage, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, mindSlide, storySlide,
+  B4Bar, B4Check, B4Example, B4Inst, B4Open, B4Row, B4Side, B4Split, B4Steps, B4Text, B4Under, Cols, DivExplorer, DivGroups, DivModel, DivNames, Eq, Mark, QCol, QText, SlideHead, Solution, Step, WritePage, askSlide, clipSlide, defineLesson, endSlide, exitSlide, goalsSlide, homeSlide, mindSlide, storySlide,
 } from '@engine';
 import { IntroClip } from './clip';
 import { StoryClip } from './story';
@@ -20,6 +20,7 @@ export default defineLesson({
     minutes: 45,
     idea: 'أَسْتَكْشِفُ القِسمةَ علَى عددٍ مِن رقمٍ واحدٍ.',
     bookQuestions: 9,
+    home: [{ page: 14, q: [6, 8] }],
   },
   sectionDesc: { engage: 'نتذكر، قصة', explore: 'قطع النماذج', explain: 'نشاطا الكتاب', check: 'الأسئلة ١–٩', close: 'ملخص، تذكرة الخروج' },
   slides: [
@@ -277,6 +278,7 @@ export default defineLesson({
     },
     mindSlide(<>القسمةُ<br />بالنَّماذجِ</>, [{ cap: 'أوَّلًا', text: 'أُمثِّلُ المقسومَ بالقطعِ' }, { cap: 'ثانيًا', text: 'أُقسِّمُ العشراتِ' }, { cap: 'ثالثًا', text: 'أُعيدُ تجميعَ العشراتِ الباقيةِ، ثمَّ أُقسِّمُ الآحادَ' }, { cap: 'الباقي', text: 'أقلُّ منَ المقسومِ عليهِ' }]),
     exitSlide('أقسم بالنماذج', [['٤٦ ÷ ٢ = ؟', ['٢٣', '٢٤', '١٣'], '٢٣'], ['٦٥ ÷ ٥ = ؟', ['١٣', '١١', '١٥'], '١٣'], ['٥٥ ÷ ٤ = ؟', ['١٣ والباقي ٣', '١٣ والباقي ١', '١١ والباقي ٣'], '١٣ والباقي ٣']]),
+    homeSlide,
     endSlide,
   ],
 });

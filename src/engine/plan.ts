@@ -22,10 +22,11 @@ export interface Table {
 export interface PlanData {
   v: 1;
   table?: Table;
-  /** stay: الحصة تكملة للدرس الذي قبلها. next: حصة مراجعة يبدأ فيها درس الأسبوع التالي */
+  /** لكل يوم دراسي في المادة (وفصلا الرابع معًا). stay: اليوم تكملة للدرس الذي قبله. next: يوم مراجعة يبدأ فيه درس الأسبوع التالي */
   adj: Record<string, 'stay' | 'next'>;
 }
 export interface Slot extends Cell {
+  /** اليوم والمجموعة التي تأخذ الدرس نفسه فيه */
   key: string;
   day: string;
   week: number;
@@ -101,17 +102,23 @@ export function classList(): { c: string; name: string }[] {
     const list = g[k]?.classes ?? [];
     const base = k === 'g2' ? 'الثاني' : 'الرابع';
     if (!list.length) return [{ c: `${k}:0`, name: base }];
-    return list.map((x, i) => ({ c: `${k}:${i}`, name: list.length > 1 ? `${base} ${x.name.replace(/^فصل\s*/, '')}` : base }));
+    return list.map((x, i) => ({ c: `${k}:${i}`, name: list.length > 1 ? `${base} ${x.name.replace(/^(فصل|(ال)?(ثاني|رابع))\s+/, '')}` : base }));
   });
 }
 export const className = (c: string) => classList().find((x) => x.c === c)?.name ?? (c.startsWith('g2') ? 'الثاني' : `الرابع ${c.endsWith('1') ? 'ب' : 'أ'}`);
 
 /**
- * حصص فصل في مادة على طول الفصل الدراسي، ودرس كل حصة. دروس الأسبوع تأخذ أول حصصه، وما زاد مراجعة وتطبيق.
+ * حصص فصل في مادة على طول الفصل الدراسي، ودرس كل حصة. لكل يوم درس واحد: حصتا الفصل في اليوم نفسه درسهما واحد،
+ * وفصلا الرابع في الرياضيات على الدرس نفسه كل يوم. دروس الأسبوع تأخذ أول أيامه، وما زاد مراجعة وتطبيق.
  * الدرس الذي يطول أو تصادفه إجازة ينتقل إلى ما بعده، فتلحقه حصص المراجعة من نفسها.
  */
 export function schedule(p: PlanData, c: string, sub: Subject): { slots: Slot[]; left: Item[] } {
   const cells = (p.table?.cells ?? []).filter((x) => x.c === c && x.sub === sub).sort((a, b) => a.d - b.d || a.n - b.n);
+  const days = (k: string) => [0, 1, 2, 3, 4].filter((d) => p.table?.cells.some((x) => x.c === k && x.sub === sub && x.d === d));
+  const mates = sub === 'g4' ? [...new Set((p.table?.cells ?? []).filter((x) => x.sub === sub).map((x) => x.c))] : [c];
+  // يوم لا يجتمع فيه الفصلان حصته مراجعة، حتى لا يسبق أحدهما الآخر
+  const both = days(c).filter((d) => mates.every((k) => days(k).includes(d)));
+  const teach = both.length ? both : days(c);
   const plan = PLAN[sub].map((w) => [...w]);
   const slots: Slot[] = [];
   let queue: Item[] = [];
@@ -120,18 +127,19 @@ export function schedule(p: PlanData, c: string, sub: Subject): { slots: Slot[];
     queue.push(...(plan[i] ?? []));
     // درس يمتد أسبوعين وتأخر أوله: حصة واحدة تكفيه
     queue = queue.filter((x, j) => x.id !== queue[j + 1]?.id);
-    for (const cell of cells) {
-      const day = plus(sunday, cell.d);
+    for (const d of days(c)) {
+      const day = plus(sunday, d);
       if (holiday(day) || day > END) continue;
-      const key = `${day}|${cell.n}|${c}|${sub}`;
-      const s = { ...cell, key, day, week: i + 1 };
-      if (EXAMS[i + 1]) slots.push({ ...s, item: null, exam: EXAMS[i + 1] });
-      else if (p.adj[key] === 'stay' && last) slots.push({ ...s, item: last, again: true });
+      const key = `${day}|${sub}|${sub === 'g4' ? '' : c}`;
+      const put = (x: Pick<Slot, 'item' | 'again' | 'exam'>) => slots.push(...cells.filter((y) => y.d === d).map((y) => ({ ...y, key, day, week: i + 1, ...x })));
+      if (EXAMS[i + 1]) put({ item: null, exam: EXAMS[i + 1] });
+      else if (!teach.includes(d)) put({ item: null });
+      else if (p.adj[key] === 'stay' && last) put({ item: last, again: true });
       else {
         const pull = !queue.length && p.adj[key] === 'next' ? plan.slice(i + 1).find((w) => w.length) : undefined;
         const item = queue.shift() ?? pull?.shift() ?? null;
         if (item) last = item;
-        slots.push({ ...s, item });
+        put({ item });
       }
     }
   });
@@ -142,8 +150,8 @@ export function allSlots(p: PlanData): Slot[] {
   const pairs = [...new Set((p.table?.cells ?? []).map((x) => `${x.c}|${x.sub}`))];
   return pairs.flatMap((x) => schedule(p, x.split('|')[0], x.split('|')[1] as Subject).slots).sort((a, b) => a.day.localeCompare(b.day) || a.n - b.n);
 }
-/** الحصة التالية للفصل نفسه في المادة نفسها */
-export const nextSlot = (slots: Slot[], s: Slot) => slots.find((x) => x.c === s.c && x.sub === s.sub && (x.day > s.day || (x.day === s.day && x.n > s.n)));
+/** حصة اليوم الدراسي التالي للفصل نفسه في المادة نفسها */
+export const nextSlot = (slots: Slot[], s: Slot) => slots.find((x) => x.c === s.c && x.sub === s.sub && x.day > s.day);
 
 /** ٧:٣٠ ← دقائق من منتصف الليل؛ والساعات قبل السادسة مساءً */
 export function minutes(t: string): number {

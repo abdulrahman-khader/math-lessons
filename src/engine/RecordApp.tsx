@@ -15,10 +15,10 @@ import { Podium } from './components/Stars';
 import { backup, byName, copyText, rankingText, dayEvents, dayStars, lostNames, pastWeeks, restore, topRows, useStars, weekLabel, weekRows, weekStart, type StarEvent } from './stars';
 
 type Tab = 'day' | 'task' | 'sheet' | 'week' | 'reports' | 'set';
-type Report = 'full' | 'abs' | 'hw' | 'student' | 'cert' | 'final';
+type Report = 'full' | 'parts' | 'abs' | 'hw' | 'student' | 'cert' | 'final';
 type Update = (f: (d: RecordData) => RecordData) => void;
 const TABS: [Tab, string][] = [['sheet', 'الكشف'], ['day', 'الرصد اليومي'], ['task', 'المهام'], ['week', 'نجم الأسبوع'], ['reports', 'التقارير'], ['set', 'الإعدادات']];
-const REPORTS: [Report, string][] = [['full', 'التقرير الشامل'], ['abs', 'الغياب'], ['hw', 'الواجبات'], ['student', 'تقرير طالب'], ['cert', 'شهادات نجم الأسبوع'], ['final', 'الشهادات النهائية']];
+const REPORTS: [Report, string][] = [['full', 'التقرير الشامل'], ['parts', 'أعمال السنة بالتفصيل'], ['abs', 'الغياب'], ['hw', 'الواجبات'], ['student', 'تقرير طالب'], ['cert', 'شهادات نجم الأسبوع'], ['final', 'الشهادات النهائية']];
 /** نجم الأسبوع والشهادات من درجات الرياضيات وحدها */
 const MATHS_ONLY: string[] = ['week', 'cert', 'final'];
 const PNAMES = ['الأولى', 'الثانية'] as const;
@@ -223,7 +223,7 @@ export function RecordApp() {
   const mineOut = picked(c);
   const studentPapers = (s: string) => [<StudentReport key={s} d={d} term={term} c={c} s={s} />, ...(dated ? [<StudentLogPapers key={`${s}|log`} d={d} term={term} c={c} s={s} />] : [])];
   const paper = (r: Report, x: PaperClass) =>
-    r === 'cert' ? <>{certs(x)}</> : r === 'final' ? <>{finalPapers(x)}</> : r === 'full' ? <FullReport d={d} term={term} c={x} /> : r === 'abs' ? <AbsenceReport d={d} term={term} c={x} /> : r === 'hw' ? <HomeworkReport d={d} term={term} c={x} /> : <>{studentPapers(student)}</>;
+    r === 'cert' ? <>{certs(x)}</> : r === 'final' ? <>{finalPapers(x)}</> : r === 'parts' ? <Sheet d={d} term={term} c={x} detail /> : r === 'full' ? <FullReport d={d} term={term} c={x} /> : r === 'abs' ? <AbsenceReport d={d} term={term} c={x} /> : r === 'hw' ? <HomeworkReport d={d} term={term} c={x} /> : <>{studentPapers(student)}</>;
   const stale = d.saved === undefined || Date.now() - d.saved > WEEKMS;
   const worth = d.items.length + d.bonus.length + Object.keys(d.exam).length + Object.keys(d.closed).length > 0;
 
@@ -320,7 +320,7 @@ export function RecordApp() {
                   }}
                 />
               </FitPane>
-              <p className="tip">{byLevel(term) ? 'الدرجات تتحدّث بعد كل حصة، والبند الذي لم ترصد فيه شيئًا لا يُحسب على الطالب. اضغط أي درجة لترى كيف حُسبت' : 'اضغط أي درجة أسبوع لترى كيف حُسبت أو تغيّرها'}، أو اضغط «المجموع» لتكتب أعمال السنة لطالب واحد. واكتب درجة الاختبار في خانة «التحريري»، وزر الإدخال ينقلك إلى الطالب التالي.</p>
+              <p className="tip">{byLevel(term) ? 'الدرجات تتحدّث بعد كل حصة. اضغط أي درجة لترى تفصيلها: المهام والمشاركة والواجبات والحضور' : 'اضغط أي درجة أسبوع لترى كيف حُسبت أو تغيّرها'}، أو اضغط «المجموع» لتكتب أعمال السنة لطالب واحد. واكتب درجة الاختبار في خانة «التحريري»، وزر الإدخال ينقلك إلى الطالب التالي.</p>
             </>
           )}
           {tab === 'day' && <Daily key={c.id} d={d} c={c} events={events} edit={edit} update={update} />}
@@ -339,7 +339,7 @@ export function RecordApp() {
           {tab === 'reports' && (
             <div className="reports">
               <div className="bar">
-                {REPORTS.filter(([k]) => !life || !MATHS_ONLY.includes(k)).map(([k, n]) => (
+                {REPORTS.filter(([k]) => (k !== 'parts' || byLevel(term)) && (!life || !MATHS_ONLY.includes(k))).map(([k, n]) => (
                   <button key={k} className="b" aria-pressed={report === k} onClick={() => setReport(k)}>{n}</button>
                 ))}
                 {report === 'student' && <button className="b" aria-pressed={dated} onClick={() => setDated(!dated)}>التفصيل بالتواريخ</button>}

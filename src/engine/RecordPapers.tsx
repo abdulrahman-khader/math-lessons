@@ -146,14 +146,14 @@ export function Cover({ d, term, classes }: { d: RecordData; term: Term; classes
 
 /** الكشف. على الشاشة: لمس خانة أسبوع يفتح تفصيلها، وخانة التحريري تُكتب مباشرة.
  *  المطبوع لا يكتب مجموعًا لفترة لم تُسجَّل، حتى لا يُسلَّم مجموع ناقص */
-export function Sheet({ d, term, c, onCell, onPart, onWork, exam }: { onPart?: (s: string, p: 0 | 1) => void; d: RecordData; term: Term; c: PaperClass; onCell?: (s: string, p: 0 | 1, week: string) => void; onWork?: (s: string, p: 0 | 1) => void; exam?: (s: string, p: 0 | 1, row: number) => ReactNode }) {
+export function Sheet({ d, term, c, detail, onCell, onPart, onWork, exam }: { detail?: boolean; onPart?: (s: string, p: 0 | 1) => void; d: RecordData; term: Term; c: PaperClass; onCell?: (s: string, p: 0 | 1, week: string) => void; onWork?: (s: string, p: 0 | 1) => void; exam?: (s: string, p: 0 | 1, row: number) => ReactNode }) {
   const rows = Math.max(ROWS, c.students.length);
   const used = c.periods.map((p) => p.weeks.map((w, i) => ({ ...w, i })).filter((w) => w.state === 'on' || w.state === 'wait'));
-  // على الشاشة: خانة لكل بند. والمطبوع: المربعات العشرة كشكل المدرسة
-  const parts = c.periods.map((p) => (onPart ? p.shares : undefined));
+  // الكشف بالمربعات العشرة كشكل المدرسة على الشاشة وفي الورق. والتفصيلي: خانة لكل بند
+  const parts = c.periods.map((p) => (detail ? p.shares : undefined));
   const cols = used.map((u, p) => parts[p]?.length ?? (c.periods[p].shares ? COLS : Math.max(COLS, u.length)));
   return (
-    <Paper d={d} term={term} c={c} name="كشف متابعة الطلاب">
+    <Paper d={d} term={term} c={c} name={parts.some(Boolean) ? 'كشف أعمال السنة بالتفصيل' : 'كشف متابعة الطلاب'}>
       <table className={'sheet' + (rows > ROWS ? ' many' : '')}>
         <colgroup>
           <col style={{ width: '2.9%' }} />
@@ -216,17 +216,20 @@ export function Sheet({ d, term, c, onCell, onPart, onWork, exam }: { onPart?: (
                         const text = per.weeks.some((w) => w.state === 'on') ? mark(r?.level?.parts[j]) : '';
                         return (
                           <td key={`${p}${j}`} className={'cell' + (j ? '' : ' pstart')}>
-                            {text && s !== undefined && <button aria-label={`${s}، ${PART_NAMES[parts[p][j][0]]}، الفترة ${p ? 'الثانية' : 'الأولى'}، ${text}`} onClick={() => onPart?.(s, p as 0 | 1)}>{text}</button>}
+                            {text}
                           </td>
                         );
                       }
                       const w = used[p][j] as (typeof used)[number][number] | undefined;
-                      const v = r?.flat ? r.flat[j] : w && r ? r.cells[w.i] : null;
+                      const v = r?.flat ? (r.flat[j] ?? null) : w && r ? r.cells[w.i] : null;
+                      const open = per.shares && s !== undefined && v !== null && onPart;
                       const go = !r?.flat && w && s !== undefined && w.state === 'on' && onCell;
                       const text = mark(v);
                       return (
                         <td key={`${p}${j}`} className={'cell' + (j ? '' : ' pstart') + (!r?.flat && w && r?.hand[w.i] ? ' hand' : '')}>
-                          {go ? (
+                          {open ? (
+                            <button aria-label={`تفصيل درجة ${s}، الفترة ${p ? 'الثانية' : 'الأولى'}، مربع ${num(j + 1)}`} onClick={() => open(s, p as 0 | 1)}>{text}</button>
+                          ) : go ? (
                             <button aria-label={`${s}، أسبوع ${shortDate(w.id)}، ${text}`} onClick={() => go(s, p as 0 | 1, w.id)}>
                               {text}
                             </button>
@@ -239,7 +242,7 @@ export function Sheet({ d, term, c, onCell, onPart, onWork, exam }: { onPart?: (
                     <td key={`${p}w`} className={'sum' + (per.closed ? '' : ' live')}>
                       {s !== undefined && onWork ? (
                         <button aria-label={`أعمال السنة ${s}، الفترة ${p ? 'الثانية' : 'الأولى'}`} onClick={() => onWork(s, p as 0 | 1)}>{mark(r?.work)}</button>
-                      ) : per.closed ? (
+                      ) : per.closed || detail ? (
                         mark(r?.work)
                       ) : (
                         ''

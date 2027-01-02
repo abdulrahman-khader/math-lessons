@@ -708,7 +708,18 @@ test('إكس بسببه من الرصد اليومي، وتقرير الطالب
   await page.getByLabel('اكتب السبب').fill('أخذ قلم زميله');
   await page.keyboard.press('Enter');
   await expect(why).toHaveText(['أخذ قلم زميله']);
+  // الكشف بشكل الفصل الأول: عشرة مربعات، ولمس المربع يفتح التفصيل
+  await page.getByRole('button', { name: 'الكشف', exact: true }).click();
+  const sheet = page.locator('.screen .sheet');
+  await expect(sheet).toContainText('المهام الأدائية والمشاركة والتفاعل');
+  await expect(sheet.locator('tbody tr').first().locator('.cell')).toHaveCount(20);
+  await sheet.locator('tbody tr').first().locator('.cell button').first().click();
+  await expect(page.locator('.cellbox')).toContainText('إكس ٢٥/١: أخذ قلم زميله');
+  await page.getByRole('button', { name: 'تم', exact: true }).click();
   await page.getByRole('button', { name: 'التقارير' }).click();
+  await page.getByRole('button', { name: 'أعمال السنة بالتفصيل' }).click();
+  await expect(sheet).toContainText('الحضور والانضباط');
+  await expect(sheet.locator('tbody tr').first().locator('.cell')).toHaveCount(8);
   await page.getByRole('button', { name: 'تقرير طالب' }).click();
   const log = page.locator('.screen .slogs');
   await expect(log.locator('tbody tr')).toHaveCount(6);

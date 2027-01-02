@@ -22,7 +22,7 @@ async function open(page: Page, at: string, f = 'plan.html') {
   await page.evaluate((table) => {
     localStorage.clear();
     const k = (id: string, name: string) => ({ id, name, students: ['باسم'], team: {} });
-    localStorage.setItem('classes', JSON.stringify({ grades: { g2: { classes: [k('a', 'فصل ١')] }, g4: { classes: [k('b', 'فصل أ'), k('c', 'فصل ب')] } } }));
+    localStorage.setItem('classes', JSON.stringify({ grades: { g2: { classes: [k('a', 'فصل ١')] }, g4: { classes: [k('b', 'رابع أ'), k('c', 'رابع ب')] } } }));
     localStorage.setItem('plan', JSON.stringify({ v: 1, table, adj: {} }));
   }, { cells, times });
   await page.reload();
@@ -58,22 +58,32 @@ test('الأسبوع: درس لكل حصة، والتكملة تؤخر فصلً�
   await expect(at('الأحد', 1)).toContainText('التهيئة');
   await expect(at('الاثنين', 4)).toContainText('النقود (ريال');
   await expect(at('الاثنين', 4)).toContainText('٧-١، ص ١٠');
-  await expect(at('الأربعاء', 6)).toContainText('مراجعة وتطبيق');
+  await expect(at('الأحد', 5).locator('b')).toHaveText('الرابع أ'); // لا «الرابع رابع أ»
+  // حصتا اليوم الواحد درسهما واحد، وفصلا الرابع على الدرس نفسه كل يوم
+  for (const n of [1, 6]) await expect(at('الأربعاء', n)).toContainText('١٠٠ ريال');
+  await expect(at('الخميس', 5)).toContainText('مراجعة وتطبيق');
+  const title = (day: string, n: number) => at(day, n).locator('.pcell > :nth-child(2)').innerText();
+  for (const [day, a, b] of [['الأحد', 5, 6], ['الاثنين', 3, 5], ['الثلاثاء', 6, 3], ['الثلاثاء', 7, 3], ['الأربعاء', 3, 5], ['الخميس', 4, 1]] as const) expect(await title(day, a)).toBe(await title(day, b));
   await expect(at('الأحد', 3)).toContainText('الصيدلية المنزلية');
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '.week.png', fullPage: true });
   // الثاني لم يكمل درس الاثنين: يتأخر ما بعده، والرابع كما هو
   await at('الاثنين', 4).getByRole('button', { name: 'نكمله الحصة القادمة' }).click();
   await expect(at('الثلاثاء', 4)).toContainText('تكملة');
-  await expect(at('الأربعاء', 1)).toContainText('عد النقود');
-  await expect(at('الأربعاء', 6)).toContainText('١٠٠ ريال');
+  for (const n of [1, 6]) await expect(at('الأربعاء', n)).toContainText('عد النقود');
+  await expect(at('الخميس', 5)).toContainText('١٠٠ ريال');
   await expect(at('الثلاثاء', 6)).toContainText('القسمة مع باق');
   await page.reload();
   await expect(at('الثلاثاء', 4)).toContainText('تكملة');
   await at('الاثنين', 4).getByRole('button', { name: 'تراجع عن التكملة' }).click();
   await expect(at('الثلاثاء', 4)).toContainText('عد النقود');
+  // درس الرابع لم يكتمل: يتأخر الفصلان معًا
+  await at('الثلاثاء', 3).getByRole('button', { name: 'نكمله الحصة القادمة' }).click();
+  for (const n of [3, 5]) await expect(at('الأربعاء', n)).toContainText('تكملة');
+  await at('الثلاثاء', 6).getByRole('button', { name: 'تراجع عن التكملة' }).click();
+  for (const n of [3, 5]) await expect(at('الأربعاء', n)).not.toContainText('تكملة');
   // حصة المراجعة يبدأ فيها درس الأسبوع التالي
-  await at('الأربعاء', 6).getByRole('button', { name: 'ابدأ الدرس التالي' }).click();
-  await expect(at('الأربعاء', 6)).toContainText('ترتيب الأعمال اليومية');
+  await at('الخميس', 5).getByRole('button', { name: 'ابدأ الدرس التالي' }).click();
+  await expect(at('الخميس', 5)).toContainText('ترتيب الأعمال اليومية');
   const next = page.getByRole('button', { name: 'الأسبوع التالي' });
   await next.click();
   await expect(at('الأحد', 1)).toContainText('الوقت بالساعات الكاملة');

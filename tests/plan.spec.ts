@@ -61,7 +61,8 @@ test('الأسبوع: درس لكل حصة، والتكملة تؤخر فصلً�
   await expect(at('الأحد', 5).locator('b')).toHaveText('الرابع أ'); // لا «الرابع رابع أ»
   // حصتا اليوم الواحد درسهما واحد، وفصلا الرابع على الدرس نفسه كل يوم
   for (const n of [1, 6]) await expect(at('الأربعاء', n)).toContainText('١٠٠ ريال');
-  await expect(at('الخميس', 5)).toContainText('مراجعة وتطبيق');
+  await expect(at('الخميس', 5)).toContainText('١٠٠ ريال'); // الحصة الزائدة يتكرر فيها الدرس
+  await expect(page.locator('.pweek')).not.toContainText('مراجعة');
   const title = (day: string, n: number) => at(day, n).locator('.pcell > :nth-child(2)').innerText();
   for (const [day, a, b] of [['الأحد', 5, 6], ['الاثنين', 3, 5], ['الثلاثاء', 6, 3], ['الثلاثاء', 7, 3], ['الأربعاء', 3, 5], ['الخميس', 4, 1]] as const) expect(await title(day, a)).toBe(await title(day, b));
   await expect(at('الأحد', 3)).toContainText('الصيدلية المنزلية');
@@ -81,7 +82,7 @@ test('الأسبوع: درس لكل حصة، والتكملة تؤخر فصلً�
   for (const n of [3, 5]) await expect(at('الأربعاء', n)).toContainText('تكملة');
   await at('الثلاثاء', 6).getByRole('button', { name: 'تراجع عن التكملة' }).click();
   for (const n of [3, 5]) await expect(at('الأربعاء', n)).not.toContainText('تكملة');
-  // حصة المراجعة يبدأ فيها درس الأسبوع التالي
+  // الحصة الزائدة يبدأ فيها درس الأسبوع التالي
   await at('الخميس', 5).getByRole('button', { name: 'ابدأ الدرس التالي' }).click();
   await expect(at('الخميس', 5)).toContainText('ترتيب الأعمال اليومية');
   const next = page.getByRole('button', { name: 'الأسبوع التالي' });
@@ -96,7 +97,7 @@ test('الأسبوع: درس لكل حصة، والتكملة تؤخر فصلً�
   await expect(at('الأحد', 3)).toContainText('آداب التعامل');
   await next.click();
   await next.click();
-  await expect(at('الأحد', 3)).toContainText('ترشيد استهلاك الكهرباء، ومراجعة الوحدة');
+  await expect(at('الأحد', 3)).toContainText('ترشيد استهلاك الكهرباء');
   expect(await page.locator('body').innerText()).not.toMatch(/[0-9]/);
   await page.setViewportSize({ width: 375, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);

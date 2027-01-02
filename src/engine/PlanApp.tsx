@@ -86,11 +86,11 @@ function Week({ p, slots, week, today, onWeek, onEdit, change }: { p: PlanData; 
         <b>{className(s.c)} {s.sub === 'f4' && <small>{subjectName(s)}</small>}</b>
         {file ? <a href={file}>{titleOf(s)}</a> : <span className={s.item ? undefined : 'dim'}>{titleOf(s)}</span>}
         {(s.item?.code || s.item?.page || s.again) && <small>{[s.again && 'تكملة', s.item?.code, s.item?.page && `ص ${ar(s.item.page)}`].filter(Boolean).join('، ')}</small>}
-        {s.item && next && !next.exam && (
+        {s.item && !s.spare && next && !next.exam && (more || !next.spare) && (
           <button className="lnk" aria-pressed={!!more} onClick={() => set(next.key, 'stay')}>{more ? 'تراجع عن التكملة' : 'نكمله الحصة القادمة'}</button>
         )}
-        {!s.item && !s.exam && <button className="lnk" onClick={() => set(s.key, 'next')}>ابدأ الدرس التالي</button>}
-        {s.item && p.adj[s.key] === 'next' && <button className="lnk" onClick={() => set(s.key, 'next')}>أرجعها مراجعة</button>}
+        {s.spare && <button className="lnk" onClick={() => set(s.key, 'next')}>ابدأ الدرس التالي</button>}
+        {s.item && p.adj[s.key] === 'next' && <button className="lnk" onClick={() => set(s.key, 'next')}>كرّر الدرس السابق</button>}
       </div>
     );
   };
@@ -133,7 +133,7 @@ function Week({ p, slots, week, today, onWeek, onEdit, change }: { p: PlanData; 
           </tbody>
         </table>
       </div></FitPane>
-      <p className="tip">إذا لم يكتمل الدرس فاضغط «نكمله الحصة القادمة»، فينتقل ما بعده يومًا واحدًا. حصتا اليوم الواحد درسهما واحد، وفصلا الرابع على الدرس نفسه دائمًا.</p>
+      <p className="tip">إذا لم يكتمل الدرس فاضغط «نكمله الحصة القادمة»، فينتقل ما بعده يومًا واحدًا. حصتا اليوم الواحد درسهما واحد، وفصلا الرابع على الدرس نفسه دائمًا. والحصة الزائدة يتكرر فيها درس سابق.</p>
     </>
   );
 }

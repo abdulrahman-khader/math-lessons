@@ -22,7 +22,7 @@ export interface Table {
 export interface PlanData {
   v: 1;
   table?: Table;
-  /** لكل يوم دراسي في المادة (وفصلا الرابع معًا). stay: اليوم تكملة للدرس الذي قبله. next: يوم مراجعة يبدأ فيه درس الأسبوع التالي */
+  /** لكل يوم دراسي في المادة (وفصلا الرابع معًا). stay: اليوم تكملة للدرس الذي قبله. next: يوم يتكرر فيه درس سابق، فيبدأ فيه درس الأسبوع التالي */
   adj: Record<string, 'stay' | 'next'>;
 }
 export interface Slot extends Cell {
@@ -30,9 +30,11 @@ export interface Slot extends Cell {
   key: string;
   day: string;
   week: number;
-  /** null: مراجعة وتطبيق */
+  /** null: أسبوع اختبارات */
   item: Item | null;
   again?: boolean;
+  /** يوم زائد عن دروس الأسبوع: يتكرر فيه درس سبق */
+  spare?: boolean;
   exam?: string;
 }
 
@@ -109,37 +111,52 @@ export const className = (c: string) => classList().find((x) => x.c === c)?.name
 
 /**
  * حصص فصل في مادة على طول الفصل الدراسي، ودرس كل حصة. لكل يوم درس واحد: حصتا الفصل في اليوم نفسه درسهما واحد،
- * وفصلا الرابع في الرياضيات على الدرس نفسه كل يوم. دروس الأسبوع تأخذ أول أيامه، وما زاد مراجعة وتطبيق.
- * الدرس الذي يطول أو تصادفه إجازة ينتقل إلى ما بعده، فتلحقه حصص المراجعة من نفسها.
+ * وفصلا الرابع في الرياضيات على الدرس نفسه كل يوم. دروس الأسبوع تأخذ أول أيامه، وما زاد يتكرر فيه درس سبق:
+ * لا حصة باسم مراجعة، لأن المعلم يضع الدروس في منصة مدرستي وهي لا تقبلها. واليوم الزائد قبل اختبار الفصل لا بعده.
+ * الدرس الذي يطول أو تصادفه إجازة ينتقل إلى ما بعده، فتلحقه الأيام الزائدة من نفسها.
  */
 export function schedule(p: PlanData, c: string, sub: Subject): { slots: Slot[]; left: Item[] } {
   const cells = (p.table?.cells ?? []).filter((x) => x.c === c && x.sub === sub).sort((a, b) => a.d - b.d || a.n - b.n);
   const days = (k: string) => [0, 1, 2, 3, 4].filter((d) => p.table?.cells.some((x) => x.c === k && x.sub === sub && x.d === d));
   const mates = sub === 'g4' ? [...new Set((p.table?.cells ?? []).filter((x) => x.sub === sub).map((x) => x.c))] : [c];
-  // يوم لا يجتمع فيه الفصلان حصته مراجعة، حتى لا يسبق أحدهما الآخر
+  // يوم لا يجتمع فيه الفصلان يتكرر فيه درس سبق، حتى لا يسبق أحدهما الآخر
   const both = days(c).filter((d) => mates.every((k) => days(k).includes(d)));
   const teach = both.length ? both : days(c);
   const plan = PLAN[sub].map((w) => [...w]);
   const slots: Slot[] = [];
   let queue: Item[] = [];
   let last: Item | null = null;
+  const given: Item[] = [];
+  /** الدرس الذي يتكرر: من فصل آخر درس، الأقل تكرارًا ثم الأحدث، فلا يتكرر درس واحد أيامًا كثيرة */
+  const repeat = (): Item | null => {
+    const seen = given.filter((x) => x.kind === 'lesson' && x.chapter === last?.chapter);
+    const n = (x: Item) => seen.filter((y) => y.id === x.id).length;
+    const item = seen.reduceRight<Item | null>((a, x) => (a && n(a) <= n(x) ? a : x), null) ?? last;
+    if (item) given.push(item);
+    return item;
+  };
   WEEKS.forEach((sunday, i) => {
     queue.push(...(plan[i] ?? []));
     // درس يمتد أسبوعين وتأخر أوله: حصة واحدة تكفيه
     queue = queue.filter((x, j) => x.id !== queue[j + 1]?.id);
+    const open = teach.map((d) => plus(sunday, d)).filter((x) => !holiday(x) && x <= END);
     for (const d of days(c)) {
       const day = plus(sunday, d);
       if (holiday(day) || day > END) continue;
       const key = `${day}|${sub}|${sub === 'g4' ? '' : c}`;
-      const put = (x: Pick<Slot, 'item' | 'again' | 'exam'>) => slots.push(...cells.filter((y) => y.d === d).map((y) => ({ ...y, key, day, week: i + 1, ...x })));
+      const put = (x: Pick<Slot, 'item' | 'again' | 'spare' | 'exam'>) => slots.push(...cells.filter((y) => y.d === d).map((y) => ({ ...y, key, day, week: i + 1, ...x })));
       if (EXAMS[i + 1]) put({ item: null, exam: EXAMS[i + 1] });
-      else if (!teach.includes(d)) put({ item: null });
+      else if (!teach.includes(d)) put({ item: repeat() ?? queue[0] ?? null, spare: true });
       else if (p.adj[key] === 'stay' && last) put({ item: last, again: true });
       else {
         const pull = !queue.length && p.adj[key] === 'next' ? plan.slice(i + 1).find((w) => w.length) : undefined;
-        const item = queue.shift() ?? pull?.shift() ?? null;
-        if (item) last = item;
-        put({ item });
+        const early = p.adj[key] !== 'next' && queue[0]?.kind === 'test' && last?.kind === 'lesson' && open.filter((x) => x >= day).length > queue.length;
+        const item: Item | null = early ? null : (queue.shift() ?? pull?.shift() ?? null);
+        if (item) {
+          last = item;
+          given.push(item);
+          put({ item });
+        } else put({ item: repeat(), spare: true });
       }
     }
   });
@@ -167,12 +184,11 @@ export function showDay(p: PlanData, slots: Slot[], now = new Date()): string | 
 }
 export const subjectName = (s: Cell) => (s.sub === 'f4' ? 'مهارات حياتية' : 'رياضيات');
 /** عنوان ما في الحصة */
-export const titleOf = (s: Slot) => s.exam ?? (s.item ? (s.item.kind === 'lesson' ? s.item.title : `${s.item.title}: ${s.item.chapter}`) : 'مراجعة وتطبيق');
+export const titleOf = (s: Slot) => s.exam ?? (s.item ? (s.item.kind === 'lesson' ? s.item.title : `${s.item.title}: ${s.item.chapter}`) : '');
 /** ملف الدرس في الموقع إن وُجد؛ LESSONS يكتبها البناء: g2|٧-١ ← g2-7-1-money.html */
 export function fileOf(sub: Subject, item: Item | null): string | undefined {
   const map = (globalThis as { LESSONS?: Record<string, string> }).LESSONS ?? {};
-  // مراجعة وحدة المهارات: تطبيقات الوحدة إن وُجدت
-  if (sub === 'f4') return item ? (item.title.includes('مراجعة') ? map[`f4|تطبيقات ${item.chapter}`] : undefined) ?? map[`f4|${item.id}`] : undefined;
+  if (sub === 'f4') return item ? map[`f4|${item.id}`] : undefined;
   if (item && !item.code) return map[`${SUBJECTS[sub].grade}|${item.id}`];
   return item?.code ? map[`${SUBJECTS[sub].grade}|${item.code}${item.explore ? '|استكشاف' : ''}`] : undefined;
 }
